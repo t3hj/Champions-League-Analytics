@@ -1,0 +1,159 @@
+"""Tests for the projection model (offline, seeded cache)."""
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ucl.project import appearance_probability, expected_points, rank_players
+from ucl.store import Store
+
+
+def _seed(store):
+    store.upsert_teams(
+        [
+            {"espn_id": "86", "name": "Real Madrid", "abbreviation": "RMA"},
+            {"espn_id": "148", "name": "PSV Eindhoven", "abbreviation": "PSV"},
+            {"espn_id": "83", "name": "Barcelona", "abbreviation": "BAR"},
+        ],
+        "uefa.champions",
+    )
+    store.upsert_standings(
+        [
+            {
+                "espn_id": "86", "rank": 1, "played": 5, "wins": 5,
+                "draws": 0, "losses": 0, "goals_for": 18,
+                "goals_against": 8, "goal_difference": 10, "points": 15,
+            },
+            {
+                "espn_id": "148", "rank": 30, "played": 5, "wins": 1,
+                "draws": 1, "losses": 3, "goals_for": 4,
+                "goals_against": 9, "goal_difference": -5, "points": 4,
+            },
+            {
+                "espn_id": "83", "rank": 4, "played": 5, "wins": 4,
+                "draws": 0, "losses": 1, "goals_for": 18,
+                "goals_against": 7, "goal_difference": 11, "points": 12,
+            },
+        ],
+        "uefa.champions",
+    )
+    store.upsert_matches(
+        [
+            {
+                "espn_id": "m1", "league": "uefa.champions",
+                "date": "2026-11-24T20:00Z", "home_id": "86",
+                "home_name": "Real Madrid", "home_score": 5,
+                "away_id": "148", "away_name": "PSV Eindhoven",
+                "away_score": 1, "state": "post", "round": "League Phase",
+            },
+            {
+                "espn_id": "m2", "league": "uefa.champions",
+                "date": "2026-12-09T20:00Z", "home_id": "83",
+                "home_name": "Barcelona", "home_score": None,
+                "away_id": "86", "away_name": "Real Madrid",
+                "away_score": None, "state": "pre", "round": "League Phase",
+            },
+            {
+                "espn_id": "m3", "league": "uefa.champions",
+                "date": "2026-11-04T20:00Z", "home_id": "887",
+                "home_name": "AEK Athens", "home_score": 2,
+                "away_id": "86", "away_name": "Real Madrid",
+                "away_score": 3, "state": "post", "round": "League Phase",
+            },
+        ]
+    )
+    store.upsert_players(
+        [
+            {
+                "espn_id": "231388", "name": "Kylian Mbappé",
+                "position": "F", "position_name": "Forward",
+                "team_id": "86", "jersey": 10, "age": 27,
+            },
+            {
+                "espn_id": "999", "name": "Bench Warmer",
+                "position": "M", "position_name": "Midfielder",
+                "team_id": "86", "jersey": 30, "age": 20,
+            },
+        ]
+    )
+    store.upsert_player_stats(
+        "231388",
+        {
+            "goals": 6, "assists": 2, "shots": 28, "shots_on_target": 16,
+            "appearances": 5, "minutes": 447, "starts": 5,
+            "recoveries": 12, "clean_sheets": 2,
+        },
+    )
+    store.upsert_player_stats(
+        "999",
+        {
+            "goals": 0, "assists": 0, "shots": 1, "shots_on_target": 0,
+            "appearances": 2, "minutes": 25, "starts": 0,
+            "recoveries": 1, "clean_sheets": 0,
+        },
+    )
+
+
+class TestProjection(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+        _seed(self.store)
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_appearance_probability(self):
+        self.assertAlmostEqual(
+            appearance_probability({"appearances": 5, "starts": 5}), 1.0
+        )
+        self.assertAlmostEqual(
+            appearance_probability({"appearances": 2, "starts": 0}), 0.55
+        )
+        self.assertAlmostEqual(
+            appearance_probability({"appearances": 0, "starts": 0}), 0.15
+        )
+
+    def test_expected_points_striker_beats_bench_player(self):
+        mbappe = {"espn_id": "231388", "position": "F", "team_id": "86"}
+        bench = {"espn_id": "999", "position": "M", "team_id": "86"}
+        total_m, breakdown_m = expected_points(
+            self.store, mbappe, self.store.player_stats("231388")
+        )
+        total_b, _ = expected_points(
+            self.store, bench, self.store.player_stats("999")
+        )
+        self.assertGreater(total_m, total_b)
+        self.assertGreater(total_m, 4.0)  # appearance + goals at least
+        self.assertEqual(breakdown_m["opponent"], "83")  # Barcelona next
+
+    def test_no_fixture_returns_none(self):
+        # PSV have no upcoming fixture in the seeded data.
+        player = {"espn_id": "1", "position": "F", "team_id": "148"}
+        total, breakdown = expected_points(self.store, player, {"appearances": 5})
+        self.assertIsNone(total)
+        self.assertIsNone(breakdown)
+
+    def test_rank_players_orders_by_points(self):
+        ranked = rank_players(self.store, limit=10)
+        self.assertEqual(len(ranked), 2)
+        self.assertEqual(ranked[0]["player"]["name"], "Kylian Mbappé")
+        self.assertGreater(
+            ranked[0]["expected_points"], ranked[1]["expected_points"]
+        )
+
+    def test_watch_list(self):
+        from ucl.picks import watch_list
+
+        picks = watch_list(self.store, limit=10)
+        self.assertEqual(len(picks), 2)
+        self.assertIn("6 goals in 5 UCL games", picks[0]["reason"])
+        self.assertIn("Barcelona", picks[0]["reason"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -398,6 +398,71 @@ def format_h2h(store, team_a_query, team_b_query):
     return "\n".join(lines)
 
 
+def format_project(store, limit=20):
+    from .project import rank_players
+
+    ranked = rank_players(store, limit=limit)
+    if not ranked:
+        return "No projections available — run 'python run.py refresh --full' first."
+    fixture_date = ranked[0]["fixture"]["date"] if ranked[0]["fixture"] else None
+    lines = ["Projected points — next UCL gameweek"]
+    if fixture_date:
+        lines[0] += f" (from {_format_date(fixture_date)})"
+    lines.append(
+        f"{'#':>2}  {'Player':<22} {'Pos':>3}  {'Team':<18} "
+        f"{'Fixture':<28} {'xPts':>5}"
+    )
+    for i, entry in enumerate(ranked, start=1):
+        player = entry["player"]
+        fixture = entry["fixture"]
+        if fixture is None:
+            fixture_text = "-"
+        elif str(fixture["home_id"]) == str(player.get("team_id")):
+            fixture_text = f"vs {fixture['away_name']} (H)"
+        else:
+            fixture_text = f"at {fixture['home_name']} (A)"
+        lines.append(
+            f"{i:>2}  {player['name']:<22} {player.get('position') or '?':>3}  "
+            f"{entry['team_name']:<18} {fixture_text:<28} "
+            f"{entry['expected_points']:>5.2f}"
+        )
+    return "\n".join(lines)
+
+
+def format_watch(store, limit=10):
+    from .picks import watch_list
+
+    picks = watch_list(store, limit=limit)
+    if not picks:
+        return "No players to watch — run 'python run.py refresh --full' first."
+    lines = ["Players to watch this week"]
+    for i, pick in enumerate(picks, start=1):
+        player = pick["player"]
+        lines.append(
+            f"{i:>2}. {player['name']} ({pick['team_name']}) — "
+            f"{pick['expected_points']:.2f} pts projected — {pick['reason']}"
+        )
+    return "\n".join(lines)
+
+
+def cmd_project(args):
+    store = Store()
+    try:
+        print(format_project(store, limit=args.limit))
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_watch(args):
+    store = Store()
+    try:
+        print(format_watch(store, limit=args.limit))
+    finally:
+        store.close()
+    return 0
+
+
 def cmd_h2h(args):
     store = Store()
     try:
@@ -621,6 +686,14 @@ def build_parser():
     h2h.add_argument("team_a", help="First team name or abbreviation.")
     h2h.add_argument("team_b", help="Second team name or abbreviation.")
     h2h.set_defaults(func=cmd_h2h)
+
+    project = sub.add_parser("project", help="Projected fantasy points for the next gameweek.")
+    project.add_argument("--limit", type=int, default=20, help="How many players to show.")
+    project.set_defaults(func=cmd_project)
+
+    watch = sub.add_parser("watch", help="Players to watch this week.")
+    watch.add_argument("--limit", type=int, default=10, help="How many players to show.")
+    watch.set_defaults(func=cmd_watch)
 
     return parser
 

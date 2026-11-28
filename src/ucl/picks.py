@@ -1,0 +1,45 @@
+"""Weekly players-to-watch list: the highest projected scorers for
+the coming gameweek, with a one-line reason each."""
+
+from .project import rank_players
+
+
+def watch_list(store, limit=10):
+    ranked = rank_players(store, limit=limit)
+    picks = []
+    for entry in ranked:
+        player = entry["player"]
+        stats = entry["stats"]
+        fixture = entry["fixture"]
+        if fixture is None:
+            continue
+        if str(fixture["home_id"]) == str(player.get("team_id")):
+            opponent = fixture["away_name"]
+            venue = "home to"
+        else:
+            opponent = fixture["home_name"]
+            venue = "away at"
+        reasons = []
+        goals = int(stats.get("goals") or 0)
+        assists = int(stats.get("assists") or 0)
+        apps = int(stats.get("appearances") or 0)
+        if goals >= 4:
+            reasons.append(f"{goals} goals in {apps} UCL games")
+        elif goals >= 2:
+            reasons.append(f"{goals} goals in {apps} games")
+        if assists >= 3:
+            reasons.append(f"{assists} assists")
+        if stats.get("shots_on_target"):
+            reasons.append(
+                f"{int(stats['shots_on_target'])} shots on target"
+            )
+        reasons.append(f"{venue} {opponent}")
+        picks.append(
+            {
+                "player": player,
+                "team_name": entry["team_name"],
+                "expected_points": entry["expected_points"],
+                "reason": "; ".join(reasons),
+            }
+        )
+    return picks
