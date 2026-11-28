@@ -105,16 +105,24 @@ def parse_event(raw, league):
     home = next((c for c in competitors if c.get("homeAway") == "home"), competitors[0])
     away = next((c for c in competitors if c.get("homeAway") == "away"), competitors[-1])
     state = comp.get("status", {}).get("type", {}).get("state")
+    # ESPN reports "0" as the score of unplayed matches; only finished
+    # matches have a real scoreline.
+    if state == "post":
+        home_score = _score_value(home.get("score"))
+        away_score = _score_value(away.get("score"))
+    else:
+        home_score = None
+        away_score = None
     return {
         "espn_id": str(raw["id"]),
         "league": league,
         "date": raw.get("date"),
         "home_id": str(home["team"]["id"]),
         "home_name": home["team"].get("displayName") or home["team"].get("name"),
-        "home_score": _score_value(home.get("score")),
+        "home_score": home_score,
         "away_id": str(away["team"]["id"]),
         "away_name": away["team"].get("displayName") or away["team"].get("name"),
-        "away_score": _score_value(away.get("score")),
+        "away_score": away_score,
         "state": state,
         "round": (raw.get("seasonType") or {}).get("name"),
     }
