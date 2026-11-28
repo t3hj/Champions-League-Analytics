@@ -201,6 +201,37 @@ class TestGameweeks(unittest.TestCase):
             alts["F"][0]["expected_points"], alts["F"][-1]["expected_points"]
         )
 
+    def test_out_player_excluded_from_xi(self):
+        # Mbappé is the top forward in this seed; mark him OUT and
+        # the XI must pick someone else (and a new captain).
+        self.store.upsert_injuries(
+            [{"athlete_id": "f1", "status": "OUT",
+              "detail": "Ankle injury", "injury_type": "Ankle injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        xi = best_xi(self.store, formation="4-3-3", gameweek=0)
+        self.assertFalse(xi["short"])
+        names = [s["player"]["name"] for s in xi["players"]]
+        self.assertNotIn("Mbappé", names)
+        self.assertNotEqual(xi["captain"], "Mbappé")
+
+    def test_doubt_player_excluded_from_xi_but_listed_as_alternate(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "f1", "status": "DOUBT",
+              "detail": "Foot injury", "injury_type": "Foot injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        xi = best_xi(self.store, formation="4-3-3", gameweek=0)
+        names = [s["player"]["name"] for s in xi["players"]]
+        self.assertNotIn("Mbappé", names)
+        alts = alternates(self.store, gameweek=0, per_position=5)
+        mbappe = [a for a in alts["F"] if a["player"] == "Mbappé"]
+        self.assertEqual(len(mbappe), 1)
+        self.assertEqual(mbappe[0]["injury_status"], "DOUBT")
+        self.assertIn("doubtful", mbappe[0]["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

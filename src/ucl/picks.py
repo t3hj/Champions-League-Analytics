@@ -34,12 +34,17 @@ def watch_list(store, limit=10):
                 f"{int(stats['shots_on_target'])} shots on target"
             )
         reasons.append(f"{venue} {opponent}")
+        if entry.get("injury_status") == "DOUBT":
+            detail = entry.get("injury_detail") or "doubtful"
+            reasons.append(f"doubtful — {detail}")
         picks.append(
             {
                 "player": player,
                 "team_name": entry["team_name"],
                 "expected_points": entry["expected_points"],
                 "reason": "; ".join(reasons),
+                "injury_status": entry.get("injury_status"),
+                "injury_detail": entry.get("injury_detail"),
             }
         )
     return picks

@@ -154,6 +154,38 @@ class TestProjection(unittest.TestCase):
         self.assertIn("6 goals in 5 UCL games", picks[0]["reason"])
         self.assertIn("Barcelona", picks[0]["reason"])
 
+    def test_out_player_excluded_from_projections(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "OUT",
+              "detail": "Ankle injury", "injury_type": "Ankle injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        ranked = rank_players(self.store, limit=10)
+        names = [r["player"]["name"] for r in ranked]
+        self.assertNotIn("Kylian Mbappé", names)
+        self.assertEqual(names, ["Bench Warmer"])
+
+    def test_doubt_player_kept_but_flagged(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "DOUBT",
+              "detail": "Foot injury", "injury_type": "Foot injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        ranked = rank_players(self.store, limit=10)
+        self.assertEqual(len(ranked), 2)
+        top = ranked[0]
+        self.assertEqual(top["player"]["name"], "Kylian Mbappé")
+        self.assertEqual(top["injury_status"], "DOUBT")
+        self.assertIn("Foot injury", top["injury_detail"])
+        # The watch list carries the flag and says so in the reason.
+        from ucl.picks import watch_list
+
+        picks = watch_list(self.store, limit=10)
+        self.assertEqual(picks[0]["injury_status"], "DOUBT")
+        self.assertIn("doubtful", picks[0]["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -193,8 +193,15 @@ def rank_players(store, limit=20, fixture_by_team=None):
     points for that fixture. Players from eliminated teams are
     excluded. Pass fixture_by_team ({team_id: fixture}) to project
     for a specific gameweek's fixtures instead of each team's next
-    fixture. Returns a list of dicts."""
+    fixture. Returns a list of dicts.
+
+    Injury rule: players recorded OUT are excluded entirely (they
+    cannot score this gameweek). DOUBT players are kept but flagged
+    ("injury_status": "DOUBT") so callers can show the doubt. When
+    no injury data exists for a player, "injury_status" is None —
+    never a claim that they are fit."""
     from .elimination import eliminated_teams
+    from .scout import injury_flag
 
     out = eliminated_teams(store)
     ranked = []
@@ -202,6 +209,9 @@ def rank_players(store, limit=20, fixture_by_team=None):
     for row in players:
         player = dict(row)
         if str(player.get("team_id")) in out:
+            continue
+        flag = injury_flag(store, player["espn_id"])
+        if flag is not None and flag["status"] == "OUT":
             continue
         stats = store.player_stats(player["espn_id"]) or {}
         if not stats.get("appearances"):
@@ -225,6 +235,8 @@ def rank_players(store, limit=20, fixture_by_team=None):
                 "breakdown": breakdown,
                 "fixture": fixture,
                 "stats": stats,
+                "injury_status": flag["status"] if flag else None,
+                "injury_detail": flag["detail"] if flag else None,
             }
         )
     ranked.sort(key=lambda r: r["expected_points"], reverse=True)

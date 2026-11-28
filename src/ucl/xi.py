@@ -5,6 +5,12 @@ six formations, respecting the UCL Fantasy rule of at most 3 players
 per club. The captain is the highest projected scorer (double
 points in UCL Fantasy).
 
+Injury rule: players recorded OUT or DOUBT are never picked for
+the XI — the out ones cannot score and the doubts are too risky.
+Doubts appear among the alternates instead, flagged as doubtful.
+When no injury data exists for a player, that is not a reason to
+drop them; the pick simply carries no injury signal.
+
 Gameweeks are derived from the fixture calendar: UCL matchdays are
 played over a Tuesday/Wednesday pair, so upcoming fixtures within
 the same Tue/Wed window form one gameweek. Gameweek 0 is the next
@@ -202,8 +208,13 @@ def best_xi(store, formation="4-3-3", gameweek=0):
     counts = formation_counts(formation)
 
     def _available(entry):
+        # OUT and DOUBT players are not picked: an injured player
+        # cannot score, and a doubt is too risky for a starting XI
+        # (they appear among the alternates instead). "NO DATA"
+        # passes — no injury information is not a reason to drop a
+        # player, it just means the pick carries no injury signal.
         status, _ = availability(store, entry["player"]["espn_id"])
-        return status not in ("SUSPENDED", "INJURED")
+        return status not in ("SUSPENDED", "INJURED", "DOUBTFUL")
 
     # Fill the XI position by position, best projected points first,
     # respecting the 3-per-club rule. Which position goes first
@@ -353,6 +364,8 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=5):
                     "team": entry["team_name"],
                     "expected_points": entry["expected_points"],
                     "reason": _pick_reason(store, entry),
+                    "injury_status": entry.get("injury_status"),
+                    "injury_detail": entry.get("injury_detail"),
                 }
             )
     return out
