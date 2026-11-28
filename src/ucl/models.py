@@ -1,0 +1,115 @@
+"""Data models for the Champions League Analytics app.
+
+Plain dataclasses, built from ESPN responses (see espn.py) or from rows
+in the local cache (see store.py). No network access happens here.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass
+class Team:
+    espn_id: str
+    name: str
+    abbreviation: str | None = None
+    league: str = "uefa.champions"
+
+
+@dataclass
+class Standing:
+    espn_id: str
+    name: str
+    rank: int | None = None
+    played: int | None = None
+    wins: int | None = None
+    draws: int | None = None
+    losses: int | None = None
+    goals_for: int | None = None
+    goals_against: int | None = None
+    goal_difference: int | None = None
+    points: int | None = None
+    abbreviation: str | None = None
+
+
+@dataclass
+class Match:
+    espn_id: str
+    league: str
+    date: str | None
+    home_id: str
+    home_name: str
+    home_score: int | None
+    away_id: str
+    away_name: str
+    away_score: int | None
+    state: str | None = None
+    round: str | None = None
+
+    @property
+    def finished(self):
+        return self.state == "post" and self.home_score is not None
+
+    def result_for(self, team_id):
+        """'W', 'D' or 'L' for the given team, or None if not finished."""
+        if not self.finished:
+            return None
+        if self.home_score == self.away_score:
+            return "D"
+        home_won = self.home_score > self.away_score
+        if str(team_id) == str(self.home_id):
+            return "W" if home_won else "L"
+        return "L" if home_won else "W"
+
+
+@dataclass
+class Player:
+    espn_id: str
+    name: str
+    position: str | None = None  # G, D, M, F
+    position_name: str | None = None
+    team_id: str | None = None
+    jersey: int | None = None
+    age: int | None = None
+
+
+@dataclass
+class PlayerSeasonStats:
+    espn_id: str
+    goals: float = 0
+    assists: float = 0
+    shots: float = 0
+    shots_on_target: float = 0
+    attempts_in_box: float = 0
+    big_chances_created: float = 0
+    big_chances_missed: float = 0
+    progressive_carries: float = 0
+    touches_in_opp_box: float = 0
+    shot_assists: float = 0
+    appearances: float = 0
+    minutes: float = 0
+    starts: float = 0
+    yellow_cards: float = 0
+    red_cards: float = 0
+    own_goals: float = 0
+    pass_pct: float | None = None
+    recoveries: float = 0
+    clean_sheets: float = 0
+    saves: float = 0
+    goals_conceded: float = 0
+    penalties_saved: float = 0
+    penalties_missed: float = 0
+    penalty_goals: float = 0
+
+    @property
+    def per_90(self):
+        """Goals/assists per 90 minutes, or None if the player has not
+        played enough to rate."""
+        if not self.minutes or self.minutes < 90:
+            return None
+        factor = 90.0 / self.minutes
+        return {
+            "goals": self.goals * factor,
+            "assists": self.assists * factor,
+            "shots": self.shots * factor,
+            "shots_on_target": self.shots_on_target * factor,
+        }

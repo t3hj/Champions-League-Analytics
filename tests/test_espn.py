@@ -1,0 +1,251 @@
+"""Unit tests for the ESPN parsers (offline, inline fixtures) and a live
+smoke test (runs only with UCL_LIVE=1)."""
+
+import os
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ucl.espn import (
+    parse_athlete,
+    parse_athlete_season_stats,
+    parse_event,
+    parse_standings_entry,
+    parse_team,
+)
+from ucl.form import form_string, head_to_head
+from ucl.models import Match
+
+STANDINGS_ENTRY = {
+    "team": {"id": "86", "displayName": "Real Madrid", "abbreviation": "RMA"},
+    "stats": [
+        {"name": "gamesPlayed", "value": 5.0},
+        {"name": "wins", "value": 5.0},
+        {"name": "ties", "value": 0.0},
+        {"name": "losses", "value": 0.0},
+        {"name": "points", "value": 15.0},
+        {"name": "pointsFor", "value": 18.0},
+        {"name": "pointsAgainst", "value": 8.0},
+        {"name": "pointDifferential", "value": 10.0},
+        {"name": "rank", "value": 1.0},
+    ],
+}
+
+SCOREBOARD_EVENT = {
+    "id": "401915378",
+    "date": "2026-11-25T20:00Z",
+    "seasonType": {"name": "League Phase"},
+    "competitions": [
+        {
+            "status": {"type": {"state": "post", "completed": True}},
+            "competitors": [
+                {
+                    "homeAway": "home",
+                    "score": "1",
+                    "team": {"id": "21922", "displayName": "Sabah FK"},
+                },
+                {
+                    "homeAway": "away",
+                    "score": "4",
+                    "team": {"id": "83", "displayName": "Barcelona"},
+                },
+            ],
+        }
+    ],
+}
+
+SCHEDULE_EVENT = {
+    "id": "401915298",
+    "date": "2026-11-24T20:00Z",
+    "seasonType": {"name": "League Phase"},
+    "competitions": [
+        {
+            "status": {"type": {"state": "post", "completed": True}},
+            "competitors": [
+                {
+                    "homeAway": "home",
+                    "winner": True,
+                    "score": {"displayValue": "5", "value": 5.0},
+                    "team": {"id": "86", "displayName": "Real Madrid"},
+                },
+                {
+                    "homeAway": "away",
+                    "winner": False,
+                    "score": {"displayValue": "1", "value": 1.0},
+                    "team": {"id": "148", "displayName": "PSV Eindhoven"},
+                },
+            ],
+        }
+    ],
+}
+
+
+class TestParsers(unittest.TestCase):
+    def test_parse_standings_entry(self):
+        row = parse_standings_entry(STANDINGS_ENTRY)
+        self.assertEqual(row["name"], "Real Madrid")
+        self.assertEqual(row["rank"], 1)
+        self.assertEqual(row["points"], 15)
+        self.assertEqual(row["wins"], 5)
+        self.assertEqual(row["goal_difference"], 10)
+
+    def test_parse_event_scoreboard_scores(self):
+        match = parse_event(SCOREBOARD_EVENT, "uefa.champions")
+        self.assertEqual(match["home_name"], "Sabah FK")
+        self.assertEqual(match["home_score"], 1)
+        self.assertEqual(match["away_score"], 4)
+        self.assertEqual(match["state"], "post")
+
+    def test_parse_event_schedule_score_objects(self):
+        match = parse_event(SCHEDULE_EVENT, "uefa.champions")
+        self.assertEqual(match["home_score"], 5)
+        self.assertEqual(match["away_score"], 1)
+
+    def test_parse_event_unplayed(self):
+        event = dict(SCHEDULE_EVENT)
+        event["competitions"] = [
+            {
+                "status": {"type": {"state": "pre", "completed": False}},
+                "competitors": [
+                    {
+                        "homeAway": "home",
+                        "team": {"id": "86", "displayName": "Real Madrid"},
+                    },
+                    {
+                        "homeAway": "away",
+                        "team": {"id": "148", "displayName": "PSV Eindhoven"},
+                    },
+                ],
+            }
+        ]
+        match = parse_event(event, "uefa.champions")
+        self.assertIsNone(match["home_score"])
+        self.assertEqual(match["state"], "pre")
+
+    def test_parse_team(self):
+        team = parse_team(
+            {"id": "86", "displayName": "Real Madrid", "abbreviation": "RMA"}
+        )
+        self.assertEqual(team, {"espn_id": "86", "name": "Real Madrid", "abbreviation": "RMA"})
+
+    def test_parse_athlete(self):
+        athlete = parse_athlete(
+            {
+                "id": "3368",
+                "fullName": "André Silva",
+                "position": {"abbreviation": "F", "name": "Forward"},
+                "team": {"$ref": "http://x/seasons/2026/teams/437?lang=en"},
+                "jersey": 19,
+                "age": 31,
+            }
+        )
+        self.assertEqual(athlete["name"], "André Silva")
+        self.assertEqual(athlete["position"], "F")
+        self.assertEqual(athlete["team_id"], "437")
+
+    def test_parse_athlete_season_stats(self):
+        raw = {
+            "splits": {
+                "categories": [
+                    {
+                        "name": "offensive",
+                        "stats": [
+                            {"name": "totalGoals", "value": 2.0},
+                            {"name": "goalAssists", "value": 1.0},
+                            {"name": "totalShots", "value": 9.0},
+                            {"name": "shotsOnTarget", "value": 5.0},
+                        ],
+                    },
+                    {
+                        "name": "general",
+                        "stats": [
+                            {"name": "appearances", "value": 5.0},
+                            {"name": "minutes", "value": 220.0},
+                            {"name": "yellowCards", "value": 1.0},
+                        ],
+                    },
+                    {
+                        "name": "goalKeeping",
+                        "stats": [
+                            {"name": "cleanSheet", "value": 0.0},
+                            {"name": "saves", "value": 0.0},
+                        ],
+                    },
+                ]
+            }
+        }
+        stats = parse_athlete_season_stats(raw)
+        self.assertEqual(stats["goals"], 2.0)
+        self.assertEqual(stats["assists"], 1.0)
+        self.assertEqual(stats["minutes"], 220.0)
+        self.assertEqual(stats["shots_on_target"], 5.0)
+
+
+def _match(home, away, hs, as_, date, state="post"):
+    return {
+        "espn_id": f"{home}-{away}-{date}",
+        "league": "uefa.champions",
+        "date": date,
+        "home_id": home,
+        "home_name": home,
+        "home_score": hs,
+        "away_id": away,
+        "away_name": away,
+        "away_score": as_,
+        "state": state,
+    }
+
+
+class TestForm(unittest.TestCase):
+    def test_form_string(self):
+        matches = [
+            _match("86", "148", 5, 1, "2026-11-24T20:00Z"),
+            _match("887", "86", 2, 3, "2026-11-04T20:00Z"),
+            _match("86", "11420", 4, 1, "2026-10-21T20:00Z"),
+            _match("104", "86", 3, 4, "2026-10-14T20:00Z"),
+            _match("86", "110", 2, 1, "2026-09-08T20:00Z"),
+            _match("86", "148", None, None, "2027-01-27T20:00Z", state="pre"),
+        ]
+        self.assertEqual(form_string(matches, "86"), "WWWWW")
+
+    def test_head_to_head(self):
+        matches = [
+            _match("86", "148", 5, 1, "2026-11-24T20:00Z"),
+            _match("148", "86", 1, 1, "2025-10-01T20:00Z"),
+            _match("86", "110", 2, 1, "2026-09-08T20:00Z"),
+        ]
+        meetings = head_to_head(matches, "86", "148")
+        self.assertEqual(len(meetings), 2)
+        self.assertEqual(meetings[0]["away_score"], 1)
+        self.assertEqual(meetings[1]["home_score"], 5)
+
+    def test_match_result_for(self):
+        match = Match(**_match("86", "148", 5, 1, "2026-11-24T20:00Z"))
+        self.assertEqual(match.result_for("86"), "W")
+        self.assertEqual(match.result_for("148"), "L")
+        drawn = Match(**_match("86", "148", 2, 2, "2026-11-24T20:00Z"))
+        self.assertEqual(drawn.result_for("86"), "D")
+
+
+@unittest.skipUnless(os.environ.get("UCL_LIVE"), "live ESPN test (set UCL_LIVE=1)")
+class TestLiveEspn(unittest.TestCase):
+    def test_standings_has_36_teams(self):
+        from ucl.espn import EspnClient
+
+        client = EspnClient()
+        raw = client.standings("uefa.champions")
+        entries = raw["children"][0]["standings"]["entries"]
+        self.assertEqual(len(entries), 36)
+
+    def test_scoreboard_returns_events(self):
+        from ucl.espn import EspnClient
+
+        client = EspnClient()
+        raw = client.scoreboard("uefa.champions")
+        self.assertGreater(len(raw["events"]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

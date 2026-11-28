@@ -1,0 +1,313 @@
+"""Local SQLite cache.
+
+All data fetched from ESPN lives here (data/ucl.db, gitignored), so the
+CLI works offline after a refresh and stays well inside ESPN's fair use.
+Refreshes overwrite the cached rows for the season.
+"""
+
+import json
+import sqlite3
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_DB_PATH = REPO_ROOT / "data" / "ucl.db"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+CREATE TABLE IF NOT EXISTS teams (
+    espn_id TEXT PRIMARY KEY,
+    league TEXT NOT NULL,
+    name TEXT NOT NULL,
+    abbreviation TEXT
+);
+CREATE TABLE IF NOT EXISTS standings (
+    league TEXT NOT NULL,
+    espn_id TEXT NOT NULL,
+    rank INTEGER,
+    played INTEGER,
+    wins INTEGER,
+    draws INTEGER,
+    losses INTEGER,
+    goals_for INTEGER,
+    goals_against INTEGER,
+    goal_difference INTEGER,
+    points INTEGER,
+    PRIMARY KEY (league, espn_id)
+);
+CREATE TABLE IF NOT EXISTS matches (
+    espn_id TEXT PRIMARY KEY,
+    league TEXT NOT NULL,
+    date TEXT,
+    home_id TEXT NOT NULL,
+    home_name TEXT NOT NULL,
+    home_score INTEGER,
+    away_id TEXT NOT NULL,
+    away_name TEXT NOT NULL,
+    away_score INTEGER,
+    state TEXT,
+    round TEXT
+);
+CREATE TABLE IF NOT EXISTS players (
+    espn_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    position TEXT,
+    position_name TEXT,
+    team_id TEXT,
+    jersey INTEGER,
+    age INTEGER
+);
+CREATE TABLE IF NOT EXISTS player_season_stats (
+    espn_id TEXT PRIMARY KEY,
+    stats TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS player_match_events (
+    espn_id TEXT NOT NULL,
+    match_id TEXT NOT NULL,
+    date TEXT,
+    event_type TEXT NOT NULL,
+    PRIMARY KEY (espn_id, match_id, event_type)
+);
+"""
+
+
+class Store:
+    def __init__(self, db_path=DEFAULT_DB_PATH):
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.conn = sqlite3.connect(self.db_path)
+        self.conn.row_factory = sqlite3.Row
+        self.conn.executescript(SCHEMA)
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
+
+    # -- meta ---------------------------------------------------------
+    def set_meta(self, key, value):
+        self.conn.execute(
+            "INSERT INTO meta (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+        self.conn.commit()
+
+    def get_meta(self, key):
+        row = self.conn.execute(
+            "SELECT value FROM meta WHERE key = ?", (key,)
+        ).fetchone()
+        return row["value"] if row else None
+
+    # -- teams and standings ------------------------------------------
+    def upsert_teams(self, teams, league):
+        self.conn.executemany(
+            "INSERT INTO teams (espn_id, league, name, abbreviation) "
+            "VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(espn_id) DO UPDATE SET "
+            "league = excluded.league, name = excluded.name, "
+            "abbreviation = excluded.abbreviation",
+            [(t["espn_id"], league, t["name"], t.get("abbreviation")) for t in teams],
+        )
+        self.conn.commit()
+
+    def upsert_standings(self, entries, league):
+        self.conn.executemany(
+            "INSERT INTO standings "
+            "(league, espn_id, rank, played, wins, draws, losses, "
+            " goals_for, goals_against, goal_difference, points) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(league, espn_id) DO UPDATE SET "
+            "rank = excluded.rank, played = excluded.played, "
+            "wins = excluded.wins, draws = excluded.draws, "
+            "losses = excluded.losses, goals_for = excluded.goals_for, "
+            "goals_against = excluded.goals_against, "
+            "goal_difference = excluded.goal_difference, "
+            "points = excluded.points",
+            [
+                (
+                    league,
+                    e["espn_id"],
+                    e.get("rank"),
+                    e.get("played"),
+                    e.get("wins"),
+                    e.get("draws"),
+                    e.get("losses"),
+                    e.get("goals_for"),
+                    e.get("goals_against"),
+                    e.get("goal_difference"),
+                    e.get("points"),
+                )
+                for e in entries
+            ],
+        )
+        self.conn.commit()
+
+    def standings(self, league):
+        rows = self.conn.execute(
+            "SELECT s.*, t.name, t.abbreviation FROM standings s "
+            "JOIN teams t ON t.espn_id = s.espn_id "
+            "WHERE s.league = ? ORDER BY s.rank",
+            (league,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def teams(self, league=None):
+        if league:
+            rows = self.conn.execute(
+                "SELECT * FROM teams WHERE league = ? ORDER BY name", (league,)
+            ).fetchall()
+        else:
+            rows = self.conn.execute("SELECT * FROM teams ORDER BY name").fetchall()
+        return [dict(row) for row in rows]
+
+    def find_team(self, query):
+        """Find a team by name or abbreviation (case-insensitive,
+        partial match). Returns a list of matches."""
+        pattern = f"%{query.lower()}%"
+        rows = self.conn.execute(
+            "SELECT * FROM teams WHERE lower(name) LIKE ? "
+            "OR lower(abbreviation) LIKE ? ORDER BY name",
+            (pattern, pattern),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    # -- matches ------------------------------------------------------
+    def upsert_matches(self, matches):
+        self.conn.executemany(
+            "INSERT INTO matches "
+            "(espn_id, league, date, home_id, home_name, home_score, "
+            " away_id, away_name, away_score, state, round) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(espn_id) DO UPDATE SET "
+            "league = excluded.league, date = excluded.date, "
+            "home_id = excluded.home_id, home_name = excluded.home_name, "
+            "home_score = excluded.home_score, away_id = excluded.away_id, "
+            "away_name = excluded.away_name, away_score = excluded.away_score, "
+            "state = excluded.state, round = excluded.round",
+            [
+                (
+                    m["espn_id"],
+                    m["league"],
+                    m.get("date"),
+                    m["home_id"],
+                    m["home_name"],
+                    m.get("home_score"),
+                    m["away_id"],
+                    m["away_name"],
+                    m.get("away_score"),
+                    m.get("state"),
+                    m.get("round"),
+                )
+                for m in matches
+            ],
+        )
+        self.conn.commit()
+
+    def matches_for_team(self, team_id, league=None, finished_only=False):
+        query = (
+            "SELECT * FROM matches "
+            "WHERE (home_id = ? OR away_id = ?) "
+        )
+        params = [str(team_id), str(team_id)]
+        if league:
+            query += "AND league = ? "
+            params.append(league)
+        if finished_only:
+            query += "AND state = 'post' AND home_score IS NOT NULL "
+        query += "ORDER BY date"
+        rows = self.conn.execute(query, params).fetchall()
+        return [dict(row) for row in rows]
+
+    def upcoming_fixtures(self, league=None, limit=20):
+        query = (
+            "SELECT * FROM matches WHERE state = 'pre' OR state IS NULL "
+        )
+        params = []
+        if league:
+            query += "AND league = ? "
+            params.append(league)
+        query += "ORDER BY date LIMIT ?"
+        params.append(limit)
+        rows = self.conn.execute(query, params).fetchall()
+        return [dict(row) for row in rows]
+
+    # -- players ------------------------------------------------------
+    def upsert_players(self, players):
+        self.conn.executemany(
+            "INSERT INTO players "
+            "(espn_id, name, position, position_name, team_id, jersey, age) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(espn_id) DO UPDATE SET "
+            "name = excluded.name, position = excluded.position, "
+            "position_name = excluded.position_name, "
+            "team_id = excluded.team_id, jersey = excluded.jersey, "
+            "age = excluded.age",
+            [
+                (
+                    p["espn_id"],
+                    p["name"],
+                    p.get("position"),
+                    p.get("position_name"),
+                    p.get("team_id"),
+                    p.get("jersey"),
+                    p.get("age"),
+                )
+                for p in players
+            ],
+        )
+        self.conn.commit()
+
+    def upsert_player_stats(self, espn_id, stats):
+        self.conn.execute(
+            "INSERT INTO player_season_stats (espn_id, stats) VALUES (?, ?) "
+            "ON CONFLICT(espn_id) DO UPDATE SET stats = excluded.stats",
+            (espn_id, json.dumps(stats)),
+        )
+        self.conn.commit()
+
+    def find_player(self, query):
+        pattern = f"%{query.lower()}%"
+        rows = self.conn.execute(
+            "SELECT * FROM players WHERE lower(name) LIKE ? ORDER BY name",
+            (pattern,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def player_stats(self, espn_id):
+        row = self.conn.execute(
+            "SELECT stats FROM player_season_stats WHERE espn_id = ?",
+            (str(espn_id),),
+        ).fetchone()
+        return json.loads(row["stats"]) if row else None
+
+    def players_for_team(self, team_id):
+        rows = self.conn.execute(
+            "SELECT * FROM players WHERE team_id = ? ORDER BY name",
+            (str(team_id),),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def record_player_event(self, espn_id, match_id, date, event_type):
+        self.conn.execute(
+            "INSERT OR IGNORE INTO player_match_events "
+            "(espn_id, match_id, date, event_type) VALUES (?, ?, ?, ?)",
+            (str(espn_id), str(match_id), date, event_type),
+        )
+
+    def player_events(self, espn_id, event_type=None, since=None):
+        query = "SELECT * FROM player_match_events WHERE espn_id = ? "
+        params = [str(espn_id)]
+        if event_type:
+            query += "AND event_type = ? "
+            params.append(event_type)
+        if since:
+            query += "AND date >= ? "
+            params.append(since)
+        query += "ORDER BY date"
+        rows = self.conn.execute(query, params).fetchall()
+        return [dict(row) for row in rows]
+
+    def commit(self):
+        self.conn.commit()
