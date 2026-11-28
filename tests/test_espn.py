@@ -9,11 +9,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.espn import (
+    CUP_LEAGUES,
     parse_athlete,
     parse_athlete_ids,
     parse_athlete_season_stats,
     parse_event,
+    parse_injuries,
     parse_key_events,
+    parse_roster_starts,
     parse_standings_entry,
     parse_team,
 )
@@ -157,6 +160,74 @@ class TestParsers(unittest.TestCase):
             ],
         }
         self.assertEqual(parse_athlete_ids(page), ["3368", "231388", "291281"])
+
+    def test_parse_roster_starts(self):
+        summary = {
+            "rosters": [
+                {
+                    "team": {"id": "86", "displayName": "Real Madrid"},
+                    "roster": [
+                        {
+                            "starter": True,
+                            "athlete": {"id": "134283", "displayName": "Thibaut Courtois"},
+                        },
+                        {
+                            "starter": False,
+                            "athlete": {"id": "999001", "displayName": "Bench Keeper"},
+                        },
+                    ],
+                },
+                {
+                    "team": {"id": "148", "displayName": "PSV Eindhoven"},
+                    "roster": [
+                        {
+                            "starter": True,
+                            "athlete": {"id": "555", "displayName": "PSV Starter"},
+                        },
+                    ],
+                },
+            ]
+        }
+        starts = parse_roster_starts(summary)
+        self.assertEqual(len(starts), 3)
+        by_id = {s["athlete_id"]: s for s in starts}
+        self.assertTrue(by_id["134283"]["starter"])
+        self.assertFalse(by_id["999001"]["starter"])
+        self.assertEqual(by_id["555"]["team_id"], "148")
+        self.assertEqual(parse_roster_starts({}), [])
+
+    def test_parse_injuries(self):
+        raw = {
+            "injuries": [
+                {
+                    "athlete": {"id": "123", "displayName": "Hurt Player"},
+                    "status": "Out",
+                    "details": "Hamstring",
+                    "date": "2026-11-20T00:00Z",
+                },
+                {"athlete": {}, "status": "Out"},
+            ]
+        }
+        injuries = parse_injuries(raw)
+        self.assertEqual(len(injuries), 1)
+        self.assertEqual(injuries[0]["athlete_id"], "123")
+        self.assertEqual(injuries[0]["status"], "Out")
+        self.assertEqual(injuries[0]["detail"], "Hamstring")
+        self.assertEqual(parse_injuries({"injuries": []}), [])
+        self.assertEqual(parse_injuries({}), [])
+
+    def test_cup_leagues_covered(self):
+        # The big-five domestic cups, verified live against ESPN.
+        for slug in (
+            "eng.fa",
+            "eng.league_cup",
+            "esp.copa_del_rey",
+            "ger.dfb_pokal",
+            "ita.coppa_italia",
+            "fra.coupe_de_france",
+            "ned.cup",
+        ):
+            self.assertIn(slug, CUP_LEAGUES)
 
     def test_parse_key_events(self):
         summary = {

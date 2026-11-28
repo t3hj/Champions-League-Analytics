@@ -47,6 +47,27 @@ DOMESTIC_LEAGUES = {
     "cyp.1": "Cypriot First Division",
 }
 
+# Domestic cup competitions of the UCL clubs, used for all-competition
+# form and player stats. Only slugs verified to work on ESPN's API are
+# listed: the cups of Portugal, Belgium, Turkey, Switzerland, Scotland,
+# Denmark, Czechia, Greece, Norway and Cyprus have no working slug on
+# this API, so clubs from those countries show UCL + league data only.
+# (Europa League is not listed: the 36 UCL clubs do not play in it
+# this season.)
+CUP_LEAGUES = {
+    "eng.fa": "FA Cup",
+    "eng.league_cup": "Carabao Cup",
+    "esp.copa_del_rey": "Copa del Rey",
+    "ger.dfb_pokal": "DFB-Pokal",
+    "ita.coppa_italia": "Coppa Italia",
+    "fra.coupe_de_france": "Coupe de France",
+    "ned.cup": "KNVB Cup",
+}
+
+# All competitions a UCL club can appear in, for all-competition views.
+ALL_COMPETITIONS = dict(DOMESTIC_LEAGUES)
+ALL_COMPETITIONS.update(CUP_LEAGUES)
+
 USER_AGENT = "Champions-League-Analytics/1.0 (contact: github.com/t3hj)"
 
 
@@ -193,6 +214,49 @@ def parse_athlete_ids(page):
     return ids
 
 
+def parse_roster_starts(summary):
+    """Who started and who was on the bench, from a match summary's
+    rosters. Each roster entry carries a `starter` flag per athlete.
+    Returns a list of dicts with athlete_id, team_id and starter."""
+    starts = []
+    for roster in summary.get("rosters", []) or []:
+        team = roster.get("team") or {}
+        team_id = str(team.get("id")) if team.get("id") else None
+        for entry in roster.get("roster", []) or []:
+            athlete = entry.get("athlete") or {}
+            if athlete.get("id"):
+                starts.append(
+                    {
+                        "athlete_id": str(athlete["id"]),
+                        "team_id": team_id,
+                        "starter": bool(entry.get("starter")),
+                    }
+                )
+    return starts
+
+
+def parse_injuries(raw):
+    """Normalise an ESPN injuries payload (league or team level) into
+    a list of dicts. ESPN's injury lists are often empty even when
+    players are known to be out — callers must treat an empty list as
+    "no data", not "everyone is fit"."""
+    injuries = []
+    for item in raw.get("injuries", []) or []:
+        athlete = item.get("athlete") or {}
+        if not athlete.get("id"):
+            continue
+        injuries.append(
+            {
+                "athlete_id": str(athlete["id"]),
+                "name": athlete.get("displayName"),
+                "status": item.get("status") or item.get("type") or "injured",
+                "detail": item.get("details") or item.get("description") or "",
+                "date": item.get("date"),
+            }
+        )
+    return injuries
+
+
 def parse_key_events(summary):
     """Per-player goal/assist/card involvement from a match summary.
 
@@ -294,6 +358,17 @@ class EspnClient:
 
     def match_summary(self, league, event_id):
         return self._get(f"{SITE_BASE}/{league}/summary?event={event_id}")
+
+    # -- injuries -----------------------------------------------------
+    def league_injuries(self, league):
+        """League-level injury list. Often returns an empty list even
+        when players are out — see parse_injuries."""
+        return self._get(f"{SITE_BASE}/{league}/injuries")
+
+    def team_injuries(self, league, team_id):
+        return self._get(
+            f"{CORE_BASE}/leagues/{league}/teams/{team_id}/injuries"
+        )
 
     # -- athletes -----------------------------------------------------
     def athletes_page(self, league, page=1, page_size=1000):
