@@ -83,10 +83,18 @@ CREATE TABLE IF NOT EXISTS player_match_starts (
 CREATE TABLE IF NOT EXISTS injuries (
     espn_id TEXT NOT NULL,
     league TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'espn',
     status TEXT,
     detail TEXT,
+    injury_type TEXT,
+    return_date TEXT,
     updated TEXT,
-    PRIMARY KEY (espn_id, league)
+    PRIMARY KEY (espn_id, league, source)
+);
+CREATE TABLE IF NOT EXISTS injury_coverage (
+    scope TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    updated TEXT
 );
 """
 
@@ -128,6 +136,37 @@ class Store:
                 DROP TABLE player_season_stats;
                 ALTER TABLE player_season_stats_new
                     RENAME TO player_season_stats;
+                """
+            )
+            self.conn.commit()
+        # Injuries were keyed by (player, league) with no source:
+        # rebuild keyed by (player, league, source) so ESPN,
+        # API-Football and FPL rows for one player can coexist.
+        # ESPN rows are kept as source 'espn'.
+        injury_cols = [
+            row[1]
+            for row in self.conn.execute("PRAGMA table_info(injuries)")
+        ]
+        if "source" not in injury_cols:
+            self.conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS injuries_new (
+                    espn_id TEXT NOT NULL,
+                    league TEXT NOT NULL,
+                    source TEXT NOT NULL DEFAULT 'espn',
+                    status TEXT,
+                    detail TEXT,
+                    injury_type TEXT,
+                    return_date TEXT,
+                    updated TEXT,
+                    PRIMARY KEY (espn_id, league, source)
+                );
+                INSERT OR IGNORE INTO injuries_new
+                    (espn_id, league, source, status, detail, updated)
+                    SELECT espn_id, league, 'espn', status, detail, updated
+                    FROM injuries;
+                DROP TABLE injuries;
+                ALTER TABLE injuries_new RENAME TO injuries;
                 """
             )
             self.conn.commit()
@@ -393,17 +432,28 @@ class Store:
         rows = self.conn.execute(query, params).fetchall()
         return [dict(row) for row in rows]
 
-    def upsert_injuries(self, injuries, league, updated=None):
-        self.conn.execute("DELETE FROM injuries WHERE league = ?", (league,))
+    def upsert_injuries(self, injuries, league, source="espn", updated=None):
+        """Replace one source's injury rows for a league. Sources
+        are kept separate, so an ESPN refresh (whose lists are often
+        empty) never wipes API-Football or FPL rows."""
+        self.conn.execute(
+            "DELETE FROM injuries WHERE league = ? AND source = ?",
+            (league, source),
+        )
         self.conn.executemany(
-            "INSERT INTO injuries (espn_id, league, status, detail, updated) "
-            "VALUES (?, ?, ?, ?, ?) ",
+            "INSERT INTO injuries "
+            "(espn_id, league, source, status, detail, injury_type, "
+            " return_date, updated) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ",
             [
                 (
                     inj["athlete_id"],
                     league,
+                    source,
                     inj.get("status"),
                     inj.get("detail"),
+                    inj.get("injury_type"),
+                    inj.get("return_date"),
                     updated,
                 )
                 for inj in injuries
@@ -412,10 +462,54 @@ class Store:
         self.conn.commit()
 
     def injuries_for_player(self, espn_id):
+        """Injury rows for a player, best source first:
+        API-Football (UCL-wide), then FPL (Premier League clubs),
+        then ESPN (whose lists are often empty)."""
         rows = self.conn.execute(
-            "SELECT * FROM injuries WHERE espn_id = ?", (str(espn_id),)
+            "SELECT * FROM injuries WHERE espn_id = ? "
+            "ORDER BY CASE source "
+            "WHEN 'api-football' THEN 0 WHEN 'fpl' THEN 1 ELSE 2 END",
+            (str(espn_id),),
         ).fetchall()
         return [dict(row) for row in rows]
+
+    # -- injury coverage --------------------------------------------
+    # A scope is "league:<slug>" (API-Football covers a whole
+    # league) or "team:<espn_id>" (FPL covers one club at a time).
+    # Availability only says AVAILABLE when a player's league or
+    # team has a coverage row — i.e. a real injury source reported
+    # for them. ESPN fetches never set coverage: its empty lists
+    # are known to be missing data, not proof of fitness.
+    def set_injury_coverage(self, scope, source, updated):
+        self.conn.execute(
+            "INSERT INTO injury_coverage (scope, source, updated) "
+            "VALUES (?, ?, ?) "
+            "ON CONFLICT(scope) DO UPDATE SET "
+            "source = excluded.source, updated = excluded.updated",
+            (scope, source, updated),
+        )
+        self.conn.commit()
+
+    def injury_coverage(self):
+        rows = self.conn.execute(
+            "SELECT * FROM injury_coverage"
+        ).fetchall()
+        return {
+            row["scope"]: {
+                "source": row["source"],
+                "updated": row["updated"],
+            }
+            for row in rows
+        }
+
+    def clear_injury_coverage(self, source=None):
+        if source:
+            self.conn.execute(
+                "DELETE FROM injury_coverage WHERE source = ?", (source,)
+            )
+        else:
+            self.conn.execute("DELETE FROM injury_coverage")
+        self.conn.commit()
 
     def players_for_team(self, team_id):
         rows = self.conn.execute(

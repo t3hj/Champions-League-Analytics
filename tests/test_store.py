@@ -39,10 +39,17 @@ def _make_old_db(path):
         CREATE TABLE player_match_events (espn_id TEXT NOT NULL,
             match_id TEXT NOT NULL, date TEXT, event_type TEXT NOT NULL,
             PRIMARY KEY (espn_id, match_id, event_type));
+        CREATE TABLE injuries (espn_id TEXT NOT NULL,
+            league TEXT NOT NULL, status TEXT, detail TEXT, updated TEXT,
+            PRIMARY KEY (espn_id, league));
         """
     )
     conn.execute(
         "INSERT INTO player_season_stats VALUES ('231388', '{\"goals\": 6}')"
+    )
+    conn.execute(
+        "INSERT INTO injuries VALUES "
+        "('231388', 'uefa.champions', 'Out', 'Hamstring', '2026-11-28T20:00:00Z')"
     )
     conn.commit()
     conn.close()
@@ -110,6 +117,85 @@ class TestStoreMigration(unittest.TestCase):
         # Re-upserting a league clears its old rows.
         self.store.upsert_injuries([], "uefa.champions")
         self.assertEqual(self.store.injuries_for_player("231388"), [])
+
+    def test_old_injuries_table_migrates_with_source(self):
+        # The old cache already had one ESPN injury row for Mbappé.
+        injuries = self.store.injuries_for_player("231388")
+        self.assertEqual(len(injuries), 1)
+        self.assertEqual(injuries[0]["status"], "Out")
+        self.assertEqual(injuries[0]["source"], "espn")
+
+
+class TestMultiSourceInjuries(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.tmp.close()
+        self.store = Store(self.tmp.name)
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_sources_coexist_and_api_football_wins(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "1", "status": "Out", "detail": "Hamstring"}],
+            "uefa.champions",
+            source="espn",
+        )
+        self.store.upsert_injuries(
+            [{"athlete_id": "1", "status": "DOUBT", "detail": "Knock",
+              "injury_type": "Knock", "return_date": "2026-12-04"}],
+            "uefa.champions",
+            source="fpl",
+        )
+        self.store.upsert_injuries(
+            [{"athlete_id": "1", "status": "OUT", "detail": "Ankle injury",
+              "injury_type": "Ankle injury", "return_date": "2027-02-20"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        rows = self.store.injuries_for_player("1")
+        self.assertEqual(
+            [r["source"] for r in rows], ["api-football", "fpl", "espn"]
+        )
+        self.assertEqual(rows[0]["status"], "OUT")
+        self.assertEqual(rows[0]["injury_type"], "Ankle injury")
+        self.assertEqual(rows[0]["return_date"], "2027-02-20")
+
+    def test_re_upsert_one_source_leaves_others(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "1", "status": "OUT", "detail": "Ankle"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        self.store.upsert_injuries(
+            [{"athlete_id": "1", "status": "Out", "detail": "Hamstring"}],
+            "uefa.champions",
+            source="espn",
+        )
+        # An empty ESPN refresh must not wipe the API-Football row.
+        self.store.upsert_injuries([], "uefa.champions", source="espn")
+        rows = self.store.injuries_for_player("1")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["source"], "api-football")
+
+    def test_injury_coverage_round_trip(self):
+        self.assertEqual(self.store.injury_coverage(), {})
+        self.store.set_injury_coverage(
+            "league:uefa.champions", "api-football", "2026-11-28T21:00:00Z"
+        )
+        self.store.set_injury_coverage(
+            "team:359", "fpl", "2026-11-28T21:00:00Z"
+        )
+        coverage = self.store.injury_coverage()
+        self.assertEqual(
+            coverage["league:uefa.champions"]["source"], "api-football"
+        )
+        self.assertEqual(coverage["team:359"]["source"], "fpl")
+        self.store.clear_injury_coverage(source="fpl")
+        coverage = self.store.injury_coverage()
+        self.assertIn("league:uefa.champions", coverage)
+        self.assertNotIn("team:359", coverage)
 
 
 if __name__ == "__main__":
