@@ -11,6 +11,7 @@ import argparse
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from . import espn as espn_mod
 from .espn import (
@@ -452,6 +453,22 @@ def format_watch(store, limit=10):
     return "\n".join(lines)
 
 
+def cmd_export(args):
+    from .export import export_payload
+
+    store = Store()
+    try:
+        repo_root = Path(__file__).resolve().parents[2]
+        output = Path(args.output) if args.output else repo_root / "docs" / "data.json"
+        path, payload = export_payload(store, output)
+        print(f"Wrote {path} ({len(payload['table'])} teams, "
+              f"{len(payload['watch'])} watch, "
+              f"{len(payload['projections'])} projections)")
+    finally:
+        store.close()
+    return 0
+
+
 def cmd_status(args):
     from .elimination import league_phase_complete, team_status
 
@@ -747,6 +764,10 @@ def build_parser():
 
     status = sub.add_parser("status", help="Show who is qualified, in the play-offs, in the elimination zone or out.")
     status.set_defaults(func=cmd_status)
+
+    export = sub.add_parser("export", help="Write the latest table, projections and watch list to docs/data.json for the dashboard.")
+    export.add_argument("--output", default=None, help="Output path (default: docs/data.json in the repo).")
+    export.set_defaults(func=cmd_export)
 
     return parser
 
