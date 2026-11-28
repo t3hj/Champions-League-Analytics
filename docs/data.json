@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T19:28:09.763672+00:00",
+  "generated_at": "2026-11-28T20:46:58.955899+00:00",
   "table": [
     {
       "rank": 1,
@@ -755,5 +755,2679 @@
       "fixture": "at Arsenal (A)",
       "expected_points": 6.75
     }
-  ]
+  ],
+  "formations": [
+    "3-4-3",
+    "3-5-2",
+    "4-2-3-1",
+    "4-3-3",
+    "4-4-2",
+    "5-3-2"
+  ],
+  "xi": {
+    "formation": "4-3-3",
+    "label": "Matchday 6 (Tue 08 Dec 2026)",
+    "captain": "Harry Kane",
+    "total_points": 98.59,
+    "total_points_no_captain": 88.42,
+    "players": [
+      {
+        "player": "Stas Pokatilov",
+        "position": "G",
+        "team": "Sabah FK",
+        "x": 50,
+        "y": 92,
+        "expected_points": 5.17,
+        "reason": "away at Villarreal; fixture Medium",
+        "captain": false
+      },
+      {
+        "player": "Kasper Jørgensen",
+        "position": "D",
+        "team": "LASK Linz",
+        "x": 15,
+        "y": 72,
+        "expected_points": 7.86,
+        "reason": "2 goals in 5 games; 2 shots on target; home to Fenerbahce; fixture Easy",
+        "captain": false
+      },
+      {
+        "player": "Rico Lewis",
+        "position": "D",
+        "team": "Manchester City",
+        "x": 38,
+        "y": 76,
+        "expected_points": 7.82,
+        "reason": "2 assists; away at Barcelona; fixture Hard",
+        "captain": false
+      },
+      {
+        "player": "Ronald Araujo",
+        "position": "D",
+        "team": "Liverpool",
+        "x": 62,
+        "y": 76,
+        "expected_points": 7.58,
+        "reason": "2 goals in 4 games; 2 shots on target; home to FC Porto; fixture Easy",
+        "captain": false
+      },
+      {
+        "player": "Alphonso Davies",
+        "position": "D",
+        "team": "Bayern Munich",
+        "x": 85,
+        "y": 72,
+        "expected_points": 7.48,
+        "reason": "2 goals in 4 games; 2 shots on target; home to Slavia Prague; fixture Easy",
+        "captain": false
+      },
+      {
+        "player": "Alexey Batrakov",
+        "position": "M",
+        "team": "Galatasaray",
+        "x": 25,
+        "y": 52,
+        "expected_points": 8.47,
+        "reason": "4 goals in 5 UCL games; 5 shots on target; away at AEK Athens; fixture Easy",
+        "captain": false
+      },
+      {
+        "player": "Michael Olise",
+        "position": "M",
+        "team": "Bayern Munich",
+        "x": 50,
+        "y": 46,
+        "expected_points": 8.38,
+        "reason": "2 goals in 3 games; 5 shots on target; home to Slavia Prague; fixture Easy",
+        "captain": false
+      },
+      {
+        "player": "Pedrinho",
+        "position": "M",
+        "team": "Shakhtar Donetsk",
+        "x": 75,
+        "y": 52,
+        "expected_points": 8.13,
+        "reason": "1 goals in 2 games; 2 shots on target; away at Slovan Bratislava; fixture Easy",
+        "captain": false
+      },
+      {
+        "player": "Harry Kane",
+        "position": "F",
+        "team": "Bayern Munich",
+        "x": 18,
+        "y": 22,
+        "expected_points": 10.17,
+        "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Slavia Prague; fixture Easy",
+        "captain": true
+      },
+      {
+        "player": "Ousmane Dembélé",
+        "position": "F",
+        "team": "Paris Saint-Germain",
+        "x": 50,
+        "y": 14,
+        "expected_points": 8.73,
+        "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Aston Villa; fixture Medium",
+        "captain": false
+      },
+      {
+        "player": "Cucho Hernández",
+        "position": "F",
+        "team": "Real Betis",
+        "x": 82,
+        "y": 22,
+        "expected_points": 8.63,
+        "reason": "3 goals in 2 UCL games; 3 shots on target; home to Como; fixture Medium",
+        "captain": false
+      }
+    ]
+  },
+  "xi_by_formation": {
+    "3-4-3": {
+      "formation": "3-4-3",
+      "label": "Matchday 6 (Tue 08 Dec 2026)",
+      "captain": "Harry Kane",
+      "total_points": 99.21,
+      "total_points_no_captain": 89.04,
+      "players": [
+        {
+          "player": "Stas Pokatilov",
+          "position": "G",
+          "team": "Sabah FK",
+          "x": 50,
+          "y": 92,
+          "expected_points": 5.17,
+          "reason": "away at Villarreal; fixture Medium",
+          "captain": false
+        },
+        {
+          "player": "Kasper Jørgensen",
+          "position": "D",
+          "team": "LASK Linz",
+          "x": 22,
+          "y": 74,
+          "expected_points": 7.86,
+          "reason": "2 goals in 5 games; 2 shots on target; home to Fenerbahce; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Rico Lewis",
+          "position": "D",
+          "team": "Manchester City",
+          "x": 50,
+          "y": 78,
+          "expected_points": 7.82,
+          "reason": "2 assists; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Ronald Araujo",
+          "position": "D",
+          "team": "Liverpool",
+          "x": 78,
+          "y": 74,
+          "expected_points": 7.58,
+          "reason": "2 goals in 4 games; 2 shots on target; home to FC Porto; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alexey Batrakov",
+          "position": "M",
+          "team": "Galatasaray",
+          "x": 15,
+          "y": 50,
+          "expected_points": 8.47,
+          "reason": "4 goals in 5 UCL games; 5 shots on target; away at AEK Athens; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Michael Olise",
+          "position": "M",
+          "team": "Bayern Munich",
+          "x": 38,
+          "y": 46,
+          "expected_points": 8.38,
+          "reason": "2 goals in 3 games; 5 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Pedrinho",
+          "position": "M",
+          "team": "Shakhtar Donetsk",
+          "x": 62,
+          "y": 46,
+          "expected_points": 8.13,
+          "reason": "1 goals in 2 games; 2 shots on target; away at Slovan Bratislava; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Phil Foden",
+          "position": "M",
+          "team": "Manchester City",
+          "x": 85,
+          "y": 50,
+          "expected_points": 8.1,
+          "reason": "3 goals in 3 UCL games; 4 shots on target; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Harry Kane",
+          "position": "F",
+          "team": "Bayern Munich",
+          "x": 18,
+          "y": 22,
+          "expected_points": 10.17,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": true
+        },
+        {
+          "player": "Ousmane Dembélé",
+          "position": "F",
+          "team": "Paris Saint-Germain",
+          "x": 50,
+          "y": 14,
+          "expected_points": 8.73,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Aston Villa; fixture Medium",
+          "captain": false
+        },
+        {
+          "player": "Cucho Hernández",
+          "position": "F",
+          "team": "Real Betis",
+          "x": 82,
+          "y": 22,
+          "expected_points": 8.63,
+          "reason": "3 goals in 2 UCL games; 3 shots on target; home to Como; fixture Medium",
+          "captain": false
+        }
+      ]
+    },
+    "3-5-2": {
+      "formation": "3-5-2",
+      "label": "Matchday 6 (Tue 08 Dec 2026)",
+      "captain": "Harry Kane",
+      "total_points": 98.15,
+      "total_points_no_captain": 87.98,
+      "players": [
+        {
+          "player": "Stas Pokatilov",
+          "position": "G",
+          "team": "Sabah FK",
+          "x": 50,
+          "y": 92,
+          "expected_points": 5.17,
+          "reason": "away at Villarreal; fixture Medium",
+          "captain": false
+        },
+        {
+          "player": "Kasper Jørgensen",
+          "position": "D",
+          "team": "LASK Linz",
+          "x": 22,
+          "y": 74,
+          "expected_points": 7.86,
+          "reason": "2 goals in 5 games; 2 shots on target; home to Fenerbahce; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Rico Lewis",
+          "position": "D",
+          "team": "Manchester City",
+          "x": 50,
+          "y": 78,
+          "expected_points": 7.82,
+          "reason": "2 assists; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Ronald Araujo",
+          "position": "D",
+          "team": "Liverpool",
+          "x": 78,
+          "y": 74,
+          "expected_points": 7.58,
+          "reason": "2 goals in 4 games; 2 shots on target; home to FC Porto; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alexey Batrakov",
+          "position": "M",
+          "team": "Galatasaray",
+          "x": 12,
+          "y": 50,
+          "expected_points": 8.47,
+          "reason": "4 goals in 5 UCL games; 5 shots on target; away at AEK Athens; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Michael Olise",
+          "position": "M",
+          "team": "Bayern Munich",
+          "x": 32,
+          "y": 44,
+          "expected_points": 8.38,
+          "reason": "2 goals in 3 games; 5 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Pedrinho",
+          "position": "M",
+          "team": "Shakhtar Donetsk",
+          "x": 50,
+          "y": 40,
+          "expected_points": 8.13,
+          "reason": "1 goals in 2 games; 2 shots on target; away at Slovan Bratislava; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Phil Foden",
+          "position": "M",
+          "team": "Manchester City",
+          "x": 68,
+          "y": 44,
+          "expected_points": 8.1,
+          "reason": "3 goals in 3 UCL games; 4 shots on target; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Bruno Fernandes",
+          "position": "M",
+          "team": "Manchester United",
+          "x": 88,
+          "y": 50,
+          "expected_points": 7.57,
+          "reason": "4 goals in 5 UCL games; 6 shots on target; home to RB Leipzig; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Harry Kane",
+          "position": "F",
+          "team": "Bayern Munich",
+          "x": 35,
+          "y": 16,
+          "expected_points": 10.17,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": true
+        },
+        {
+          "player": "Ousmane Dembélé",
+          "position": "F",
+          "team": "Paris Saint-Germain",
+          "x": 65,
+          "y": 16,
+          "expected_points": 8.73,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Aston Villa; fixture Medium",
+          "captain": false
+        }
+      ]
+    },
+    "4-2-3-1": {
+      "formation": "4-2-3-1",
+      "label": "Matchday 6 (Tue 08 Dec 2026)",
+      "captain": "Harry Kane",
+      "total_points": 96.9,
+      "total_points_no_captain": 86.73,
+      "players": [
+        {
+          "player": "Stas Pokatilov",
+          "position": "G",
+          "team": "Sabah FK",
+          "x": 50,
+          "y": 92,
+          "expected_points": 5.17,
+          "reason": "away at Villarreal; fixture Medium",
+          "captain": false
+        },
+        {
+          "player": "Kasper Jørgensen",
+          "position": "D",
+          "team": "LASK Linz",
+          "x": 15,
+          "y": 72,
+          "expected_points": 7.86,
+          "reason": "2 goals in 5 games; 2 shots on target; home to Fenerbahce; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Rico Lewis",
+          "position": "D",
+          "team": "Manchester City",
+          "x": 38,
+          "y": 76,
+          "expected_points": 7.82,
+          "reason": "2 assists; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Ronald Araujo",
+          "position": "D",
+          "team": "Liverpool",
+          "x": 62,
+          "y": 76,
+          "expected_points": 7.58,
+          "reason": "2 goals in 4 games; 2 shots on target; home to FC Porto; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alphonso Davies",
+          "position": "D",
+          "team": "Bayern Munich",
+          "x": 85,
+          "y": 72,
+          "expected_points": 7.48,
+          "reason": "2 goals in 4 games; 2 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alexey Batrakov",
+          "position": "M",
+          "team": "Galatasaray",
+          "x": 35,
+          "y": 58,
+          "expected_points": 8.47,
+          "reason": "4 goals in 5 UCL games; 5 shots on target; away at AEK Athens; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Michael Olise",
+          "position": "M",
+          "team": "Bayern Munich",
+          "x": 65,
+          "y": 58,
+          "expected_points": 8.38,
+          "reason": "2 goals in 3 games; 5 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Pedrinho",
+          "position": "M",
+          "team": "Shakhtar Donetsk",
+          "x": 20,
+          "y": 36,
+          "expected_points": 8.13,
+          "reason": "1 goals in 2 games; 2 shots on target; away at Slovan Bratislava; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Phil Foden",
+          "position": "M",
+          "team": "Manchester City",
+          "x": 50,
+          "y": 30,
+          "expected_points": 8.1,
+          "reason": "3 goals in 3 UCL games; 4 shots on target; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Bruno Fernandes",
+          "position": "M",
+          "team": "Manchester United",
+          "x": 80,
+          "y": 36,
+          "expected_points": 7.57,
+          "reason": "4 goals in 5 UCL games; 6 shots on target; home to RB Leipzig; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Harry Kane",
+          "position": "F",
+          "team": "Bayern Munich",
+          "x": 50,
+          "y": 12,
+          "expected_points": 10.17,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": true
+        }
+      ]
+    },
+    "4-3-3": {
+      "formation": "4-3-3",
+      "label": "Matchday 6 (Tue 08 Dec 2026)",
+      "captain": "Harry Kane",
+      "total_points": 98.59,
+      "total_points_no_captain": 88.42,
+      "players": [
+        {
+          "player": "Stas Pokatilov",
+          "position": "G",
+          "team": "Sabah FK",
+          "x": 50,
+          "y": 92,
+          "expected_points": 5.17,
+          "reason": "away at Villarreal; fixture Medium",
+          "captain": false
+        },
+        {
+          "player": "Kasper Jørgensen",
+          "position": "D",
+          "team": "LASK Linz",
+          "x": 15,
+          "y": 72,
+          "expected_points": 7.86,
+          "reason": "2 goals in 5 games; 2 shots on target; home to Fenerbahce; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Rico Lewis",
+          "position": "D",
+          "team": "Manchester City",
+          "x": 38,
+          "y": 76,
+          "expected_points": 7.82,
+          "reason": "2 assists; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Ronald Araujo",
+          "position": "D",
+          "team": "Liverpool",
+          "x": 62,
+          "y": 76,
+          "expected_points": 7.58,
+          "reason": "2 goals in 4 games; 2 shots on target; home to FC Porto; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alphonso Davies",
+          "position": "D",
+          "team": "Bayern Munich",
+          "x": 85,
+          "y": 72,
+          "expected_points": 7.48,
+          "reason": "2 goals in 4 games; 2 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alexey Batrakov",
+          "position": "M",
+          "team": "Galatasaray",
+          "x": 25,
+          "y": 52,
+          "expected_points": 8.47,
+          "reason": "4 goals in 5 UCL games; 5 shots on target; away at AEK Athens; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Michael Olise",
+          "position": "M",
+          "team": "Bayern Munich",
+          "x": 50,
+          "y": 46,
+          "expected_points": 8.38,
+          "reason": "2 goals in 3 games; 5 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Pedrinho",
+          "position": "M",
+          "team": "Shakhtar Donetsk",
+          "x": 75,
+          "y": 52,
+          "expected_points": 8.13,
+          "reason": "1 goals in 2 games; 2 shots on target; away at Slovan Bratislava; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Harry Kane",
+          "position": "F",
+          "team": "Bayern Munich",
+          "x": 18,
+          "y": 22,
+          "expected_points": 10.17,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": true
+        },
+        {
+          "player": "Ousmane Dembélé",
+          "position": "F",
+          "team": "Paris Saint-Germain",
+          "x": 50,
+          "y": 14,
+          "expected_points": 8.73,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Aston Villa; fixture Medium",
+          "captain": false
+        },
+        {
+          "player": "Cucho Hernández",
+          "position": "F",
+          "team": "Real Betis",
+          "x": 82,
+          "y": 22,
+          "expected_points": 8.63,
+          "reason": "3 goals in 2 UCL games; 3 shots on target; home to Como; fixture Medium",
+          "captain": false
+        }
+      ]
+    },
+    "4-4-2": {
+      "formation": "4-4-2",
+      "label": "Matchday 6 (Tue 08 Dec 2026)",
+      "captain": "Harry Kane",
+      "total_points": 98.06,
+      "total_points_no_captain": 87.89,
+      "players": [
+        {
+          "player": "Stas Pokatilov",
+          "position": "G",
+          "team": "Sabah FK",
+          "x": 50,
+          "y": 92,
+          "expected_points": 5.17,
+          "reason": "away at Villarreal; fixture Medium",
+          "captain": false
+        },
+        {
+          "player": "Kasper Jørgensen",
+          "position": "D",
+          "team": "LASK Linz",
+          "x": 15,
+          "y": 72,
+          "expected_points": 7.86,
+          "reason": "2 goals in 5 games; 2 shots on target; home to Fenerbahce; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Rico Lewis",
+          "position": "D",
+          "team": "Manchester City",
+          "x": 38,
+          "y": 76,
+          "expected_points": 7.82,
+          "reason": "2 assists; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Ronald Araujo",
+          "position": "D",
+          "team": "Liverpool",
+          "x": 62,
+          "y": 76,
+          "expected_points": 7.58,
+          "reason": "2 goals in 4 games; 2 shots on target; home to FC Porto; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alphonso Davies",
+          "position": "D",
+          "team": "Bayern Munich",
+          "x": 85,
+          "y": 72,
+          "expected_points": 7.48,
+          "reason": "2 goals in 4 games; 2 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alexey Batrakov",
+          "position": "M",
+          "team": "Galatasaray",
+          "x": 15,
+          "y": 52,
+          "expected_points": 8.47,
+          "reason": "4 goals in 5 UCL games; 5 shots on target; away at AEK Athens; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Michael Olise",
+          "position": "M",
+          "team": "Bayern Munich",
+          "x": 38,
+          "y": 48,
+          "expected_points": 8.38,
+          "reason": "2 goals in 3 games; 5 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Pedrinho",
+          "position": "M",
+          "team": "Shakhtar Donetsk",
+          "x": 62,
+          "y": 48,
+          "expected_points": 8.13,
+          "reason": "1 goals in 2 games; 2 shots on target; away at Slovan Bratislava; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Phil Foden",
+          "position": "M",
+          "team": "Manchester City",
+          "x": 85,
+          "y": 52,
+          "expected_points": 8.1,
+          "reason": "3 goals in 3 UCL games; 4 shots on target; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Harry Kane",
+          "position": "F",
+          "team": "Bayern Munich",
+          "x": 35,
+          "y": 16,
+          "expected_points": 10.17,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": true
+        },
+        {
+          "player": "Ousmane Dembélé",
+          "position": "F",
+          "team": "Paris Saint-Germain",
+          "x": 65,
+          "y": 16,
+          "expected_points": 8.73,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Aston Villa; fixture Medium",
+          "captain": false
+        }
+      ]
+    },
+    "5-3-2": {
+      "formation": "5-3-2",
+      "label": "Matchday 6 (Tue 08 Dec 2026)",
+      "captain": "Harry Kane",
+      "total_points": 97.28,
+      "total_points_no_captain": 87.11,
+      "players": [
+        {
+          "player": "Stas Pokatilov",
+          "position": "G",
+          "team": "Sabah FK",
+          "x": 50,
+          "y": 92,
+          "expected_points": 5.17,
+          "reason": "away at Villarreal; fixture Medium",
+          "captain": false
+        },
+        {
+          "player": "Kasper Jørgensen",
+          "position": "D",
+          "team": "LASK Linz",
+          "x": 10,
+          "y": 72,
+          "expected_points": 7.86,
+          "reason": "2 goals in 5 games; 2 shots on target; home to Fenerbahce; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Rico Lewis",
+          "position": "D",
+          "team": "Manchester City",
+          "x": 30,
+          "y": 77,
+          "expected_points": 7.82,
+          "reason": "2 assists; away at Barcelona; fixture Hard",
+          "captain": false
+        },
+        {
+          "player": "Ronald Araujo",
+          "position": "D",
+          "team": "Liverpool",
+          "x": 50,
+          "y": 79,
+          "expected_points": 7.58,
+          "reason": "2 goals in 4 games; 2 shots on target; home to FC Porto; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alphonso Davies",
+          "position": "D",
+          "team": "Bayern Munich",
+          "x": 70,
+          "y": 77,
+          "expected_points": 7.48,
+          "reason": "2 goals in 4 games; 2 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Jeremie Frimpong",
+          "position": "D",
+          "team": "Liverpool",
+          "x": 90,
+          "y": 72,
+          "expected_points": 7.32,
+          "reason": "1 goals in 3 games; 2 assists; 1 shots on target; home to FC Porto; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Alexey Batrakov",
+          "position": "M",
+          "team": "Galatasaray",
+          "x": 25,
+          "y": 50,
+          "expected_points": 8.47,
+          "reason": "4 goals in 5 UCL games; 5 shots on target; away at AEK Athens; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Michael Olise",
+          "position": "M",
+          "team": "Bayern Munich",
+          "x": 50,
+          "y": 44,
+          "expected_points": 8.38,
+          "reason": "2 goals in 3 games; 5 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Pedrinho",
+          "position": "M",
+          "team": "Shakhtar Donetsk",
+          "x": 75,
+          "y": 50,
+          "expected_points": 8.13,
+          "reason": "1 goals in 2 games; 2 shots on target; away at Slovan Bratislava; fixture Easy",
+          "captain": false
+        },
+        {
+          "player": "Harry Kane",
+          "position": "F",
+          "team": "Bayern Munich",
+          "x": 35,
+          "y": 16,
+          "expected_points": 10.17,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Slavia Prague; fixture Easy",
+          "captain": true
+        },
+        {
+          "player": "Ousmane Dembélé",
+          "position": "F",
+          "team": "Paris Saint-Germain",
+          "x": 65,
+          "y": 16,
+          "expected_points": 8.73,
+          "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Aston Villa; fixture Medium",
+          "captain": false
+        }
+      ]
+    }
+  },
+  "upcoming_xi": [
+    {
+      "label": "Matchday 7 (Tue 19 Jan 2027)",
+      "formations": {
+        "3-4-3": {
+          "formation": "3-4-3",
+          "label": "Matchday 7 (Tue 19 Jan 2027)",
+          "captain": "Phil Foden",
+          "total_points": 108.09,
+          "total_points_no_captain": 96.99,
+          "players": [
+            {
+              "player": "Stas Pokatilov",
+              "position": "G",
+              "team": "Sabah FK",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.12,
+              "reason": "home to Napoli; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 22,
+              "y": 74,
+              "expected_points": 10.83,
+              "reason": "2 assists; away at Lens; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Archie Brown",
+              "position": "D",
+              "team": "Fenerbahce",
+              "x": 50,
+              "y": 78,
+              "expected_points": 7.46,
+              "reason": "2 goals in 5 games; 3 shots on target; home to Villarreal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 78,
+              "y": 74,
+              "expected_points": 6.67,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Internazionale; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 15,
+              "y": 50,
+              "expected_points": 11.1,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; away at Lens; fixture Hard",
+              "captain": true
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 38,
+              "y": 46,
+              "expected_points": 10.43,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Brahim Díaz",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 62,
+              "y": 46,
+              "expected_points": 9.17,
+              "reason": "4 assists; home to LASK Linz; fixture Hard; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Alexey Batrakov",
+              "position": "M",
+              "team": "Galatasaray",
+              "x": 85,
+              "y": 50,
+              "expected_points": 8.91,
+              "reason": "4 goals in 5 UCL games; 5 shots on target; home to Feyenoord Rotterdam; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Donyell Malen",
+              "position": "F",
+              "team": "AS Roma",
+              "x": 18,
+              "y": 22,
+              "expected_points": 9.49,
+              "reason": "5 goals in 5 UCL games; 2 assists; 9 shots on target; away at AEK Athens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Kylian Mbappé",
+              "position": "F",
+              "team": "Real Madrid",
+              "x": 50,
+              "y": 14,
+              "expected_points": 9.08,
+              "reason": "6 goals in 5 UCL games; 2 assists; 16 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ousmane Dembélé",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 82,
+              "y": 22,
+              "expected_points": 8.73,
+              "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Como; fixture Medium",
+              "captain": false
+            }
+          ]
+        },
+        "3-5-2": {
+          "formation": "3-5-2",
+          "label": "Matchday 7 (Tue 19 Jan 2027)",
+          "captain": "Phil Foden",
+          "total_points": 106.67,
+          "total_points_no_captain": 95.57,
+          "players": [
+            {
+              "player": "Stas Pokatilov",
+              "position": "G",
+              "team": "Sabah FK",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.12,
+              "reason": "home to Napoli; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 22,
+              "y": 74,
+              "expected_points": 10.83,
+              "reason": "2 assists; away at Lens; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Archie Brown",
+              "position": "D",
+              "team": "Fenerbahce",
+              "x": 50,
+              "y": 78,
+              "expected_points": 7.46,
+              "reason": "2 goals in 5 games; 3 shots on target; home to Villarreal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 78,
+              "y": 74,
+              "expected_points": 6.67,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Internazionale; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 12,
+              "y": 50,
+              "expected_points": 11.1,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; away at Lens; fixture Hard",
+              "captain": true
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 32,
+              "y": 44,
+              "expected_points": 10.43,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Brahim Díaz",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 50,
+              "y": 40,
+              "expected_points": 9.17,
+              "reason": "4 assists; home to LASK Linz; fixture Hard; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Alexey Batrakov",
+              "position": "M",
+              "team": "Galatasaray",
+              "x": 68,
+              "y": 44,
+              "expected_points": 8.91,
+              "reason": "4 goals in 5 UCL games; 5 shots on target; home to Feyenoord Rotterdam; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Scott McTominay",
+              "position": "M",
+              "team": "Napoli",
+              "x": 88,
+              "y": 50,
+              "expected_points": 7.31,
+              "reason": "3 goals in 4 UCL games; 4 shots on target; away at Sabah FK; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Donyell Malen",
+              "position": "F",
+              "team": "AS Roma",
+              "x": 35,
+              "y": 16,
+              "expected_points": 9.49,
+              "reason": "5 goals in 5 UCL games; 2 assists; 9 shots on target; away at AEK Athens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Kylian Mbappé",
+              "position": "F",
+              "team": "Real Madrid",
+              "x": 65,
+              "y": 16,
+              "expected_points": 9.08,
+              "reason": "6 goals in 5 UCL games; 2 assists; 16 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            }
+          ]
+        },
+        "4-2-3-1": {
+          "formation": "4-2-3-1",
+          "label": "Matchday 7 (Tue 19 Jan 2027)",
+          "captain": "Phil Foden",
+          "total_points": 103.99,
+          "total_points_no_captain": 92.89,
+          "players": [
+            {
+              "player": "Stas Pokatilov",
+              "position": "G",
+              "team": "Sabah FK",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.12,
+              "reason": "home to Napoli; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 15,
+              "y": 72,
+              "expected_points": 10.83,
+              "reason": "2 assists; away at Lens; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Archie Brown",
+              "position": "D",
+              "team": "Fenerbahce",
+              "x": 38,
+              "y": 76,
+              "expected_points": 7.46,
+              "reason": "2 goals in 5 games; 3 shots on target; home to Villarreal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 62,
+              "y": 76,
+              "expected_points": 6.67,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Internazionale; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Marc Bartra",
+              "position": "D",
+              "team": "Real Betis",
+              "x": 85,
+              "y": 72,
+              "expected_points": 6.4,
+              "reason": "2 goals in 3 games; 4 shots on target; home to Arsenal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 35,
+              "y": 58,
+              "expected_points": 11.1,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; away at Lens; fixture Hard",
+              "captain": true
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 65,
+              "y": 58,
+              "expected_points": 10.43,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Brahim Díaz",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 20,
+              "y": 36,
+              "expected_points": 9.17,
+              "reason": "4 assists; home to LASK Linz; fixture Hard; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Alexey Batrakov",
+              "position": "M",
+              "team": "Galatasaray",
+              "x": 50,
+              "y": 30,
+              "expected_points": 8.91,
+              "reason": "4 goals in 5 UCL games; 5 shots on target; home to Feyenoord Rotterdam; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Scott McTominay",
+              "position": "M",
+              "team": "Napoli",
+              "x": 80,
+              "y": 36,
+              "expected_points": 7.31,
+              "reason": "3 goals in 4 UCL games; 4 shots on target; away at Sabah FK; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Donyell Malen",
+              "position": "F",
+              "team": "AS Roma",
+              "x": 50,
+              "y": 12,
+              "expected_points": 9.49,
+              "reason": "5 goals in 5 UCL games; 2 assists; 9 shots on target; away at AEK Athens; fixture Easy",
+              "captain": false
+            }
+          ]
+        },
+        "4-3-3": {
+          "formation": "4-3-3",
+          "label": "Matchday 7 (Tue 19 Jan 2027)",
+          "captain": "Phil Foden",
+          "total_points": 105.58,
+          "total_points_no_captain": 94.48,
+          "players": [
+            {
+              "player": "Stas Pokatilov",
+              "position": "G",
+              "team": "Sabah FK",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.12,
+              "reason": "home to Napoli; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 15,
+              "y": 72,
+              "expected_points": 10.83,
+              "reason": "2 assists; away at Lens; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Archie Brown",
+              "position": "D",
+              "team": "Fenerbahce",
+              "x": 38,
+              "y": 76,
+              "expected_points": 7.46,
+              "reason": "2 goals in 5 games; 3 shots on target; home to Villarreal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 62,
+              "y": 76,
+              "expected_points": 6.67,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Internazionale; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Marc Bartra",
+              "position": "D",
+              "team": "Real Betis",
+              "x": 85,
+              "y": 72,
+              "expected_points": 6.4,
+              "reason": "2 goals in 3 games; 4 shots on target; home to Arsenal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 25,
+              "y": 52,
+              "expected_points": 11.1,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; away at Lens; fixture Hard",
+              "captain": true
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 50,
+              "y": 46,
+              "expected_points": 10.43,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Brahim Díaz",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 75,
+              "y": 52,
+              "expected_points": 9.17,
+              "reason": "4 assists; home to LASK Linz; fixture Hard; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Donyell Malen",
+              "position": "F",
+              "team": "AS Roma",
+              "x": 18,
+              "y": 22,
+              "expected_points": 9.49,
+              "reason": "5 goals in 5 UCL games; 2 assists; 9 shots on target; away at AEK Athens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Kylian Mbappé",
+              "position": "F",
+              "team": "Real Madrid",
+              "x": 50,
+              "y": 14,
+              "expected_points": 9.08,
+              "reason": "6 goals in 5 UCL games; 2 assists; 16 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ousmane Dembélé",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 82,
+              "y": 22,
+              "expected_points": 8.73,
+              "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Como; fixture Medium",
+              "captain": false
+            }
+          ]
+        },
+        "4-4-2": {
+          "formation": "4-4-2",
+          "label": "Matchday 7 (Tue 19 Jan 2027)",
+          "captain": "Phil Foden",
+          "total_points": 105.76,
+          "total_points_no_captain": 94.66,
+          "players": [
+            {
+              "player": "Stas Pokatilov",
+              "position": "G",
+              "team": "Sabah FK",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.12,
+              "reason": "home to Napoli; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 15,
+              "y": 72,
+              "expected_points": 10.83,
+              "reason": "2 assists; away at Lens; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Archie Brown",
+              "position": "D",
+              "team": "Fenerbahce",
+              "x": 38,
+              "y": 76,
+              "expected_points": 7.46,
+              "reason": "2 goals in 5 games; 3 shots on target; home to Villarreal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 62,
+              "y": 76,
+              "expected_points": 6.67,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Internazionale; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Marc Bartra",
+              "position": "D",
+              "team": "Real Betis",
+              "x": 85,
+              "y": 72,
+              "expected_points": 6.4,
+              "reason": "2 goals in 3 games; 4 shots on target; home to Arsenal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 15,
+              "y": 52,
+              "expected_points": 11.1,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; away at Lens; fixture Hard",
+              "captain": true
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 38,
+              "y": 48,
+              "expected_points": 10.43,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Brahim Díaz",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 62,
+              "y": 48,
+              "expected_points": 9.17,
+              "reason": "4 assists; home to LASK Linz; fixture Hard; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Alexey Batrakov",
+              "position": "M",
+              "team": "Galatasaray",
+              "x": 85,
+              "y": 52,
+              "expected_points": 8.91,
+              "reason": "4 goals in 5 UCL games; 5 shots on target; home to Feyenoord Rotterdam; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Donyell Malen",
+              "position": "F",
+              "team": "AS Roma",
+              "x": 35,
+              "y": 16,
+              "expected_points": 9.49,
+              "reason": "5 goals in 5 UCL games; 2 assists; 9 shots on target; away at AEK Athens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Kylian Mbappé",
+              "position": "F",
+              "team": "Real Madrid",
+              "x": 65,
+              "y": 16,
+              "expected_points": 9.08,
+              "reason": "6 goals in 5 UCL games; 2 assists; 16 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            }
+          ]
+        },
+        "5-3-2": {
+          "formation": "5-3-2",
+          "label": "Matchday 7 (Tue 19 Jan 2027)",
+          "captain": "Phil Foden",
+          "total_points": 103.25,
+          "total_points_no_captain": 92.15,
+          "players": [
+            {
+              "player": "Stas Pokatilov",
+              "position": "G",
+              "team": "Sabah FK",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.12,
+              "reason": "home to Napoli; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 10,
+              "y": 72,
+              "expected_points": 10.83,
+              "reason": "2 assists; away at Lens; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Archie Brown",
+              "position": "D",
+              "team": "Fenerbahce",
+              "x": 30,
+              "y": 77,
+              "expected_points": 7.46,
+              "reason": "2 goals in 5 games; 3 shots on target; home to Villarreal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 50,
+              "y": 79,
+              "expected_points": 6.67,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Internazionale; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Marc Bartra",
+              "position": "D",
+              "team": "Real Betis",
+              "x": 70,
+              "y": 77,
+              "expected_points": 6.4,
+              "reason": "2 goals in 3 games; 4 shots on target; home to Arsenal; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Jeremie Frimpong",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 90,
+              "y": 72,
+              "expected_points": 6.4,
+              "reason": "1 goals in 3 games; 2 assists; 1 shots on target; away at Internazionale; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 25,
+              "y": 50,
+              "expected_points": 11.1,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; away at Lens; fixture Hard",
+              "captain": true
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 50,
+              "y": 44,
+              "expected_points": 10.43,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Brahim Díaz",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 75,
+              "y": 50,
+              "expected_points": 9.17,
+              "reason": "4 assists; home to LASK Linz; fixture Hard; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Donyell Malen",
+              "position": "F",
+              "team": "AS Roma",
+              "x": 35,
+              "y": 16,
+              "expected_points": 9.49,
+              "reason": "5 goals in 5 UCL games; 2 assists; 9 shots on target; away at AEK Athens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Kylian Mbappé",
+              "position": "F",
+              "team": "Real Madrid",
+              "x": 65,
+              "y": 16,
+              "expected_points": 9.08,
+              "reason": "6 goals in 5 UCL games; 2 assists; 16 shots on target; home to LASK Linz; fixture Hard",
+              "captain": false
+            }
+          ]
+        }
+      },
+      "alternates": {
+        "G": [
+          {
+            "player": "Stas Pokatilov",
+            "team": "Sabah FK",
+            "expected_points": 5.12,
+            "reason": "home to Napoli; fixture Medium"
+          },
+          {
+            "player": "Lubomir Belko",
+            "team": "Viking FK",
+            "expected_points": 5.03,
+            "reason": "home to PSV Eindhoven; fixture Easy"
+          },
+          {
+            "player": "Yann Sommer",
+            "team": "Club Brugge",
+            "expected_points": 4.91,
+            "reason": "away at VfB Stuttgart; fixture Easy"
+          },
+          {
+            "player": "Diogo Costa",
+            "team": "FC Porto",
+            "expected_points": 4.91,
+            "reason": "home to Slavia Prague; fixture Hard"
+          },
+          {
+            "player": "Alisson Becker",
+            "team": "Liverpool",
+            "expected_points": 4.87,
+            "reason": "away at Internazionale; fixture Easy"
+          }
+        ],
+        "D": [
+          {
+            "player": "Rico Lewis",
+            "team": "Manchester City",
+            "expected_points": 10.83,
+            "reason": "2 assists; away at Lens; fixture Hard"
+          },
+          {
+            "player": "Archie Brown",
+            "team": "Fenerbahce",
+            "expected_points": 7.46,
+            "reason": "2 goals in 5 games; 3 shots on target; home to Villarreal; fixture Medium"
+          },
+          {
+            "player": "Ronald Araujo",
+            "team": "Liverpool",
+            "expected_points": 6.67,
+            "reason": "2 goals in 4 games; 2 shots on target; away at Internazionale; fixture Easy"
+          },
+          {
+            "player": "Marc Bartra",
+            "team": "Real Betis",
+            "expected_points": 6.4,
+            "reason": "2 goals in 3 games; 4 shots on target; home to Arsenal; fixture Medium"
+          },
+          {
+            "player": "Jeremie Frimpong",
+            "team": "Liverpool",
+            "expected_points": 6.4,
+            "reason": "1 goals in 3 games; 2 assists; 1 shots on target; away at Internazionale; fixture Easy"
+          }
+        ],
+        "M": [
+          {
+            "player": "Phil Foden",
+            "team": "Manchester City",
+            "expected_points": 11.1,
+            "reason": "3 goals in 3 UCL games; 4 shots on target; away at Lens; fixture Hard"
+          },
+          {
+            "player": "Arda Güler",
+            "team": "Real Madrid",
+            "expected_points": 10.43,
+            "reason": "1 goals in 3 games; 4 assists; 4 shots on target; home to LASK Linz; fixture Hard"
+          },
+          {
+            "player": "Brahim Díaz",
+            "team": "Real Madrid",
+            "expected_points": 9.17,
+            "reason": "4 assists; home to LASK Linz; fixture Hard; rotation risk"
+          },
+          {
+            "player": "Alexey Batrakov",
+            "team": "Galatasaray",
+            "expected_points": 8.91,
+            "reason": "4 goals in 5 UCL games; 5 shots on target; home to Feyenoord Rotterdam; fixture Easy"
+          },
+          {
+            "player": "Scott McTominay",
+            "team": "Napoli",
+            "expected_points": 7.31,
+            "reason": "3 goals in 4 UCL games; 4 shots on target; away at Sabah FK; fixture Easy"
+          }
+        ],
+        "F": [
+          {
+            "player": "Donyell Malen",
+            "team": "AS Roma",
+            "expected_points": 9.49,
+            "reason": "5 goals in 5 UCL games; 2 assists; 9 shots on target; away at AEK Athens; fixture Easy"
+          },
+          {
+            "player": "Kylian Mbappé",
+            "team": "Real Madrid",
+            "expected_points": 9.08,
+            "reason": "6 goals in 5 UCL games; 2 assists; 16 shots on target; home to LASK Linz; fixture Hard"
+          },
+          {
+            "player": "Ousmane Dembélé",
+            "team": "Paris Saint-Germain",
+            "expected_points": 8.73,
+            "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Como; fixture Medium"
+          },
+          {
+            "player": "Cucho Hernández",
+            "team": "Real Betis",
+            "expected_points": 8.63,
+            "reason": "3 goals in 2 UCL games; 3 shots on target; home to Arsenal; fixture Medium"
+          },
+          {
+            "player": "Harry Kane",
+            "team": "Bayern Munich",
+            "expected_points": 8.33,
+            "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Manchester United; fixture Easy"
+          }
+        ]
+      }
+    },
+    {
+      "label": "Matchday 8 (Wed 27 Jan 2027)",
+      "formations": {
+        "3-4-3": {
+          "formation": "3-4-3",
+          "label": "Matchday 8 (Wed 27 Jan 2027)",
+          "captain": "Ousmane Dembélé",
+          "total_points": 109.08,
+          "total_points_no_captain": 96.85,
+          "players": [
+            {
+              "player": "Alisson Becker",
+              "position": "G",
+              "team": "Liverpool",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.69,
+              "reason": "home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 22,
+              "y": 74,
+              "expected_points": 10.63,
+              "reason": "2 goals in 4 games; 2 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Jeremie Frimpong",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 50,
+              "y": 78,
+              "expected_points": 10.4,
+              "reason": "1 goals in 3 games; 2 assists; 1 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Carlos Augusto",
+              "position": "D",
+              "team": "Internazionale",
+              "x": 78,
+              "y": 74,
+              "expected_points": 7.98,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Slovan Bratislava; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Ross Barkley",
+              "position": "M",
+              "team": "Aston Villa",
+              "x": 15,
+              "y": 50,
+              "expected_points": 7.99,
+              "reason": "3 goals in 5 UCL games; 3 shots on target; away at Slavia Prague; fixture Medium; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Scott McTominay",
+              "position": "M",
+              "team": "Napoli",
+              "x": 38,
+              "y": 46,
+              "expected_points": 7.98,
+              "reason": "3 goals in 4 UCL games; 4 shots on target; home to Viking FK; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 62,
+              "y": 46,
+              "expected_points": 7.9,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; away at Shakhtar Donetsk; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 85,
+              "y": 50,
+              "expected_points": 7.83,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; home to Sporting CP; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ousmane Dembélé",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 18,
+              "y": 22,
+              "expected_points": 12.23,
+              "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": true
+            },
+            {
+              "player": "Désiré Doué",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 50,
+              "y": 14,
+              "expected_points": 9.43,
+              "reason": "3 goals in 3 UCL games; 2 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Bukayo Saka",
+              "position": "F",
+              "team": "Arsenal",
+              "x": 82,
+              "y": 22,
+              "expected_points": 8.79,
+              "reason": "1 goals in 3 games; 2 shots on target; home to Sabah FK; fixture Medium",
+              "captain": false
+            }
+          ]
+        },
+        "3-5-2": {
+          "formation": "3-5-2",
+          "label": "Matchday 8 (Wed 27 Jan 2027)",
+          "captain": "Ousmane Dembélé",
+          "total_points": 107.98,
+          "total_points_no_captain": 95.75,
+          "players": [
+            {
+              "player": "Alisson Becker",
+              "position": "G",
+              "team": "Liverpool",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.69,
+              "reason": "home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 22,
+              "y": 74,
+              "expected_points": 10.63,
+              "reason": "2 goals in 4 games; 2 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Jeremie Frimpong",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 50,
+              "y": 78,
+              "expected_points": 10.4,
+              "reason": "1 goals in 3 games; 2 assists; 1 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Carlos Augusto",
+              "position": "D",
+              "team": "Internazionale",
+              "x": 78,
+              "y": 74,
+              "expected_points": 7.98,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Slovan Bratislava; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Ross Barkley",
+              "position": "M",
+              "team": "Aston Villa",
+              "x": 12,
+              "y": 50,
+              "expected_points": 7.99,
+              "reason": "3 goals in 5 UCL games; 3 shots on target; away at Slavia Prague; fixture Medium; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Scott McTominay",
+              "position": "M",
+              "team": "Napoli",
+              "x": 32,
+              "y": 44,
+              "expected_points": 7.98,
+              "reason": "3 goals in 4 UCL games; 4 shots on target; home to Viking FK; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 50,
+              "y": 40,
+              "expected_points": 7.9,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; away at Shakhtar Donetsk; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 68,
+              "y": 44,
+              "expected_points": 7.83,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; home to Sporting CP; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Nico Paz",
+              "position": "M",
+              "team": "Como",
+              "x": 88,
+              "y": 50,
+              "expected_points": 7.69,
+              "reason": "3 goals in 5 UCL games; 5 assists; 8 shots on target; away at Barcelona; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ousmane Dembélé",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 35,
+              "y": 16,
+              "expected_points": 12.23,
+              "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": true
+            },
+            {
+              "player": "Désiré Doué",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 65,
+              "y": 16,
+              "expected_points": 9.43,
+              "reason": "3 goals in 3 UCL games; 2 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": false
+            }
+          ]
+        },
+        "4-2-3-1": {
+          "formation": "4-2-3-1",
+          "label": "Matchday 8 (Wed 27 Jan 2027)",
+          "captain": "Ousmane Dembélé",
+          "total_points": 106.46,
+          "total_points_no_captain": 94.23,
+          "players": [
+            {
+              "player": "Alisson Becker",
+              "position": "G",
+              "team": "Liverpool",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.69,
+              "reason": "home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 15,
+              "y": 72,
+              "expected_points": 10.63,
+              "reason": "2 goals in 4 games; 2 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Jeremie Frimpong",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 38,
+              "y": 76,
+              "expected_points": 10.4,
+              "reason": "1 goals in 3 games; 2 assists; 1 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Carlos Augusto",
+              "position": "D",
+              "team": "Internazionale",
+              "x": 62,
+              "y": 76,
+              "expected_points": 7.98,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Slovan Bratislava; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 85,
+              "y": 72,
+              "expected_points": 7.91,
+              "reason": "2 assists; home to Sporting CP; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ross Barkley",
+              "position": "M",
+              "team": "Aston Villa",
+              "x": 35,
+              "y": 58,
+              "expected_points": 7.99,
+              "reason": "3 goals in 5 UCL games; 3 shots on target; away at Slavia Prague; fixture Medium; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Scott McTominay",
+              "position": "M",
+              "team": "Napoli",
+              "x": 65,
+              "y": 58,
+              "expected_points": 7.98,
+              "reason": "3 goals in 4 UCL games; 4 shots on target; home to Viking FK; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 20,
+              "y": 36,
+              "expected_points": 7.9,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; away at Shakhtar Donetsk; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 50,
+              "y": 30,
+              "expected_points": 7.83,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; home to Sporting CP; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Nico Paz",
+              "position": "M",
+              "team": "Como",
+              "x": 80,
+              "y": 36,
+              "expected_points": 7.69,
+              "reason": "3 goals in 5 UCL games; 5 assists; 8 shots on target; away at Barcelona; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ousmane Dembélé",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 50,
+              "y": 12,
+              "expected_points": 12.23,
+              "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": true
+            }
+          ]
+        },
+        "4-3-3": {
+          "formation": "4-3-3",
+          "label": "Matchday 8 (Wed 27 Jan 2027)",
+          "captain": "Ousmane Dembélé",
+          "total_points": 109.16,
+          "total_points_no_captain": 96.93,
+          "players": [
+            {
+              "player": "Alisson Becker",
+              "position": "G",
+              "team": "Liverpool",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.69,
+              "reason": "home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 15,
+              "y": 72,
+              "expected_points": 10.63,
+              "reason": "2 goals in 4 games; 2 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Jeremie Frimpong",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 38,
+              "y": 76,
+              "expected_points": 10.4,
+              "reason": "1 goals in 3 games; 2 assists; 1 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Carlos Augusto",
+              "position": "D",
+              "team": "Internazionale",
+              "x": 62,
+              "y": 76,
+              "expected_points": 7.98,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Slovan Bratislava; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 85,
+              "y": 72,
+              "expected_points": 7.91,
+              "reason": "2 assists; home to Sporting CP; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ross Barkley",
+              "position": "M",
+              "team": "Aston Villa",
+              "x": 25,
+              "y": 52,
+              "expected_points": 7.99,
+              "reason": "3 goals in 5 UCL games; 3 shots on target; away at Slavia Prague; fixture Medium; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Scott McTominay",
+              "position": "M",
+              "team": "Napoli",
+              "x": 50,
+              "y": 46,
+              "expected_points": 7.98,
+              "reason": "3 goals in 4 UCL games; 4 shots on target; home to Viking FK; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 75,
+              "y": 52,
+              "expected_points": 7.9,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; away at Shakhtar Donetsk; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ousmane Dembélé",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 18,
+              "y": 22,
+              "expected_points": 12.23,
+              "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": true
+            },
+            {
+              "player": "Désiré Doué",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 50,
+              "y": 14,
+              "expected_points": 9.43,
+              "reason": "3 goals in 3 UCL games; 2 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Bukayo Saka",
+              "position": "F",
+              "team": "Arsenal",
+              "x": 82,
+              "y": 22,
+              "expected_points": 8.79,
+              "reason": "1 goals in 3 games; 2 shots on target; home to Sabah FK; fixture Medium",
+              "captain": false
+            }
+          ]
+        },
+        "4-4-2": {
+          "formation": "4-4-2",
+          "label": "Matchday 8 (Wed 27 Jan 2027)",
+          "captain": "Ousmane Dembélé",
+          "total_points": 108.2,
+          "total_points_no_captain": 95.97,
+          "players": [
+            {
+              "player": "Alisson Becker",
+              "position": "G",
+              "team": "Liverpool",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.69,
+              "reason": "home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 15,
+              "y": 72,
+              "expected_points": 10.63,
+              "reason": "2 goals in 4 games; 2 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Jeremie Frimpong",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 38,
+              "y": 76,
+              "expected_points": 10.4,
+              "reason": "1 goals in 3 games; 2 assists; 1 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Carlos Augusto",
+              "position": "D",
+              "team": "Internazionale",
+              "x": 62,
+              "y": 76,
+              "expected_points": 7.98,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Slovan Bratislava; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 85,
+              "y": 72,
+              "expected_points": 7.91,
+              "reason": "2 assists; home to Sporting CP; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ross Barkley",
+              "position": "M",
+              "team": "Aston Villa",
+              "x": 15,
+              "y": 52,
+              "expected_points": 7.99,
+              "reason": "3 goals in 5 UCL games; 3 shots on target; away at Slavia Prague; fixture Medium; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Scott McTominay",
+              "position": "M",
+              "team": "Napoli",
+              "x": 38,
+              "y": 48,
+              "expected_points": 7.98,
+              "reason": "3 goals in 4 UCL games; 4 shots on target; home to Viking FK; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 62,
+              "y": 48,
+              "expected_points": 7.9,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; away at Shakhtar Donetsk; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Phil Foden",
+              "position": "M",
+              "team": "Manchester City",
+              "x": 85,
+              "y": 52,
+              "expected_points": 7.83,
+              "reason": "3 goals in 3 UCL games; 4 shots on target; home to Sporting CP; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ousmane Dembélé",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 35,
+              "y": 16,
+              "expected_points": 12.23,
+              "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": true
+            },
+            {
+              "player": "Désiré Doué",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 65,
+              "y": 16,
+              "expected_points": 9.43,
+              "reason": "3 goals in 3 UCL games; 2 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": false
+            }
+          ]
+        },
+        "5-3-2": {
+          "formation": "5-3-2",
+          "label": "Matchday 8 (Wed 27 Jan 2027)",
+          "captain": "Ousmane Dembélé",
+          "total_points": 107.67,
+          "total_points_no_captain": 95.44,
+          "players": [
+            {
+              "player": "Josep Martínez",
+              "position": "G",
+              "team": "Internazionale",
+              "x": 50,
+              "y": 92,
+              "expected_points": 5.33,
+              "reason": "away at Slovan Bratislava; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Ronald Araujo",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 10,
+              "y": 72,
+              "expected_points": 10.63,
+              "reason": "2 goals in 4 games; 2 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Jeremie Frimpong",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 30,
+              "y": 77,
+              "expected_points": 10.4,
+              "reason": "1 goals in 3 games; 2 assists; 1 shots on target; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Carlos Augusto",
+              "position": "D",
+              "team": "Internazionale",
+              "x": 50,
+              "y": 79,
+              "expected_points": 7.98,
+              "reason": "2 goals in 4 games; 2 shots on target; away at Slovan Bratislava; fixture Medium",
+              "captain": false
+            },
+            {
+              "player": "Rico Lewis",
+              "position": "D",
+              "team": "Manchester City",
+              "x": 70,
+              "y": 77,
+              "expected_points": 7.91,
+              "reason": "2 assists; home to Sporting CP; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Kostas Tsimikas",
+              "position": "D",
+              "team": "Liverpool",
+              "x": 90,
+              "y": 72,
+              "expected_points": 7.66,
+              "reason": "3 assists; home to Lens; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Ross Barkley",
+              "position": "M",
+              "team": "Aston Villa",
+              "x": 25,
+              "y": 50,
+              "expected_points": 7.99,
+              "reason": "3 goals in 5 UCL games; 3 shots on target; away at Slavia Prague; fixture Medium; rotation risk",
+              "captain": false
+            },
+            {
+              "player": "Scott McTominay",
+              "position": "M",
+              "team": "Napoli",
+              "x": 50,
+              "y": 44,
+              "expected_points": 7.98,
+              "reason": "3 goals in 4 UCL games; 4 shots on target; home to Viking FK; fixture Easy",
+              "captain": false
+            },
+            {
+              "player": "Arda Güler",
+              "position": "M",
+              "team": "Real Madrid",
+              "x": 75,
+              "y": 50,
+              "expected_points": 7.9,
+              "reason": "1 goals in 3 games; 4 assists; 4 shots on target; away at Shakhtar Donetsk; fixture Hard",
+              "captain": false
+            },
+            {
+              "player": "Ousmane Dembélé",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 35,
+              "y": 16,
+              "expected_points": 12.23,
+              "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": true
+            },
+            {
+              "player": "Désiré Doué",
+              "position": "F",
+              "team": "Paris Saint-Germain",
+              "x": 65,
+              "y": 16,
+              "expected_points": 9.43,
+              "reason": "3 goals in 3 UCL games; 2 assists; 7 shots on target; home to Galatasaray; fixture Medium",
+              "captain": false
+            }
+          ]
+        }
+      },
+      "alternates": {
+        "G": [
+          {
+            "player": "Alisson Becker",
+            "team": "Liverpool",
+            "expected_points": 5.69,
+            "reason": "home to Lens; fixture Easy"
+          },
+          {
+            "player": "Josep Martínez",
+            "team": "Internazionale",
+            "expected_points": 5.33,
+            "reason": "away at Slovan Bratislava; fixture Medium"
+          },
+          {
+            "player": "Kepa Arrizabalaga",
+            "team": "Arsenal",
+            "expected_points": 5.07,
+            "reason": "home to Sabah FK; fixture Medium"
+          },
+          {
+            "player": "Lubomir Belko",
+            "team": "Viking FK",
+            "expected_points": 5.03,
+            "reason": "away at Napoli; fixture Easy"
+          },
+          {
+            "player": "Stas Pokatilov",
+            "team": "Sabah FK",
+            "expected_points": 4.96,
+            "reason": "away at Arsenal; fixture Medium"
+          }
+        ],
+        "D": [
+          {
+            "player": "Ronald Araujo",
+            "team": "Liverpool",
+            "expected_points": 10.63,
+            "reason": "2 goals in 4 games; 2 shots on target; home to Lens; fixture Easy"
+          },
+          {
+            "player": "Jeremie Frimpong",
+            "team": "Liverpool",
+            "expected_points": 10.4,
+            "reason": "1 goals in 3 games; 2 assists; 1 shots on target; home to Lens; fixture Easy"
+          },
+          {
+            "player": "Carlos Augusto",
+            "team": "Internazionale",
+            "expected_points": 7.98,
+            "reason": "2 goals in 4 games; 2 shots on target; away at Slovan Bratislava; fixture Medium"
+          },
+          {
+            "player": "Rico Lewis",
+            "team": "Manchester City",
+            "expected_points": 7.91,
+            "reason": "2 assists; home to Sporting CP; fixture Hard"
+          },
+          {
+            "player": "Kostas Tsimikas",
+            "team": "Liverpool",
+            "expected_points": 7.66,
+            "reason": "3 assists; home to Lens; fixture Easy"
+          }
+        ],
+        "M": [
+          {
+            "player": "Ross Barkley",
+            "team": "Aston Villa",
+            "expected_points": 7.99,
+            "reason": "3 goals in 5 UCL games; 3 shots on target; away at Slavia Prague; fixture Medium; rotation risk"
+          },
+          {
+            "player": "Scott McTominay",
+            "team": "Napoli",
+            "expected_points": 7.98,
+            "reason": "3 goals in 4 UCL games; 4 shots on target; home to Viking FK; fixture Easy"
+          },
+          {
+            "player": "Alexis Mac Allister",
+            "team": "Liverpool",
+            "expected_points": 7.96,
+            "reason": "3 goals in 5 UCL games; 4 shots on target; home to Lens; fixture Easy"
+          },
+          {
+            "player": "Arda Güler",
+            "team": "Real Madrid",
+            "expected_points": 7.9,
+            "reason": "1 goals in 3 games; 4 assists; 4 shots on target; away at Shakhtar Donetsk; fixture Hard"
+          },
+          {
+            "player": "Phil Foden",
+            "team": "Manchester City",
+            "expected_points": 7.83,
+            "reason": "3 goals in 3 UCL games; 4 shots on target; home to Sporting CP; fixture Hard"
+          }
+        ],
+        "F": [
+          {
+            "player": "Ousmane Dembélé",
+            "team": "Paris Saint-Germain",
+            "expected_points": 12.23,
+            "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Galatasaray; fixture Medium"
+          },
+          {
+            "player": "Désiré Doué",
+            "team": "Paris Saint-Germain",
+            "expected_points": 9.43,
+            "reason": "3 goals in 3 UCL games; 2 assists; 7 shots on target; home to Galatasaray; fixture Medium"
+          },
+          {
+            "player": "Bukayo Saka",
+            "team": "Arsenal",
+            "expected_points": 8.79,
+            "reason": "1 goals in 3 games; 2 shots on target; home to Sabah FK; fixture Medium"
+          },
+          {
+            "player": "Lautaro Martínez",
+            "team": "Internazionale",
+            "expected_points": 8.75,
+            "reason": "3 goals in 3 UCL games; 7 shots on target; away at Slovan Bratislava; fixture Medium"
+          },
+          {
+            "player": "Alexander Isak",
+            "team": "Liverpool",
+            "expected_points": 8.29,
+            "reason": "3 goals in 4 UCL games; 3 shots on target; home to Lens; fixture Easy"
+          }
+        ]
+      }
+    }
+  ],
+  "alternates": {
+    "G": [
+      {
+        "player": "Stas Pokatilov",
+        "team": "Sabah FK",
+        "expected_points": 5.17,
+        "reason": "away at Villarreal; fixture Medium"
+      },
+      {
+        "player": "Alisson Becker",
+        "team": "Liverpool",
+        "expected_points": 5.14,
+        "reason": "home to FC Porto; fixture Easy"
+      },
+      {
+        "player": "Lubomir Belko",
+        "team": "Viking FK",
+        "expected_points": 5.03,
+        "reason": "home to Feyenoord Rotterdam; fixture Easy"
+      },
+      {
+        "player": "Yann Sommer",
+        "team": "Club Brugge",
+        "expected_points": 4.95,
+        "reason": "away at Napoli; fixture Easy"
+      },
+      {
+        "player": "Dominik Takac",
+        "team": "Slovan Bratislava",
+        "expected_points": 4.7,
+        "reason": "home to Shakhtar Donetsk; fixture Easy"
+      }
+    ],
+    "D": [
+      {
+        "player": "Kasper Jørgensen",
+        "team": "LASK Linz",
+        "expected_points": 7.86,
+        "reason": "2 goals in 5 games; 2 shots on target; home to Fenerbahce; fixture Easy"
+      },
+      {
+        "player": "Rico Lewis",
+        "team": "Manchester City",
+        "expected_points": 7.82,
+        "reason": "2 assists; away at Barcelona; fixture Hard"
+      },
+      {
+        "player": "Ronald Araujo",
+        "team": "Liverpool",
+        "expected_points": 7.58,
+        "reason": "2 goals in 4 games; 2 shots on target; home to FC Porto; fixture Easy"
+      },
+      {
+        "player": "Alphonso Davies",
+        "team": "Bayern Munich",
+        "expected_points": 7.48,
+        "reason": "2 goals in 4 games; 2 shots on target; home to Slavia Prague; fixture Easy"
+      },
+      {
+        "player": "Jeremie Frimpong",
+        "team": "Liverpool",
+        "expected_points": 7.32,
+        "reason": "1 goals in 3 games; 2 assists; 1 shots on target; home to FC Porto; fixture Easy"
+      }
+    ],
+    "M": [
+      {
+        "player": "Alexey Batrakov",
+        "team": "Galatasaray",
+        "expected_points": 8.47,
+        "reason": "4 goals in 5 UCL games; 5 shots on target; away at AEK Athens; fixture Easy"
+      },
+      {
+        "player": "Michael Olise",
+        "team": "Bayern Munich",
+        "expected_points": 8.38,
+        "reason": "2 goals in 3 games; 5 shots on target; home to Slavia Prague; fixture Easy"
+      },
+      {
+        "player": "Pedrinho",
+        "team": "Shakhtar Donetsk",
+        "expected_points": 8.13,
+        "reason": "1 goals in 2 games; 2 shots on target; away at Slovan Bratislava; fixture Easy"
+      },
+      {
+        "player": "Phil Foden",
+        "team": "Manchester City",
+        "expected_points": 8.1,
+        "reason": "3 goals in 3 UCL games; 4 shots on target; away at Barcelona; fixture Hard"
+      },
+      {
+        "player": "Bruno Fernandes",
+        "team": "Manchester United",
+        "expected_points": 7.57,
+        "reason": "4 goals in 5 UCL games; 6 shots on target; home to RB Leipzig; fixture Easy"
+      }
+    ],
+    "F": [
+      {
+        "player": "Harry Kane",
+        "team": "Bayern Munich",
+        "expected_points": 10.17,
+        "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Slavia Prague; fixture Easy"
+      },
+      {
+        "player": "Ousmane Dembélé",
+        "team": "Paris Saint-Germain",
+        "expected_points": 8.73,
+        "reason": "4 goals in 4 UCL games; 3 assists; 7 shots on target; away at Aston Villa; fixture Medium"
+      },
+      {
+        "player": "Cucho Hernández",
+        "team": "Real Betis",
+        "expected_points": 8.63,
+        "reason": "3 goals in 2 UCL games; 3 shots on target; home to Como; fixture Medium"
+      },
+      {
+        "player": "Lamine Yamal",
+        "team": "Barcelona",
+        "expected_points": 8.04,
+        "reason": "3 goals in 4 UCL games; 4 assists; 6 shots on target; home to Manchester City; fixture Medium"
+      },
+      {
+        "player": "Raphinha",
+        "team": "Barcelona",
+        "expected_points": 7.77,
+        "reason": "4 goals in 4 UCL games; 5 shots on target; home to Manchester City; fixture Medium"
+      }
+    ]
+  },
+  "prices_available": false
 }

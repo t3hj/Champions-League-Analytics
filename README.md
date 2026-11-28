@@ -6,9 +6,10 @@ An evolving football analytics platform that builds data-driven Champions League
 
 ## What it does
 
-- Builds data-driven Champions League squads
-- Analyses player attacking output
-- Evaluates upcoming opponents throughout the competition
+- Builds data-driven Champions League squads — a best XI in six formations, for this gameweek and the next three, with a captain pick
+- Analyses player attacking output across the Champions League, domestic leagues and domestic cups
+- Evaluates upcoming opponents throughout the competition, with fixture difficulty and clean-sheet probability
+- Projects UCL Fantasy points for the next gameweek and explains each pick
 
 ## Tech stack
 
@@ -16,9 +17,8 @@ Python · Data Analysis · APIs · JavaScript · Football Analytics
 
 ## Planned
 
-- Squad builder
-- Player attacking output analysis
-- Opponent evaluation
+- Player attacking output analysis (done — see `scout`)
+- Opponent evaluation (done — see fixture difficulty in `scout` and `team`)
 
 ## Usage
 
@@ -44,7 +44,7 @@ $ python run.py table
  3  Como                    5  4  0  1  20   6 +14  12  WLWWW  R16
 ```
 
-Team report — UCL form, domestic league form, recent results and fixtures:
+Team report — UCL form, domestic league and cup form, recent results and fixtures:
 
 ```text
 $ python run.py team "Real Madrid"
@@ -53,6 +53,7 @@ Status: active — round of 16 zone
 UCL league phase: #1 — 15 pts (5W 0D 0L, GD +10)
 UCL form (last 5): WWWWW
 La Liga: #2 — 33 pts (11W 0D 2L), form WWWWW
+All competitions form (last 5): WWWWW
 
 Recent results:
   Tue 24 Nov 2026  Real Madrid 5-1 PSV Eindhoven
@@ -61,9 +62,11 @@ Recent results:
 Upcoming fixtures:
   Wed 09 Dec 2026  Arsenal vs Real Madrid
   Tue 19 Jan 2027  Real Madrid vs LASK Linz
+
+Next 3 UCL fixtures: away at Arsenal (Hard), home to LASK Linz (Easy), away at Shakhtar Donetsk (Easy)
 ```
 
-Player report — season stats, per-90 rates and UCL Fantasy points:
+Player report — season stats, per-90 rates, UCL Fantasy points and the scout view (all competitions, rotation risk, discipline, availability, fixture difficulty):
 
 ```text
 $ python run.py player "Kylian Mbappe"
@@ -74,6 +77,40 @@ Attacking: 6 goals, 2 assists, 28 shots (16 on target), 4 big chances created
 Other: 12 recoveries, 0 yellow, 0 red
 Per 90: 1.21 goals, 0.40 assists, 5.64 shots, 3.22 on target
 Fantasy points (UCL, this season): 44 (+5 appearances, +5 60+ minutes, +24 goals, +6 assists, +4 recoveries)
+
+Scout — all competitions:
+  Champions League: 5 apps (5 starts), 447 mins, 6 goals, 2 assists
+  La Liga: 13 apps (13 starts), 1164 mins, 13 goals, 3 assists
+  All competitions: 18 apps (18 starts), 1611 mins, 19 goals, 5 assists
+Rotation risk: LOW — started 2 of last 2 UCL games; starts 5 of 5 UCL games overall
+Discipline: 0 yellow, 0 red — no yellows yet
+Availability: AVAILABLE — no injury or suspension recorded
+Next 3 fixtures: away at Arsenal (Hard), home to LASK Linz (Easy), away at Shakhtar Donetsk (Easy)
+Value: fantasy price not available — UEFA does not publish fantasy prices through an API, so points per cost cannot be shown
+```
+
+Scout view on its own, for a player or a team:
+
+```text
+$ python run.py scout "Kylian Mbappe"
+$ python run.py scout "Real Madrid"
+```
+
+Best XI — the highest projected XI for a gameweek, in any of six formations (4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2), at most 3 players per club, with a captain pick (double points):
+
+```text
+$ python run.py xi
+Best XI — Matchday 6 (Tue 08 Dec 2026) — 4-3-3
+Projected 98.59 pts (88.42 pts before the captain's double)
+Captain: Harry Kane (C)
+
+GK: Stas Pokatilov (Sabah FK) — 5.17 pts — away at Villarreal; fixture Medium
+DEF: Kasper Jørgensen (LASK Linz) — 7.86 pts — 2 goals in 5 games; 2 shots on target; home to Fenerbahce; fixture Easy
+...
+FWD: Harry Kane (C) (Bayern Munich) — 10.17 pts — 4 goals in 4 UCL games; 3 assists; 7 shots on target; home to Slavia Prague; fixture Easy
+
+$ python run.py xi --formation 3-5-2 --matchday 7
+$ python run.py xi --upcoming   # best XI for each of the next 3 gameweeks
 ```
 
 Head to head, from both teams' schedules (multi-season):
@@ -128,9 +165,12 @@ Upcoming fixtures — Arsenal
 
 ### Dashboard
 
-`python run.py export` writes the latest table, projections and watch list to
+`python run.py export` writes the latest table, projections, watch list and best XIs to
 `docs/data.json`; `docs/index.html` renders it as a static page (no backend,
-no build step). It is published with GitHub Pages: repo Settings → Pages →
+no build step). The dashboard has a Best XI section: a pitch view with a
+formation picker (4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2), tabs for this
+gameweek and the next three, and click-a-player swapping (respecting the
+3-players-per-club rule). It is published with GitHub Pages: repo Settings → Pages →
 Build and deployment → Source: Deploy from a branch → Branch: main,
 Folder: `/docs`.
 
@@ -143,10 +183,12 @@ Folder: `/docs`.
   matches, players, season stats and per-match goal/assist/card events.
 - **Fantasy points:** the official UCL Fantasy scoring rules (2025-26 and
   2026-27 are the same): appearance 1, 60+ minutes 1, goal 4 (forward) /
-  5 (midfielder) / 6 (defender) / 10 (goalkeeper), assist 3, clean sheet
-  4 (goalkeeper/defender) / 1 (midfielder), save 1 per 3, goal conceded
-  −1 per 2 (goalkeeper/defender), penalty missed −2, yellow −1, red −3,
-  own goal −2, every 3 recoveries 1.
+  5 (midfielder) / 6 (defender or goalkeeper), goal from outside the box
+  +1, assist 3, clean sheet 4 (goalkeeper/defender) / 1 (midfielder),
+  save 1 per 3, penalty save 5, goal conceded −1 per 2
+  (goalkeeper/defender), conceding a penalty −1, penalty missed −2,
+  yellow −1, red −3, own goal −2, every 3 recoveries 1, Player of the
+  Match 3, winning a penalty 2.
 - **Projections:** per-90 rates adjusted for opponent leakiness (goals
   conceded per game vs the league average) and home/away, multiplied by
   appearance probability from starts/appearances.
@@ -172,8 +214,21 @@ Folder: `/docs`.
 - Domestic league form is unavailable for LASK Linz, Sabah FK, Shakhtar
   Donetsk, Slavia Prague and Slovan Bratislava (their leagues have no
   working ESPN slug).
-- Projections cover the next round of fixtures — there is no `--matchday`
-  filter (ESPN data carries no matchday number).
+- Cup coverage: ESPN serves cup fixtures and results for the FA Cup,
+  Carabao Cup, Copa del Rey, DFB-Pokal, Coppa Italia, Coupe de France
+  and KNVB Cup, but per-player cup season stats are only available where
+  ESPN serves them (currently the DFB-Pokal) — other cups show fixtures
+  and form, not player stats. No cup competition is covered by ESPN for
+  the Portuguese, Belgian, Turkish, Swiss, Scottish, Danish, Czech,
+  Greek, Norwegian or Cypriot leagues.
+- Injuries: ESPN's injury lists are empty even for teams with known
+  injuries, so availability shows "no injury recorded" rather than
+  claiming a player is fit.
+- Fantasy prices: UEFA does not publish fantasy prices through any API
+  (and no free-key service checked includes them), so there is no value
+  (points per cost) column. Prices are never invented.
+- Projections and the best XI cover the next gameweek by default; use
+  `ucl xi --matchday N` or `--upcoming` for later gameweeks.
 
 ## Project structure
 
@@ -189,6 +244,10 @@ src/ucl/
   project.py            Expected-points projection model
   picks.py              Weekly watch list
   elimination.py        Qualification / elimination tracking
+  scout.py              All-competition stats, rotation, discipline,
+                        availability, fixture difficulty
+  xi.py                 Starting XI builder (formations, gameweeks,
+                        captain pick, club cap)
   export.py             Dashboard JSON export
   cli.py                Commands
 tests/                  Unit tests (offline, seeded cache)
