@@ -36,6 +36,12 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Refresh data and export dashboard
+        env:
+          # Injury data from API-Football (free key, stored as a
+          # repo secret). Empty until the secret is added — the
+          # refresh then skips that source and uses the FPL
+          # fallback for Premier League clubs.
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
           python run.py refresh --full
           python run.py export
