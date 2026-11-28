@@ -1,0 +1,118 @@
+"""Tests for elimination tracking (offline, seeded cache)."""
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ucl.elimination import (
+    eliminated_teams,
+    league_phase_complete,
+    team_status,
+    zone_label,
+)
+from ucl.store import Store
+
+
+def _standing(espn_id, rank, played, points=0):
+    return {
+        "espn_id": espn_id, "rank": rank, "played": played,
+        "wins": 0, "draws": 0, "losses": 0, "goals_for": 0,
+        "goals_against": 0, "goal_difference": 0, "points": points,
+    }
+
+
+def _seed(store, played=5):
+    teams = [{"espn_id": str(i), "name": f"Team {i}", "abbreviation": f"T{i}"}
+             for i in range(1, 37)]
+    store.upsert_teams(teams, "uefa.champions")
+    store.upsert_standings(
+        [_standing(str(i), i, played, points=(37 - i)) for i in range(1, 37)],
+        "uefa.champions",
+    )
+
+
+class TestElimination(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_league_phase_in_progress(self):
+        _seed(self.store, played=5)
+        self.assertFalse(league_phase_complete(self.store))
+        self.assertEqual(team_status(self.store, "1"), ("active", "round of 16 zone"))
+        self.assertEqual(team_status(self.store, "12"), ("active", "knockout play-off zone"))
+        self.assertEqual(team_status(self.store, "30"), ("active", "in the elimination zone"))
+        self.assertEqual(eliminated_teams(self.store), set())
+        self.assertEqual(zone_label(self.store, "1"), "R16")
+        self.assertEqual(zone_label(self.store, "12"), "PO")
+        self.assertEqual(zone_label(self.store, "30"), "ZONE")
+
+    def test_league_phase_complete_eliminates_bottom_12(self):
+        _seed(self.store, played=8)
+        self.assertTrue(league_phase_complete(self.store))
+        self.assertEqual(team_status(self.store, "8")[0], "active")
+        self.assertEqual(team_status(self.store, "24")[0], "active")
+        self.assertEqual(team_status(self.store, "25")[0], "eliminated")
+        self.assertEqual(team_status(self.store, "36")[0], "eliminated")
+        self.assertEqual(len(eliminated_teams(self.store)), 12)
+        self.assertEqual(zone_label(self.store, "30"), "OUT")
+
+    def test_knockout_tie_loser_eliminated(self):
+        _seed(self.store, played=8)
+        # Round of 16, two legs: Team 1 beats Team 9 3-1 on aggregate.
+        self.store.upsert_matches(
+            [
+                {
+                    "espn_id": "k1", "league": "uefa.champions",
+                    "date": "2027-03-09T20:00Z", "home_id": "9",
+                    "home_name": "Team 9", "home_score": 1,
+                    "away_id": "1", "away_name": "Team 1",
+                    "away_score": 1, "state": "post", "round": "Round of 16",
+                },
+                {
+                    "espn_id": "k2", "league": "uefa.champions",
+                    "date": "2027-03-16T20:00Z", "home_id": "1",
+                    "home_name": "Team 1", "home_score": 2,
+                    "away_id": "9", "away_name": "Team 9",
+                    "away_score": 0, "state": "post", "round": "Round of 16",
+                },
+            ]
+        )
+        self.assertEqual(team_status(self.store, "9")[0], "eliminated")
+        self.assertIn("lost the tie (1-3 on aggregate)", team_status(self.store, "9")[1])
+        self.assertEqual(team_status(self.store, "1")[0], "active")
+
+    def test_tied_aggregate_stays_active(self):
+        _seed(self.store, played=8)
+        self.store.upsert_matches(
+            [
+                {
+                    "espn_id": "k1", "league": "uefa.champions",
+                    "date": "2027-03-09T20:00Z", "home_id": "9",
+                    "home_name": "Team 9", "home_score": 1,
+                    "away_id": "1", "away_name": "Team 1",
+                    "away_score": 1, "state": "post", "round": "Round of 16",
+                },
+                {
+                    "espn_id": "k2", "league": "uefa.champions",
+                    "date": "2027-03-16T20:00Z", "home_id": "1",
+                    "home_name": "Team 1", "home_score": 1,
+                    "away_id": "9", "away_name": "Team 9",
+                    "away_score": 1, "state": "post", "round": "Round of 16",
+                },
+            ]
+        )
+        # 2-2 on aggregate: undecided (penalties not in the data).
+        self.assertEqual(team_status(self.store, "9")[0], "active")
+        self.assertEqual(team_status(self.store, "1")[0], "active")
+
+
+if __name__ == "__main__":
+    unittest.main()

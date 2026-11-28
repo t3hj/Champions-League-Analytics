@@ -308,6 +308,13 @@ def format_player_report(store, query):
         lines[0] += f" · age {player['age']}"
     if player.get("jersey"):
         lines[0] += f" · #{player['jersey']}"
+
+    from .elimination import team_status
+
+    if player.get("team_id"):
+        _status, detail = team_status(store, player["team_id"])
+        if _status == "eliminated":
+            lines.append(f"Note: {team_name} are out of the competition ({detail}).")
     lines.append("")
     lines.append(
         f"UCL this season: {int(stats.appearances)} apps "
@@ -445,6 +452,41 @@ def format_watch(store, limit=10):
     return "\n".join(lines)
 
 
+def cmd_status(args):
+    from .elimination import league_phase_complete, team_status
+
+    store = Store()
+    try:
+        rows = store.standings(UCL)
+        if not rows:
+            print("No cached data. Run 'python run.py refresh' first.")
+            return 1
+        print(
+            "League phase complete"
+            if league_phase_complete(store)
+            else "League phase in progress — nobody is out yet"
+        )
+        groups = {"round of 16": [], "knockout play-offs": [], "elimination zone": [], "eliminated": []}
+        for row in rows:
+            status, detail = team_status(store, row["espn_id"])
+            if status == "eliminated":
+                groups["eliminated"].append((row, detail))
+            elif "elimination zone" in detail:
+                groups["elimination zone"].append((row, detail))
+            elif "round of 16" in detail:
+                groups["round of 16"].append((row, detail))
+            else:
+                groups["knockout play-offs"].append((row, detail))
+        for heading in ("round of 16", "knockout play-offs", "elimination zone", "eliminated"):
+            entries = groups[heading]
+            print(f"\n{heading.title()} ({len(entries)}):")
+            for row, detail in entries:
+                print(f"  #{row['rank']:>2}  {row['name']} — {row['points']} pts")
+    finally:
+        store.close()
+    return 0
+
+
 def cmd_project(args):
     store = Store()
     try:
@@ -527,6 +569,11 @@ def format_team_report(store, query):
     team = resolve_team(store, query)
     team_id = team["espn_id"]
     lines = [f"{team['name']} ({team.get('abbreviation') or ''})"]
+
+    from .elimination import team_status
+
+    status, detail = team_status(store, team_id)
+    lines.append(f"Status: {status} — {detail}")
 
     standings = {row["espn_id"]: row for row in store.standings(UCL)}
     row = standings.get(team_id)
@@ -624,6 +671,8 @@ def cmd_fixtures(args):
 
 
 def cmd_table(args):
+    from .elimination import zone_label
+
     store = Store()
     try:
         rows = store.standings(UCL)
@@ -631,7 +680,7 @@ def cmd_table(args):
             print("No cached data. Run 'python run.py refresh' first.")
             return 1
         print(f"{'#':>2}  {'Team':<22} {'P':>2} {'W':>2} {'D':>2} {'L':>2} "
-              f"{'GF':>3} {'GA':>3} {'GD':>3} {'Pts':>3}  Form")
+              f"{'GF':>3} {'GA':>3} {'GD':>3} {'Pts':>3}  Form   Status")
         for row in rows:
             matches = store.matches_for_team(
                 row["espn_id"], league=UCL, finished_only=True
@@ -639,11 +688,12 @@ def cmd_table(args):
             form = form_string(matches, row["espn_id"])
             gd = row["goal_difference"]
             gd_text = f"+{gd}" if gd is not None and gd > 0 else str(gd)
+            status = zone_label(store, row["espn_id"])
             print(
                 f"{row['rank']:>2}  {row['name']:<22} {row['played']:>2} "
                 f"{row['wins']:>2} {row['draws']:>2} {row['losses']:>2} "
                 f"{row['goals_for']:>3} {row['goals_against']:>3} "
-                f"{gd_text:>3} {row['points']:>3}  {form}"
+                f"{gd_text:>3} {row['points']:>3}  {form:<5}  {status}"
             )
         refreshed = store.get_meta("last_refresh")
         if refreshed:
@@ -694,6 +744,9 @@ def build_parser():
     watch = sub.add_parser("watch", help="Players to watch this week.")
     watch.add_argument("--limit", type=int, default=10, help="How many players to show.")
     watch.set_defaults(func=cmd_watch)
+
+    status = sub.add_parser("status", help="Show who is qualified, in the play-offs, in the elimination zone or out.")
+    status.set_defaults(func=cmd_status)
 
     return parser
 

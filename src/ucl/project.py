@@ -180,11 +180,17 @@ def expected_points(store, player, stats):
 
 def rank_players(store, limit=20):
     """All players with a next UCL fixture, ranked by expected
-    points for that fixture. Returns a list of dicts."""
+    points for that fixture. Players from eliminated teams are
+    excluded. Returns a list of dicts."""
+    from .elimination import eliminated_teams
+
+    out = eliminated_teams(store)
     ranked = []
     players = store.conn.execute("SELECT * FROM players").fetchall()
     for row in players:
         player = dict(row)
+        if str(player.get("team_id")) in out:
+            continue
         stats = store.player_stats(player["espn_id"]) or {}
         if not stats.get("appearances"):
             continue

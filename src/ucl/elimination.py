@@ -1,0 +1,109 @@
+"""Elimination tracking.
+
+UCL format (2026-27, 36-team league phase, 8 matches each):
+- Ranks 1-8 go straight to the round of 16.
+- Ranks 9-24 go to two-legged knockout play-offs.
+- Ranks 25-36 are eliminated after Matchday 8 (no Europa League
+  drop-down).
+- Play-off, round-of-16, quarter-final and semi-final losers are
+  eliminated at each step.
+
+Before Matchday 8 is complete, nobody is out yet: ranks 25-36 are
+shown as "in the elimination zone". Knocked-out teams and their
+players are excluded from the stat checker, watch list and
+projections.
+"""
+
+LEAGUE_PHASE_MATCHES = 8
+UCL = "uefa.champions"
+
+
+def league_phase_complete(store):
+    rows = store.standings(UCL)
+    if not rows:
+        return False
+    return all((row["played"] or 0) >= LEAGUE_PHASE_MATCHES for row in rows)
+
+
+def _knockout_ties(store, team_id):
+    """Completed knockout ties involving the team, grouped by round
+    and opponent. Each tie is a list of finished matches."""
+    matches = [
+        m for m in store.matches_for_team(team_id, league=UCL)
+        if m.get("round") and m["round"] != "League Phase"
+        and m.get("state") == "post"
+    ]
+    ties = {}
+    for match in matches:
+        pair = tuple(sorted([str(match["home_id"]), str(match["away_id"])]))
+        key = (match["round"], pair)
+        ties.setdefault(key, []).append(match)
+    return ties
+
+
+def _tie_loser(tie_matches, team_id):
+    """If the tie is decided, return (loser_id, detail). A tie on
+    aggregate is left undecided (penalties/extra time are not in
+    the data), so the team stays active."""
+    team_goals = 0
+    opp_goals = 0
+    opponent_id = None
+    for match in tie_matches:
+        if str(match["home_id"]) == str(team_id):
+            team_goals += match["home_score"] or 0
+            opp_goals += match["away_score"] or 0
+            opponent_id = match["away_id"]
+        else:
+            team_goals += match["away_score"] or 0
+            opp_goals += match["home_score"] or 0
+            opponent_id = match["home_id"]
+    if team_goals < opp_goals:
+        return str(team_id), f"lost the tie ({team_goals}-{opp_goals} on aggregate)"
+    return None, None
+
+
+def team_status(store, team_id):
+    """Returns (status, detail) where status is 'active' or
+    'eliminated'."""
+    rows = {str(r["espn_id"]): r for r in store.standings(UCL)}
+    row = rows.get(str(team_id))
+    if row is None:
+        return "active", "no standings data"
+    rank = row["rank"] or 99
+    if not league_phase_complete(store):
+        if rank >= 25:
+            return "active", "in the elimination zone"
+        if rank <= 8:
+            return "active", "round of 16 zone"
+        return "active", "knockout play-off zone"
+    if rank >= 25:
+        return "eliminated", f"finished #{rank} in the league phase"
+    for (round_name, _pair), tie_matches in _knockout_ties(store, team_id).items():
+        loser, detail = _tie_loser(tie_matches, team_id)
+        if loser == str(team_id):
+            return "eliminated", f"{detail} in the {round_name}"
+    return "active", "still in the competition"
+
+
+def eliminated_teams(store):
+    """Set of espn_ids of eliminated teams."""
+    rows = store.standings(UCL)
+    return {
+        str(row["espn_id"])
+        for row in rows
+        if team_status(store, row["espn_id"])[0] == "eliminated"
+    }
+
+
+def zone_label(store, team_id):
+    """Short label for the table: R16, PO, ZONE, OUT or ''."""
+    status, detail = team_status(store, team_id)
+    if status == "eliminated":
+        return "OUT"
+    if "elimination zone" in detail:
+        return "ZONE"
+    if "round of 16" in detail:
+        return "R16"
+    if "play-off" in detail:
+        return "PO"
+    return ""

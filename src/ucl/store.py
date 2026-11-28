@@ -147,7 +147,7 @@ class Store:
     def standings(self, league):
         rows = self.conn.execute(
             "SELECT s.*, t.name, t.abbreviation FROM standings s "
-            "JOIN teams t ON t.espn_id = s.espn_id "
+            "JOIN teams t ON t.espn_id = s.espn_id AND t.league = s.league "
             "WHERE s.league = ? ORDER BY s.rank",
             (league,),
         ).fetchall()
