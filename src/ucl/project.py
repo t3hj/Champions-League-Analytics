@@ -100,11 +100,35 @@ def next_fixture(store, team_id, league="uefa.champions"):
     return upcoming[0]
 
 
-def expected_points(store, player, stats):
+def clean_sheet_probability(store, team_id, opponent_id, is_home=True):
+    """Probability the team keeps a clean sheet against this
+    opponent: own defensive record against the opponent's attack,
+    blended towards the league-average rate. `is_home` is accepted
+    for the interface but does not change the number — the current
+    formula has no home/away term for clean sheets."""
+    averages = league_averages(store)
+    opp_attack = team_attack(store, opponent_id)
+    own_defence = team_defence(store, team_id)
+    attack_ratio = opp_attack["scored_per_game"] / max(
+        averages["scored_per_game"], 0.1
+    )
+    cs_prob = _clamp(
+        own_defence["clean_sheet_rate"] * (2.0 - attack_ratio) / 1.0,
+        0.05,
+        0.8,
+    )
+    # Blend towards the league-average clean-sheet rate so one good or
+    # bad run does not dominate.
+    return _clamp(0.5 * cs_prob + 0.5 * 0.3, 0.05, 0.8)
+
+
+def expected_points(store, player, stats, fixture=None):
     """Expected UCL Fantasy points for the player's next fixture.
     Returns (total, breakdown) or (None, None) if the player has no
-    next fixture."""
-    fixture = next_fixture(store, player.get("team_id"))
+    next fixture. Pass a fixture to project for that fixture
+    instead of the next one."""
+    if fixture is None:
+        fixture = next_fixture(store, player.get("team_id"))
     if fixture is None:
         return None, None
     position = (player.get("position") or "").upper()
@@ -133,8 +157,6 @@ def expected_points(store, player, stats):
 
     averages = league_averages(store)
     opp_defence = team_defence(store, opponent_id)
-    opp_attack = team_attack(store, opponent_id)
-    own_defence = team_defence(store, player.get("team_id"))
 
     # Opponent leakiness: a team conceding more than average is easier
     # to score against.
@@ -146,19 +168,7 @@ def expected_points(store, player, stats):
     expected_goals = per90_goals * (expected_minutes / 90.0) * opp_factor * home_factor
     expected_assists = per90_assists * (expected_minutes / 90.0) * opp_factor * home_factor
 
-    # Clean-sheet chance: own defensive record vs the opponent's attack.
-    attack_ratio = opp_attack["scored_per_game"] / max(
-        averages["scored_per_game"], 0.1
-    )
-    cs_prob = _clamp(
-        own_defence["clean_sheet_rate"] * (2.0 - attack_ratio) / 1.0,
-        0.05,
-        0.8,
-    )
-    # Blend towards the league-average clean-sheet rate so one good or
-    # bad run does not dominate.
-    cs_prob = _clamp(0.5 * cs_prob + 0.5 * 0.3, 0.05, 0.8)
-
+    cs_prob = clean_sheet_probability(store, player.get("team_id"), opponent_id, is_home)
     expected_saves = per90_saves * (expected_minutes / 90.0)
 
     breakdown = {

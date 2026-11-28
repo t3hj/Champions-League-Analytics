@@ -1,0 +1,213 @@
+"""Tests for the scout view (offline, seeded cache)."""
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ucl.scout import (
+    all_comp_summary,
+    availability,
+    discipline,
+    fantasy_price,
+    fixture_difficulty,
+    rotation_risk,
+)
+from ucl.store import Store
+
+
+def _seed(store):
+    store.upsert_teams(
+        [
+            {"espn_id": "86", "name": "Real Madrid", "abbreviation": "RMA"},
+            {"espn_id": "148", "name": "PSV Eindhoven", "abbreviation": "PSV"},
+            {"espn_id": "83", "name": "Barcelona", "abbreviation": "BAR"},
+            {"espn_id": "359", "name": "Arsenal", "abbreviation": "ARS"},
+        ],
+        "uefa.champions",
+    )
+    store.upsert_standings(
+        [
+            {"espn_id": "86", "rank": 1, "played": 5, "wins": 5, "draws": 0,
+             "losses": 0, "goals_for": 18, "goals_against": 8,
+             "goal_difference": 10, "points": 15},
+            {"espn_id": "148", "rank": 30, "played": 5, "wins": 1, "draws": 1,
+             "losses": 3, "goals_for": 4, "goals_against": 9,
+             "goal_difference": -5, "points": 4},
+            {"espn_id": "83", "rank": 4, "played": 5, "wins": 4, "draws": 0,
+             "losses": 1, "goals_for": 18, "goals_against": 7,
+             "goal_difference": 11, "points": 12},
+            {"espn_id": "359", "rank": 2, "played": 5, "wins": 4, "draws": 1,
+             "losses": 0, "goals_for": 12, "goals_against": 3,
+             "goal_difference": 9, "points": 13},
+        ],
+        "uefa.champions",
+    )
+    store.upsert_matches(
+        [
+            # Real Madrid UCL results (5 played, all wins, 3 clean sheets).
+            {"espn_id": "m1", "league": "uefa.champions", "date": "2026-10-21T20:00Z",
+             "home_id": "86", "home_name": "Real Madrid", "home_score": 4,
+             "away_id": "148", "away_name": "PSV Eindhoven", "away_score": 1,
+             "state": "post", "round": "League Phase"},
+            {"espn_id": "m2", "league": "uefa.champions", "date": "2026-11-04T20:00Z",
+             "home_id": "148", "home_name": "PSV Eindhoven", "home_score": 0,
+             "away_id": "86", "away_name": "Real Madrid", "away_score": 2,
+             "state": "post", "round": "League Phase"},
+            {"espn_id": "m3", "league": "uefa.champions", "date": "2026-11-24T20:00Z",
+             "home_id": "86", "home_name": "Real Madrid", "home_score": 5,
+             "away_id": "148", "away_name": "PSV Eindhoven", "away_score": 1,
+             "state": "post", "round": "League Phase"},
+            # Upcoming: Real Madrid away at Barcelona, then home to Arsenal.
+            {"espn_id": "m4", "league": "uefa.champions", "date": "2026-12-09T20:00Z",
+             "home_id": "83", "home_name": "Barcelona", "home_score": None,
+             "away_id": "86", "away_name": "Real Madrid", "away_score": None,
+             "state": "pre", "round": "League Phase"},
+            {"espn_id": "m5", "league": "uefa.champions", "date": "2027-01-20T20:00Z",
+             "home_id": "86", "home_name": "Real Madrid", "home_score": None,
+             "away_id": "359", "away_name": "Arsenal", "away_score": None,
+             "state": "pre", "round": "League Phase"},
+            {"espn_id": "m6", "league": "uefa.champions", "date": "2027-01-27T20:00Z",
+             "home_id": "86", "home_name": "Real Madrid", "home_score": None,
+             "away_id": "148", "away_name": "PSV Eindhoven", "away_score": None,
+             "state": "pre", "round": "League Phase"},
+        ]
+    )
+    store.upsert_players(
+        [
+            {"espn_id": "231388", "name": "Kylian Mbappé", "position": "F",
+             "position_name": "Forward", "team_id": "86", "jersey": 10, "age": 27},
+            {"espn_id": "999", "name": "Bench Warmer", "position": "M",
+             "position_name": "Midfielder", "team_id": "86", "jersey": 30, "age": 20},
+            {"espn_id": "555", "name": "Card Magnet", "position": "D",
+             "position_name": "Defender", "team_id": "148", "jersey": 4, "age": 26},
+        ]
+    )
+    store.upsert_player_stats(
+        "231388",
+        {"goals": 6, "assists": 2, "shots": 28, "shots_on_target": 16,
+         "appearances": 5, "minutes": 447, "starts": 5, "recoveries": 12,
+         "clean_sheets": 2, "yellow_cards": 0, "red_cards": 0},
+    )
+    store.upsert_player_stats(
+        "231388",
+        {"goals": 9, "assists": 4, "shots": 40, "shots_on_target": 20,
+         "appearances": 13, "minutes": 1100, "starts": 12, "recoveries": 15,
+         "clean_sheets": 5, "yellow_cards": 1, "red_cards": 0},
+        league="esp.1",
+    )
+    store.upsert_player_stats(
+        "231388",
+        {"goals": 2, "assists": 1, "shots": 8, "shots_on_target": 4,
+         "appearances": 2, "minutes": 180, "starts": 2, "recoveries": 3,
+         "clean_sheets": 1, "yellow_cards": 0, "red_cards": 0},
+        league="esp.copa_del_rey",
+    )
+    store.upsert_player_stats(
+        "999",
+        {"goals": 0, "assists": 0, "shots": 1, "shots_on_target": 0,
+         "appearances": 4, "minutes": 60, "starts": 0, "recoveries": 1,
+         "clean_sheets": 0, "yellow_cards": 0, "red_cards": 0},
+    )
+    store.upsert_player_stats(
+        "555",
+        {"goals": 0, "assists": 0, "shots": 0, "shots_on_target": 0,
+         "appearances": 5, "minutes": 450, "starts": 5, "recoveries": 8,
+         "clean_sheets": 0, "yellow_cards": 2, "red_cards": 0},
+    )
+    # Mbappé started the last two UCL games; Bench Warmer did not.
+    store.record_player_start("231388", "m2", "2026-11-04T20:00Z", True)
+    store.record_player_start("231388", "m3", "2026-11-24T20:00Z", True)
+    store.record_player_start("999", "m2", "2026-11-04T20:00Z", False)
+    store.record_player_start("999", "m3", "2026-11-24T20:00Z", False)
+    store.record_player_start("555", "m3", "2026-11-24T20:00Z", True)
+    # Card Magnet was sent off in PSV's most recent game (m3).
+    store.record_player_event("555", "m3", "2026-11-24T20:00Z", "red")
+    store.commit()
+
+
+class TestScout(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+        _seed(self.store)
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_all_comp_summary_combines(self):
+        summary = all_comp_summary(self.store, "231388")
+        self.assertEqual(
+            set(summary["per_league"]), {"uefa.champions", "esp.1", "esp.copa_del_rey"}
+        )
+        self.assertEqual(summary["combined"]["goals"], 17)
+        self.assertEqual(summary["combined"]["assists"], 7)
+        self.assertEqual(summary["combined"]["appearances"], 20)
+        self.assertEqual(summary["combined"]["minutes"], 1727)
+
+    def test_all_comp_summary_empty_player(self):
+        summary = all_comp_summary(self.store, "000000")
+        self.assertEqual(summary["per_league"], {})
+        self.assertEqual(summary["combined"]["goals"], 0)
+
+    def test_rotation_risk(self):
+        label, detail = rotation_risk(self.store, "231388")
+        self.assertEqual(label, "LOW")
+        self.assertIn("started 2 of last 2", detail)
+        label, _ = rotation_risk(self.store, "999")
+        self.assertEqual(label, "HIGH")
+
+    def test_discipline_two_yellows(self):
+        disc = discipline(self.store, "555")
+        self.assertEqual(disc["yellow_cards"], 2)
+        self.assertIn("one away from a one-match ban", disc["risk"])
+        self.assertTrue(disc["suspended"])  # red in the latest match
+
+    def test_discipline_clean(self):
+        disc = discipline(self.store, "231388")
+        self.assertEqual(disc["yellow_cards"], 0)
+        self.assertFalse(disc["suspended"])
+        self.assertIn("no yellows", disc["risk"])
+
+    def test_availability(self):
+        status, _ = availability(self.store, "231388")
+        self.assertEqual(status, "AVAILABLE")
+        status, detail = availability(self.store, "555")
+        self.assertEqual(status, "SUSPENDED")
+        self.assertIn("sent off", detail)
+
+    def test_availability_injury(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "Out", "detail": "Hamstring"}],
+            "uefa.champions",
+        )
+        status, detail = availability(self.store, "231388")
+        self.assertEqual(status, "INJURED")
+        self.assertIn("Hamstring", detail)
+
+    def test_fixture_difficulty(self):
+        fixtures = fixture_difficulty(self.store, "86", count=3)
+        self.assertEqual(len(fixtures), 3)
+        # Barcelona are #4, away: hard. Arsenal are #2, at home: medium.
+        self.assertEqual(fixtures[0]["opponent"], "Barcelona")
+        self.assertFalse(fixtures[0]["home"])
+        self.assertEqual(fixtures[0]["rating"], "HARD")
+        self.assertEqual(fixtures[1]["opponent"], "Arsenal")
+        self.assertTrue(fixtures[1]["home"])
+        self.assertEqual(fixtures[1]["rating"], "MEDIUM")
+        # PSV are #30, at home: easy.
+        self.assertEqual(fixtures[2]["opponent"], "PSV Eindhoven")
+        self.assertTrue(fixtures[2]["home"])
+        self.assertEqual(fixtures[2]["rating"], "EASY")
+
+    def test_fantasy_price_placeholder(self):
+        price, value = fantasy_price(self.store, "231388")
+        self.assertIsNone(price)
+        self.assertIsNone(value)
+
+
+if __name__ == "__main__":
+    unittest.main()

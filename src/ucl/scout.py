@@ -1,0 +1,222 @@
+"""Scout view: a player or team across every competition, plus the
+extra signals a scout needs — rotation risk, discipline and
+suspension risk, availability, fixture difficulty and clean-sheet
+probability.
+
+Everything here reads from the local cache only. Data comes from
+ESPN (see espn.py); where ESPN has no data, the functions say so
+instead of guessing.
+"""
+
+from .espn import ALL_COMPETITIONS, UCL
+
+# UEFA rule: a player is suspended for one match after 3 yellow
+# cards in the competition, then after every 2nd yellow after that
+# (5th, 7th, ...).
+SUSPENSION_YELLOWS = (3, 5, 7, 9, 11)
+
+COMBINED_KEYS = (
+    "appearances",
+    "minutes",
+    "starts",
+    "goals",
+    "assists",
+    "shots",
+    "shots_on_target",
+    "big_chances_created",
+    "big_chances_missed",
+    "recoveries",
+    "clean_sheets",
+    "saves",
+    "goals_conceded",
+    "yellow_cards",
+    "red_cards",
+)
+
+
+def league_display_name(league):
+    return ALL_COMPETITIONS.get(league, league)
+
+
+def all_comp_summary(store, espn_id):
+    """Season stats for one player in every cached competition, plus
+    combined totals. Returns {"per_league": {league: stats},
+    "combined": {key: total}}."""
+    per_league = store.all_comp_stats(espn_id)
+    combined = {key: 0 for key in COMBINED_KEYS}
+    for stats in per_league.values():
+        for key in COMBINED_KEYS:
+            combined[key] += float(stats.get(key) or 0)
+    return {"per_league": per_league, "combined": combined}
+
+
+def rotation_risk(store, espn_id):
+    """How safe is this player's place in the team?
+
+    Uses starter records from the last UCL games (from match
+    summaries) plus the starts/appearances ratio. Returns
+    (label, detail) where label is LOW, MEDIUM or HIGH.
+    """
+    starts = store.player_starts(espn_id, limit=2)
+    stats = store.player_stats(espn_id) or {}
+    apps = float(stats.get("appearances") or 0)
+    starts_total = float(stats.get("starts") or 0)
+    ratio = (starts_total / apps) if apps else 0.0
+
+    if not starts:
+        if apps == 0:
+            return "HIGH", "no UCL appearances yet this season"
+        if ratio >= 0.8:
+            return "LOW", f"starts {starts_total:.0f} of {apps:.0f} UCL games"
+        if ratio >= 0.5:
+            return "MEDIUM", f"starts {starts_total:.0f} of {apps:.0f} UCL games"
+        return "HIGH", f"starts {starts_total:.0f} of {apps:.0f} UCL games"
+
+    started_recent = sum(1 for s in starts if s["starter"])
+    played = len(starts)
+    if started_recent == played and ratio >= 0.7:
+        label = "LOW"
+    elif started_recent == 0 and ratio < 0.6:
+        label = "HIGH"
+    else:
+        label = "MEDIUM"
+    return (
+        label,
+        f"started {started_recent} of last {played} UCL games; "
+        f"starts {starts_total:.0f} of {apps:.0f} UCL games overall",
+    )
+
+
+def discipline(store, espn_id):
+    """Yellow/red cards and suspension risk in the UCL. Returns a
+    dict with counts and a plain-English risk line."""
+    stats = store.player_stats(espn_id) or {}
+    yellows = int(stats.get("yellow_cards") or 0)
+    reds = int(stats.get("red_cards") or 0)
+
+    if yellows in SUSPENSION_YELLOWS:
+        risk = (
+            f"{yellows} yellows — a one-match ban was due at {yellows}; "
+            "check the team sheet for whether it has been served"
+        )
+    elif yellows == 2:
+        risk = "2 yellows — one away from a one-match ban"
+    elif yellows > 0:
+        next_ban = min(b for b in SUSPENSION_YELLOWS if b > yellows)
+        risk = f"{yellows} yellows — {next_ban - yellows} away from a ban"
+    else:
+        risk = "no yellows yet"
+
+    suspended = False
+    red_events = store.player_events(espn_id, event_type="red")
+    if red_events:
+        # A red in the team's most recent finished UCL match means
+        # the player is suspended for the next one.
+        team_matches = []
+        player = store.conn.execute(
+            "SELECT team_id FROM players WHERE espn_id = ?",
+            (str(espn_id),),
+        ).fetchone()
+        if player and player["team_id"]:
+            team_matches = store.matches_for_team(
+                player["team_id"], league=UCL, finished_only=True
+            )
+        if team_matches:
+            latest = max(m["date"] or "" for m in team_matches)
+            last_red = max(e["date"] or "" for e in red_events)
+            if last_red and last_red >= latest:
+                suspended = True
+    return {
+        "yellow_cards": yellows,
+        "red_cards": reds,
+        "risk": risk,
+        "suspended": suspended,
+    }
+
+
+def availability(store, espn_id):
+    """Is the player available for the next game? Returns
+    (status, detail): AVAILABLE, SUSPENDED or INJURED/DOUBTFUL.
+
+    Injury data comes from ESPN's injury lists, which are often
+    empty even when players are known to be out — an empty list is
+    treated as "no data", never as proof of fitness.
+    """
+    disc = discipline(store, espn_id)
+    if disc["suspended"]:
+        return "SUSPENDED", "sent off in the last UCL match"
+    injuries = store.injuries_for_player(espn_id)
+    if injuries:
+        injury = injuries[0]
+        status = (injury.get("status") or "injured").strip()
+        detail = injury.get("detail") or ""
+        label = "INJURED" if status.lower() in ("out", "injured") else "DOUBTFUL"
+        return label, f"{status} — {detail}".strip(" —")
+    return "AVAILABLE", "no injury or suspension recorded"
+
+
+def fixture_difficulty(store, team_id, count=3):
+    """The team's next `count` UCL fixtures, each rated by opponent
+    strength (UCL rank) and home/away. Returns a list of dicts with
+    opponent, rank, home, date, rating (EASY/MEDIUM/HARD) and a
+    1-3 score (1 = easiest)."""
+    standings = {r["espn_id"]: r for r in store.standings(UCL)}
+    fixtures = []
+    upcoming = [
+        m for m in store.matches_for_team(team_id, league=UCL)
+        if m.get("state") != "post"
+    ]
+    upcoming.sort(key=lambda m: m.get("date") or "")
+    for match in upcoming[:count]:
+        if str(match["home_id"]) == str(team_id):
+            opponent_id, is_home = match["away_id"], True
+            opponent_name = match["away_name"]
+        else:
+            opponent_id, is_home = match["home_id"], False
+            opponent_name = match["home_name"]
+        rank = (standings.get(str(opponent_id)) or {}).get("rank")
+        if rank is None:
+            base = 2.0
+        elif rank <= 8:
+            base = 3.0
+        elif rank <= 24:
+            base = 2.0
+        else:
+            base = 1.0
+        score = base + (0.5 if not is_home else -0.5)
+        score = max(0.5, min(3.5, score))
+        rating = "EASY" if score <= 1.5 else ("MEDIUM" if score <= 2.5 else "HARD")
+        fixtures.append(
+            {
+                "opponent": opponent_name,
+                "opponent_id": str(opponent_id),
+                "opponent_rank": rank,
+                "home": is_home,
+                "date": match.get("date"),
+                "rating": rating,
+                "score": round(score, 1),
+            }
+        )
+    return fixtures
+
+
+def clean_sheet_probability(store, team_id, opponent_id, is_home):
+    """Probability the team keeps a clean sheet, from its defensive
+    record against the opponent's attack. Same formula the
+    projection model uses (see project.py)."""
+    from .project import clean_sheet_probability as _cs_prob
+
+    return _cs_prob(store, team_id, opponent_id, is_home)
+
+
+def fantasy_price(store, espn_id):
+    """UEFA Fantasy price and points-per-cost, if prices are known.
+
+    Returns (price, points_per_cost) — both None for now. UEFA
+    Fantasy prices are only visible inside the game itself; no
+    public API publishes them, and no free-key service checked
+    (API-Football, football-data.org, RapidAPI's Champions League
+    API) includes them, so the app does not invent prices. The
+    plumbing is here so a price source can fill it in later.
+    """
+    return None, None
