@@ -188,10 +188,12 @@ def expected_points(store, player, stats, fixture=None):
     return total, breakdown
 
 
-def rank_players(store, limit=20):
+def rank_players(store, limit=20, fixture_by_team=None):
     """All players with a next UCL fixture, ranked by expected
     points for that fixture. Players from eliminated teams are
-    excluded. Returns a list of dicts."""
+    excluded. Pass fixture_by_team ({team_id: fixture}) to project
+    for a specific gameweek's fixtures instead of each team's next
+    fixture. Returns a list of dicts."""
     from .elimination import eliminated_teams
 
     out = eliminated_teams(store)
@@ -204,7 +206,13 @@ def rank_players(store, limit=20):
         stats = store.player_stats(player["espn_id"]) or {}
         if not stats.get("appearances"):
             continue
-        total, breakdown = expected_points(store, player, stats)
+        if fixture_by_team is not None:
+            fixture = fixture_by_team.get(str(player.get("team_id")))
+            if fixture is None:
+                continue
+            total, breakdown = expected_points(store, player, stats, fixture=fixture)
+        else:
+            total, breakdown = expected_points(store, player, stats)
         if total is None:
             continue
         team = store.get_team(player.get("team_id"))

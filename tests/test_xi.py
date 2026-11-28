@@ -1,0 +1,206 @@
+"""Tests for the starting XI builder (offline, seeded cache)."""
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ucl.store import Store
+from ucl.xi import FORMATIONS, alternates, best_xi, gameweek_clusters
+
+
+def _player(pid, name, pos, team, goals=0, assists=0, saves=0, clean=0):
+    return {
+        "espn_id": pid, "name": name, "position": pos,
+        "position_name": {"G": "Goalkeeper", "D": "Defender",
+                          "M": "Midfielder", "F": "Forward"}[pos],
+        "team_id": team, "jersey": 1, "age": 25,
+    }, {
+        "goals": goals, "assists": assists, "shots": goals * 4 + 5,
+        "shots_on_target": goals * 2 + 2, "appearances": 5, "minutes": 450,
+        "starts": 5, "recoveries": 10, "clean_sheets": clean,
+        "saves": saves, "yellow_cards": 0, "red_cards": 0,
+    }
+
+
+def _seed(store):
+    store.upsert_teams(
+        [
+            {"espn_id": "86", "name": "Real Madrid", "abbreviation": "RMA"},
+            {"espn_id": "83", "name": "Barcelona", "abbreviation": "BAR"},
+            {"espn_id": "148", "name": "PSV Eindhoven", "abbreviation": "PSV"},
+            {"espn_id": "359", "name": "Arsenal", "abbreviation": "ARS"},
+        ],
+        "uefa.champions",
+    )
+    store.upsert_standings(
+        [
+            {"espn_id": "86", "rank": 1, "played": 5, "wins": 5, "draws": 0,
+             "losses": 0, "goals_for": 18, "goals_against": 8,
+             "goal_difference": 10, "points": 15},
+            {"espn_id": "359", "rank": 2, "played": 5, "wins": 4, "draws": 1,
+             "losses": 0, "goals_for": 12, "goals_against": 3,
+             "goal_difference": 9, "points": 13},
+            {"espn_id": "83", "rank": 4, "played": 5, "wins": 4, "draws": 0,
+             "losses": 1, "goals_for": 18, "goals_against": 7,
+             "goal_difference": 11, "points": 12},
+            {"espn_id": "148", "rank": 30, "played": 5, "wins": 1, "draws": 1,
+             "losses": 3, "goals_for": 4, "goals_against": 9,
+             "goal_difference": -5, "points": 4},
+        ],
+        "uefa.champions",
+    )
+    store.upsert_matches(
+        [
+            # Finished games (defence/attack rates).
+            {"espn_id": "f1", "league": "uefa.champions", "date": "2026-11-24T20:00Z",
+             "home_id": "86", "home_name": "Real Madrid", "home_score": 5,
+             "away_id": "148", "away_name": "PSV Eindhoven", "away_score": 1,
+             "state": "post", "round": "League Phase"},
+            {"espn_id": "f2", "league": "uefa.champions", "date": "2026-11-24T20:00Z",
+             "home_id": "83", "home_name": "Barcelona", "home_score": 3,
+             "away_id": "359", "away_name": "Arsenal", "away_score": 1,
+             "state": "post", "round": "League Phase"},
+            # Matchday 6 (Tue/Wed 8-9 Dec 2026).
+            {"espn_id": "g1", "league": "uefa.champions", "date": "2026-12-08T20:00Z",
+             "home_id": "83", "home_name": "Barcelona", "home_score": None,
+             "away_id": "148", "away_name": "PSV Eindhoven", "away_score": None,
+             "state": "pre", "round": "League Phase"},
+            {"espn_id": "g2", "league": "uefa.champions", "date": "2026-12-09T20:00Z",
+             "home_id": "359", "home_name": "Arsenal", "home_score": None,
+             "away_id": "86", "away_name": "Real Madrid", "away_score": None,
+             "state": "pre", "round": "League Phase"},
+            # Matchday 7 (Tue/Wed 19-20 Jan 2027).
+            {"espn_id": "g3", "league": "uefa.champions", "date": "2027-01-19T20:00Z",
+             "home_id": "86", "home_name": "Real Madrid", "home_score": None,
+             "away_id": "83", "away_name": "Barcelona", "away_score": None,
+             "state": "pre", "round": "League Phase"},
+            {"espn_id": "g4", "league": "uefa.champions", "date": "2027-01-20T20:00Z",
+             "home_id": "148", "home_name": "PSV Eindhoven", "home_score": None,
+             "away_id": "359", "away_name": "Arsenal", "away_score": None,
+             "state": "pre", "round": "League Phase"},
+        ]
+    )
+    players = [
+        _player("g1", "Courtois", "G", "86", saves=18, clean=3),
+        _player("d1", "Carvajal", "D", "86", goals=2, clean=3),
+        _player("d2", "Militão", "D", "86", goals=1, clean=3),
+        _player("m1", "Valverde", "M", "86", goals=3, assists=2),
+        _player("m2", "Bellingham", "M", "86", goals=4, assists=1),
+        _player("f1", "Mbappé", "F", "86", goals=6, assists=2),
+        _player("f2", "Vinícius", "F", "86", goals=5, assists=3),
+        _player("g2", "ter Stegen", "G", "83", saves=12, clean=2),
+        _player("d3", "Koundé", "D", "83", goals=1, assists=1, clean=2),
+        _player("d4", "Araújo", "D", "83", goals=1, clean=2),
+        _player("m3", "Pedri", "M", "83", goals=1, assists=4),
+        _player("m4", "de Jong", "M", "83", goals=0, assists=3),
+        _player("f3", "Yamal", "F", "83", goals=4, assists=3),
+        _player("f4", "Lewandowski", "F", "83", goals=5, assists=1),
+        _player("g3", "Benítez", "G", "148", saves=20, clean=0),
+        _player("d5", "Dest", "D", "148", goals=0, assists=2),
+        _player("d6", "Boscagli", "D", "148", goals=1),
+        _player("m5", "Veerman", "M", "148", goals=1, assists=2),
+        _player("m6", "Til", "M", "148", goals=2, assists=0),
+        _player("f5", "Luuk de Jong", "F", "148", goals=3, assists=0),
+        _player("f6", "Perišić", "F", "148", goals=1, assists=2),
+        _player("g4", "Raya", "G", "359", saves=10, clean=3),
+        _player("d7", "Saliba", "D", "359", goals=1, clean=3),
+        _player("d8", "Gabriel", "D", "359", goals=1, assists=1, clean=3),
+        _player("m7", "Rice", "M", "359", goals=2, assists=2),
+        _player("m8", "Ødegaard", "M", "359", goals=1, assists=3),
+        _player("f7", "Saka", "F", "359", goals=3, assists=3),
+        _player("f8", "Gyökeres", "F", "359", goals=4, assists=1),
+    ]
+    for player, stats in players:
+        store.upsert_players([player])
+        store.upsert_player_stats(player["espn_id"], stats)
+    store.commit()
+
+
+class TestFormations(unittest.TestCase):
+    def test_all_formations_are_eleven_with_one_keeper(self):
+        for name, spec in FORMATIONS.items():
+            total = sum(spec[pos] for pos in ("G", "D", "M", "F"))
+            self.assertEqual(total, 11, name)
+            self.assertEqual(spec["G"], 1, name)
+            self.assertEqual(len(spec["slots"]), 11, name)
+
+
+class TestGameweeks(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+        _seed(self.store)
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_clusters_group_tue_wed(self):
+        clusters = gameweek_clusters(self.store)
+        self.assertEqual(len(clusters), 2)
+        self.assertEqual(clusters[0]["label"], "Matchday 6 (Tue 08 Dec 2026)")
+        self.assertEqual(clusters[1]["label"], "Matchday 7 (Tue 19 Jan 2027)")
+        self.assertEqual(len(clusters[0]["fixtures"]), 2)
+        self.assertEqual(len(clusters[1]["fixtures"]), 2)
+
+    def test_best_xi_shape_and_club_cap(self):
+        xi = best_xi(self.store, formation="4-3-3", gameweek=0)
+        self.assertFalse(xi["short"])
+        self.assertEqual(len(xi["players"]), 11)
+        counts = {}
+        for slot in xi["players"]:
+            counts[slot["position"]] = counts.get(slot["position"], 0) + 1
+        self.assertEqual(counts, {"G": 1, "D": 4, "M": 3, "F": 3})
+        clubs = {}
+        for slot in xi["players"]:
+            clubs[slot["team_name"]] = clubs.get(slot["team_name"], 0) + 1
+        self.assertLessEqual(max(clubs.values()), 3)
+        # Captain is the highest projected scorer, and the total
+        # doubles their points.
+        top = max(xi["players"], key=lambda s: s["expected_points"])
+        self.assertTrue(top["captain"])
+        self.assertEqual(xi["captain"], top["player"]["name"])
+        self.assertAlmostEqual(
+            xi["total_points"],
+            xi["total_points_no_captain"] + top["expected_points"],
+            places=2,
+        )
+        # Every slot has coordinates and a reason.
+        for slot in xi["players"]:
+            self.assertIn("x", slot)
+            self.assertIn("y", slot)
+            self.assertTrue(slot["reason"])
+
+    def test_best_xi_other_formations(self):
+        for formation in ("4-4-2", "3-5-2", "4-2-3-1", "3-4-3", "5-3-2"):
+            xi = best_xi(self.store, formation=formation, gameweek=0)
+            self.assertFalse(xi["short"], formation)
+            self.assertEqual(len(xi["players"]), 11, formation)
+
+    def test_best_xi_second_gameweek(self):
+        xi = best_xi(self.store, formation="4-3-3", gameweek=1)
+        self.assertEqual(xi["label"], "Matchday 7 (Tue 19 Jan 2027)")
+        self.assertEqual(len(xi["players"]), 11)
+
+    def test_best_xi_out_of_range(self):
+        self.assertIsNone(best_xi(self.store, gameweek=5))
+
+    def test_unknown_formation(self):
+        with self.assertRaises(ValueError):
+            best_xi(self.store, formation="2-3-5")
+
+    def test_alternates(self):
+        alts = alternates(self.store, gameweek=0, per_position=3)
+        self.assertEqual(set(alts), {"G", "D", "M", "F"})
+        self.assertLessEqual(len(alts["F"]), 3)
+        self.assertGreater(len(alts["F"]), 0)
+        self.assertGreater(
+            alts["F"][0]["expected_points"], alts["F"][-1]["expected_points"]
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
