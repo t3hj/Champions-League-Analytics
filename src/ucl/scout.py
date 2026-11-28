@@ -134,25 +134,93 @@ def discipline(store, espn_id):
     }
 
 
+def injury_flag(store, espn_id):
+    """Normalised injury status for a player, or None if no injury
+    source lists them. Returns {"status": "OUT" | "DOUBT" |
+    "SUSPENDED", "injury_type", "return_date", "detail", "source"}.
+    Best source first (API-Football, then FPL, then ESPN — see
+    store.injuries_for_player). Legacy ESPN rows carry free-text
+    statuses ("Out", "Doubtful", ...); unknown status text is
+    flagged as a doubt rather than trusted."""
+    for row in store.injuries_for_player(espn_id):
+        raw = (row.get("status") or "").strip().upper()
+        if raw in ("OUT", "INJURED"):
+            status = "OUT"
+        elif raw in ("DOUBT", "DOUBTFUL", "QUESTIONABLE"):
+            status = "DOUBT"
+        elif raw == "SUSPENDED":
+            status = "SUSPENDED"
+        else:
+            status = "DOUBT"
+        detail = (row.get("detail") or row.get("injury_type") or "").strip()
+        return_date = row.get("return_date")
+        if return_date and "return" not in detail.lower():
+            pretty = return_date
+            try:
+                from datetime import datetime
+
+                pretty = datetime.fromisoformat(
+                    return_date
+                ).strftime("%d %b %Y")
+            except ValueError:
+                pass
+            detail = (
+                f"{detail} — expected return {pretty}".strip(" —")
+                if detail
+                else f"expected return {pretty}"
+            )
+        return {
+            "status": status,
+            "injury_type": row.get("injury_type"),
+            "return_date": return_date,
+            "detail": detail,
+            "source": row.get("source"),
+        }
+    return None
+
+
+def _injury_coverage_for_player(store, espn_id):
+    """Has a real injury source reported for this player? Coverage
+    is a whole league (API-Football) or one team (FPL). ESPN
+    fetches never set coverage: its empty lists are known to be
+    missing data, not proof of fitness."""
+    coverage = store.injury_coverage()
+    if f"league:{UCL}" in coverage:
+        return True
+    player = store.conn.execute(
+        "SELECT team_id FROM players WHERE espn_id = ?",
+        (str(espn_id),),
+    ).fetchone()
+    if player and player["team_id"]:
+        return f"team:{player['team_id']}" in coverage
+    return False
+
+
 def availability(store, espn_id):
     """Is the player available for the next game? Returns
-    (status, detail): AVAILABLE, SUSPENDED or INJURED/DOUBTFUL.
+    (status, detail): AVAILABLE, SUSPENDED, INJURED, DOUBTFUL or
+    NO DATA.
 
-    Injury data comes from ESPN's injury lists, which are often
-    empty even when players are known to be out — an empty list is
-    treated as "no data", never as proof of fitness.
+    AVAILABLE is only returned when a real injury source reported
+    for the player's league or team and the player is absent from
+    it. With no injury data at all, the answer is NO DATA — never
+    AVAILABLE. (ESPN's injury lists are often empty even when
+    players are known to be out, so an empty ESPN list is "no
+    data", never proof of fitness.)
     """
     disc = discipline(store, espn_id)
     if disc["suspended"]:
         return "SUSPENDED", "sent off in the last UCL match"
-    injuries = store.injuries_for_player(espn_id)
-    if injuries:
-        injury = injuries[0]
-        status = (injury.get("status") or "injured").strip()
-        detail = injury.get("detail") or ""
-        label = "INJURED" if status.lower() in ("out", "injured") else "DOUBTFUL"
-        return label, f"{status} — {detail}".strip(" —")
-    return "AVAILABLE", "no injury or suspension recorded"
+    flag = injury_flag(store, espn_id)
+    if flag is not None:
+        if flag["status"] == "OUT":
+            return "INJURED", flag["detail"]
+        if flag["status"] == "DOUBT":
+            return "DOUBTFUL", flag["detail"]
+        return "SUSPENDED", flag["detail"]
+    if _injury_coverage_for_player(store, espn_id):
+        return "AVAILABLE", "no injury recorded in the latest injury data"
+    return "NO DATA", "No injury data available"
 
 
 def fixture_difficulty(store, team_id, count=3):

@@ -173,11 +173,33 @@ class TestScout(unittest.TestCase):
         self.assertIn("no yellows", disc["risk"])
 
     def test_availability(self):
+        # With league injury coverage and no injury row, the player
+        # is genuinely available.
+        self.store.set_injury_coverage(
+            "league:uefa.champions", "api-football", "2026-11-28T21:00:00Z"
+        )
         status, _ = availability(self.store, "231388")
         self.assertEqual(status, "AVAILABLE")
         status, detail = availability(self.store, "555")
         self.assertEqual(status, "SUSPENDED")
         self.assertIn("sent off", detail)
+
+    def test_availability_no_data_without_coverage(self):
+        # No injury source has reported: never AVAILABLE.
+        status, detail = availability(self.store, "231388")
+        self.assertEqual(status, "NO DATA")
+        self.assertIn("No injury data available", detail)
+
+    def test_availability_doubt(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "DOUBT",
+              "detail": "Foot injury", "injury_type": "Foot injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        status, detail = availability(self.store, "231388")
+        self.assertEqual(status, "DOUBTFUL")
+        self.assertIn("Foot injury", detail)
 
     def test_availability_injury(self):
         self.store.upsert_injuries(
