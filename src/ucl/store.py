@@ -61,8 +61,10 @@ CREATE TABLE IF NOT EXISTS players (
     age INTEGER
 );
 CREATE TABLE IF NOT EXISTS player_season_stats (
-    espn_id TEXT PRIMARY KEY,
-    stats TEXT NOT NULL
+    espn_id TEXT NOT NULL,
+    league TEXT NOT NULL DEFAULT 'uefa.champions',
+    stats TEXT NOT NULL,
+    PRIMARY KEY (espn_id, league)
 );
 CREATE TABLE IF NOT EXISTS player_match_events (
     espn_id TEXT NOT NULL,
@@ -70,6 +72,21 @@ CREATE TABLE IF NOT EXISTS player_match_events (
     date TEXT,
     event_type TEXT NOT NULL,
     PRIMARY KEY (espn_id, match_id, event_type)
+);
+CREATE TABLE IF NOT EXISTS player_match_starts (
+    espn_id TEXT NOT NULL,
+    match_id TEXT NOT NULL,
+    date TEXT,
+    starter INTEGER NOT NULL,
+    PRIMARY KEY (espn_id, match_id)
+);
+CREATE TABLE IF NOT EXISTS injuries (
+    espn_id TEXT NOT NULL,
+    league TEXT NOT NULL,
+    status TEXT,
+    detail TEXT,
+    updated TEXT,
+    PRIMARY KEY (espn_id, league)
 );
 """
 
@@ -82,6 +99,38 @@ class Store:
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
         self.conn.commit()
+        self._migrate()
+
+    def _migrate(self):
+        """Upgrade caches created before per-league player stats:
+        the old player_season_stats table was keyed by player only
+        (UCL stats). Rebuild it keyed by (player, league), keeping
+        the old rows as the UCL league."""
+        cols = [
+            row[1]
+            for row in self.conn.execute(
+                "PRAGMA table_info(player_season_stats)"
+            )
+        ]
+        if "league" not in cols:
+            self.conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS player_season_stats_new (
+                    espn_id TEXT NOT NULL,
+                    league TEXT NOT NULL DEFAULT 'uefa.champions',
+                    stats TEXT NOT NULL,
+                    PRIMARY KEY (espn_id, league)
+                );
+                INSERT OR IGNORE INTO player_season_stats_new
+                    (espn_id, league, stats)
+                    SELECT espn_id, 'uefa.champions', stats
+                    FROM player_season_stats;
+                DROP TABLE player_season_stats;
+                ALTER TABLE player_season_stats_new
+                    RENAME TO player_season_stats;
+                """
+            )
+            self.conn.commit()
 
     def close(self):
         self.conn.close()
@@ -280,11 +329,12 @@ class Store:
         )
         self.conn.commit()
 
-    def upsert_player_stats(self, espn_id, stats):
+    def upsert_player_stats(self, espn_id, stats, league="uefa.champions"):
         self.conn.execute(
-            "INSERT INTO player_season_stats (espn_id, stats) VALUES (?, ?) "
-            "ON CONFLICT(espn_id) DO UPDATE SET stats = excluded.stats",
-            (espn_id, json.dumps(stats)),
+            "INSERT INTO player_season_stats (espn_id, league, stats) "
+            "VALUES (?, ?, ?) "
+            "ON CONFLICT(espn_id, league) DO UPDATE SET stats = excluded.stats",
+            (espn_id, league, json.dumps(stats)),
         )
         self.conn.commit()
 
@@ -305,12 +355,67 @@ class Store:
             dict(row) for row in rows if needle in normalize(row["name"])
         ]
 
-    def player_stats(self, espn_id):
+    def player_stats(self, espn_id, league="uefa.champions"):
         row = self.conn.execute(
-            "SELECT stats FROM player_season_stats WHERE espn_id = ?",
-            (str(espn_id),),
+            "SELECT stats FROM player_season_stats "
+            "WHERE espn_id = ? AND league = ?",
+            (str(espn_id), league),
         ).fetchone()
         return json.loads(row["stats"]) if row else None
+
+    def all_comp_stats(self, espn_id):
+        """Season stats for one player in every cached competition:
+        {league: stats dict}."""
+        rows = self.conn.execute(
+            "SELECT league, stats FROM player_season_stats WHERE espn_id = ?",
+            (str(espn_id),),
+        ).fetchall()
+        return {row["league"]: json.loads(row["stats"]) for row in rows}
+
+    def record_player_start(self, espn_id, match_id, date, starter):
+        self.conn.execute(
+            "INSERT OR REPLACE INTO player_match_starts "
+            "(espn_id, match_id, date, starter) VALUES (?, ?, ?, ?)",
+            (str(espn_id), str(match_id), date, 1 if starter else 0),
+        )
+
+    def player_starts(self, espn_id, limit=None):
+        """Most recent starter/bench records for a player, newest
+        first. Each row: {match_id, date, starter}."""
+        query = (
+            "SELECT match_id, date, starter FROM player_match_starts "
+            "WHERE espn_id = ? ORDER BY date DESC"
+        )
+        params = [str(espn_id)]
+        if limit:
+            query += " LIMIT ?"
+            params.append(limit)
+        rows = self.conn.execute(query, params).fetchall()
+        return [dict(row) for row in rows]
+
+    def upsert_injuries(self, injuries, league, updated=None):
+        self.conn.execute("DELETE FROM injuries WHERE league = ?", (league,))
+        self.conn.executemany(
+            "INSERT INTO injuries (espn_id, league, status, detail, updated) "
+            "VALUES (?, ?, ?, ?, ?) ",
+            [
+                (
+                    inj["athlete_id"],
+                    league,
+                    inj.get("status"),
+                    inj.get("detail"),
+                    updated,
+                )
+                for inj in injuries
+            ],
+        )
+        self.conn.commit()
+
+    def injuries_for_player(self, espn_id):
+        rows = self.conn.execute(
+            "SELECT * FROM injuries WHERE espn_id = ?", (str(espn_id),)
+        ).fetchall()
+        return [dict(row) for row in rows]
 
     def players_for_team(self, team_id):
         rows = self.conn.execute(
