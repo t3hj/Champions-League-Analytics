@@ -187,5 +187,30 @@ class TestPlayerReport(unittest.TestCase):
             resolve_player(self.store, "Zanzibar")
 
 
+class TestHeadToHead(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+        _seed(self.store)
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_h2h_report(self):
+        from ucl.cli import format_h2h
+
+        report = format_h2h(self.store, "Real Madrid", "PSV")
+        self.assertIn("Real Madrid vs PSV Eindhoven — head to head", report)
+        self.assertIn("1 meetings: Real Madrid 1W, 0D, PSV Eindhoven 0W (goals 5-1)", report)
+        self.assertIn("Real Madrid 5-1 PSV Eindhoven", report)
+
+    def test_h2h_no_meetings(self):
+        from ucl.cli import format_h2h
+
+        report = format_h2h(self.store, "Real Madrid", "Real Madrid")
+        self.assertIn("No past meetings", report)
+
+
 if __name__ == "__main__":
     unittest.main()

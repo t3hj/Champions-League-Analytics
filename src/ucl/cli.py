@@ -27,6 +27,7 @@ from .form import form_string
 from .store import Store
 
 UCL = espn_mod.UCL
+SEASON = espn_mod.SEASON
 
 
 def _upcoming_matchday_dates(days_ahead=75):
@@ -42,9 +43,14 @@ def _upcoming_matchday_dates(days_ahead=75):
     return dates
 
 
-def _refresh_league(client, store, league, fetch_schedules=True):
+def _refresh_league(client, store, league, fetch_schedules=True,
+                    seasons=(SEASON,)):
     """Fetch a league's teams, standings and (for UCL) every team's
-    schedule into the cache. Returns (teams, standings rows, matches)."""
+    schedule into the cache. Returns (teams, standings rows, matches).
+
+    Schedules are fetched for the current season plus the given past
+    seasons, so head-to-head history covers more than the current
+    campaign. Standings are always the current season only."""
     teams_raw = client.teams(league)
     league_teams = [
         parse_team(t["team"])
@@ -62,19 +68,20 @@ def _refresh_league(client, store, league, fetch_schedules=True):
     matches = []
     seen = set()
     if fetch_schedules:
-        with ThreadPoolExecutor(max_workers=12) as pool:
-            schedules = list(
-                pool.map(
-                    lambda t: client.team_schedule(league, t["espn_id"]),
-                    league_teams,
+        for season in seasons:
+            with ThreadPoolExecutor(max_workers=12) as pool:
+                schedules = list(
+                    pool.map(
+                        lambda t: client.team_schedule(league, t["espn_id"], season=season),
+                        league_teams,
+                    )
                 )
-            )
-        for schedule in schedules:
-            for raw_event in schedule.get("events", []):
-                match = parse_event(raw_event, league)
-                if match["espn_id"] not in seen:
-                    seen.add(match["espn_id"])
-                    matches.append(match)
+            for schedule in schedules:
+                for raw_event in schedule.get("events", []):
+                    match = parse_event(raw_event, league)
+                    if match["espn_id"] not in seen:
+                        seen.add(match["espn_id"])
+                        matches.append(match)
         # Fixtures: the schedule endpoint only returns played matches,
         # so sweep the scoreboard over upcoming matchdays.
         with ThreadPoolExecutor(max_workers=12) as pool:
@@ -172,7 +179,9 @@ def cmd_refresh(args):
     client = EspnClient()
     store = Store()
     try:
-        teams, entries, matches = _refresh_league(client, store, UCL)
+        teams, entries, matches = _refresh_league(
+            client, store, UCL, seasons=(SEASON, SEASON - 1, SEASON - 2)
+        )
         store.set_meta(
             "last_refresh", datetime.now(timezone.utc).isoformat()
         )
@@ -279,6 +288,55 @@ def format_player_report(store, query):
         else:
             lines.append(f"  {_format_date(event.get('date'))}  {event['event_type']}")
     return "\n".join(lines)
+
+
+def format_h2h(store, team_a_query, team_b_query):
+    from .form import head_to_head
+
+    team_a = resolve_team(store, team_a_query)
+    team_b = resolve_team(store, team_b_query)
+    matches = store.matches_for_team(team_a["espn_id"], league=UCL)
+    meetings = head_to_head(matches, team_a["espn_id"], team_b["espn_id"])
+    lines = [f"{team_a['name']} vs {team_b['name']} — head to head"]
+    if not meetings:
+        lines.append("No past meetings in the cached data.")
+        return "\n".join(lines)
+    wins_a = sum(1 for m in meetings if m["winner_id"] == str(team_a["espn_id"]))
+    wins_b = sum(1 for m in meetings if m["winner_id"] == str(team_b["espn_id"]))
+    draws = len(meetings) - wins_a - wins_b
+    goals_a = sum(
+        m["home_score"] if m["home_name"] == team_a["name"] else m["away_score"]
+        for m in meetings
+    )
+    goals_b = sum(
+        m["home_score"] if m["home_name"] == team_b["name"] else m["away_score"]
+        for m in meetings
+    )
+    lines.append(
+        f"{len(meetings)} meetings: {team_a['name']} {wins_a}W, "
+        f"{draws}D, {team_b['name']} {wins_b}W "
+        f"(goals {goals_a}-{goals_b})"
+    )
+    lines.append("")
+    for meeting in meetings[::-1]:
+        lines.append(
+            f"  {_format_date(meeting['date'])}  {meeting['home_name']} "
+            f"{meeting['home_score']}-{meeting['away_score']} "
+            f"{meeting['away_name']}"
+        )
+    return "\n".join(lines)
+
+
+def cmd_h2h(args):
+    store = Store()
+    try:
+        print(format_h2h(store, args.team_a, args.team_b))
+    except LookupError as exc:
+        print(str(exc))
+        return 1
+    finally:
+        store.close()
+    return 0
 
 
 def cmd_player(args):
@@ -468,6 +526,11 @@ def build_parser():
     player = sub.add_parser("player", help="Show a player's UCL stats and recent form.")
     player.add_argument("query", help="Player name, e.g. 'Mbappe' or 'Jude Bellingham'.")
     player.set_defaults(func=cmd_player)
+
+    h2h = sub.add_parser("h2h", help="Show head-to-head meetings between two teams.")
+    h2h.add_argument("team_a", help="First team name or abbreviation.")
+    h2h.add_argument("team_b", help="Second team name or abbreviation.")
+    h2h.set_defaults(func=cmd_h2h)
 
     return parser
 
