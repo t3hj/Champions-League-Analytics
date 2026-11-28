@@ -60,6 +60,7 @@ def build_payload(store):
                 "team": pick["team_name"],
                 "expected_points": round(pick["expected_points"], 2),
                 "reason": pick["reason"],
+                "injury_status": pick.get("injury_status"),
             }
         )
     for entry in rank_players(store, limit=20):
@@ -78,6 +79,7 @@ def build_payload(store):
                 "team": entry["team_name"],
                 "fixture": fixture_text,
                 "expected_points": round(entry["expected_points"], 2),
+                "injury_status": entry.get("injury_status"),
             }
         )
 

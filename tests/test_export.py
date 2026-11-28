@@ -46,6 +46,32 @@ class TestExport(unittest.TestCase):
             self.assertEqual(loaded["table"][0]["team"], "Real Madrid")
             self.assertEqual(len(loaded["watch"]), 2)
 
+    def test_projections_flag_doubt_players(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "DOUBT",
+              "detail": "Foot injury", "injury_type": "Foot injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        payload = build_payload(self.store)
+        self.assertEqual(
+            payload["projections"][0]["injury_status"], "DOUBT"
+        )
+        self.assertEqual(payload["watch"][0]["injury_status"], "DOUBT")
+        self.assertIsNone(payload["projections"][1]["injury_status"])
+
+    def test_projections_exclude_out_players(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "OUT",
+              "detail": "Ankle injury", "injury_type": "Ankle injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        payload = build_payload(self.store)
+        names = [p["player"] for p in payload["projections"]]
+        self.assertNotIn("Kylian Mbappé", names)
+        self.assertEqual(len(payload["watch"]), 1)
+
 
 class TestExportXi(unittest.TestCase):
     """The XI payload needs a richer seed (enough players and two

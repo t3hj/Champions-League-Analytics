@@ -254,5 +254,38 @@ class TestHeadToHead(unittest.TestCase):
         self.assertIn("No past meetings", report)
 
 
+class TestProjectFormat(unittest.TestCase):
+    """format_project / format_watch doubt markers (project seed)."""
+
+    def setUp(self):
+        from test_project import _seed as project_seed
+
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+        project_seed(self.store)
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_doubt_marker_in_project_and_watch(self):
+        from ucl.cli import format_project, format_watch
+
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "DOUBT",
+              "detail": "Foot injury", "injury_type": "Foot injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        self.assertIn("[DOUBT]", format_project(self.store, limit=10))
+        self.assertIn("[DOUBT]", format_watch(self.store, limit=10))
+
+    def test_no_marker_without_injury(self):
+        from ucl.cli import format_project, format_watch
+
+        self.assertNotIn("[DOUBT]", format_project(self.store, limit=10))
+        self.assertNotIn("[DOUBT]", format_watch(self.store, limit=10))
+
+
 if __name__ == "__main__":
     unittest.main()

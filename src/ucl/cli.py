@@ -295,6 +295,58 @@ def _refresh_injuries(client, store, leagues):
             print(f"  {league}: {len(injuries)} injured players recorded.")
 
 
+def _refresh_api_football_injuries(store):
+    """UCL injuries from API-Football (needs the API_FOOTBALL_KEY
+    environment variable). One request for the whole league.
+    Skipped when no key is set. A plan refusal is reported, not
+    hidden: free API-Football keys do not cover the current season,
+    so the refresh says so instead of pretending there are no
+    injuries. A failed fetch keeps the previous data."""
+    import os
+
+    from .api_football import ApiFootballClient, ApiFootballPlanError
+    from .injuries import refresh_api_football_injuries
+
+    if not os.environ.get("API_FOOTBALL_KEY"):
+        print("  API-Football: no key set — injury data skipped "
+              "(set API_FOOTBALL_KEY to enable it).")
+        return
+    try:
+        client = ApiFootballClient()
+        summary = refresh_api_football_injuries(store, client)
+    except ApiFootballPlanError as exc:
+        store.set_meta("injuries_api_football_error", str(exc))
+        print(f"  API-Football: {exc} — no injury data from this source.")
+        return
+    except Exception as exc:
+        store.set_meta("injuries_api_football_error", str(exc))
+        print(f"  API-Football: injury fetch failed ({exc}) — "
+              "keeping previous data.")
+        return
+    store.set_meta("injuries_api_football_error", "")
+    print(f"  API-Football: {summary['matched']} injured/doubtful "
+          f"players ({summary['out']} out, {summary['doubt']} doubtful).")
+    if summary["unmatched"]:
+        names = ", ".join(u["name"] for u in summary["unmatched"][:5])
+        print(f"    Unmatched (not in the cache): {names}")
+
+
+def _refresh_fpl_injuries(store):
+    """Premier League injuries from the FPL bootstrap data
+    (keyless, one request). Covers Premier League clubs only."""
+    from .fpl import FplClient
+    from .injuries import refresh_fpl_injuries
+
+    try:
+        client = FplClient()
+        summary = refresh_fpl_injuries(store, client)
+    except Exception as exc:
+        print(f"  FPL: injury fetch failed ({exc}) — keeping previous data.")
+        return
+    print(f"  FPL: {summary['matched']} injured/doubtful Premier League "
+          f"players ({summary['out']} out, {summary['doubt']} doubtful).")
+
+
 def _refresh_domestic(client, store, ucl_teams):
     """Fetch every UCL club's domestic league (teams + standings) and
     that club's domestic schedule, so league form is available for
@@ -389,6 +441,8 @@ def cmd_refresh(args):
             [UCL] + list(team_to_league.values())
             + [c for cups in team_to_cups.values() for c in cups],
         )
+        _refresh_api_football_injuries(store)
+        _refresh_fpl_injuries(store)
         store.set_meta(
             "last_refresh", datetime.now(timezone.utc).isoformat()
         )
@@ -746,10 +800,11 @@ def format_project(store, limit=20):
             fixture_text = f"vs {fixture['away_name']} (H)"
         else:
             fixture_text = f"at {fixture['home_name']} (A)"
+        mark = " [DOUBT]" if entry.get("injury_status") == "DOUBT" else ""
         lines.append(
             f"{i:>2}  {player['name']:<22} {player.get('position') or '?':>3}  "
             f"{entry['team_name']:<18} {fixture_text:<28} "
-            f"{entry['expected_points']:>5.2f}"
+            f"{entry['expected_points']:>5.2f}{mark}"
         )
     return "\n".join(lines)
 
@@ -763,8 +818,9 @@ def format_watch(store, limit=10):
     lines = ["Players to watch this week"]
     for i, pick in enumerate(picks, start=1):
         player = pick["player"]
+        mark = " [DOUBT]" if pick.get("injury_status") == "DOUBT" else ""
         lines.append(
-            f"{i:>2}. {player['name']} ({pick['team_name']}) — "
+            f"{i:>2}. {player['name']}{mark} ({pick['team_name']}) — "
             f"{pick['expected_points']:.2f} pts projected — {pick['reason']}"
         )
     return "\n".join(lines)

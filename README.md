@@ -177,10 +177,24 @@ Folder: `/docs`.
 ## How it works
 
 - **Data source:** the ESPN public API (no key needed). `src/ucl/espn.py` is
-  the only module that talks to ESPN, so the source can be swapped later
-  (API-Football is the documented fallback, no signup done yet).
+  the only module that talks to ESPN, so the source can be swapped later.
+  Injuries come from API-Football (`src/ucl/api_football.py`, key from the
+  `API_FOOTBALL_KEY` environment variable or the repo secret of the same
+  name) with the Fantasy Premier League bootstrap data as a keyless
+  fallback for Premier League clubs (`src/ucl/fpl.py`).
 - **Cache:** a local SQLite database (`data/ucl.db`) holds teams, standings,
   matches, players, season stats and per-match goal/assist/card events.
+- **Injuries and doubts:** players recorded OUT are excluded from the best
+  XI and from projections entirely. DOUBT players are excluded from the
+  XI, listed among the alternates with a DOUBT flag, and flagged in
+  projections and the watch list. The scout view only says AVAILABLE when
+  a real injury source has reported for the player's league or team and
+  the player is absent from it; with no injury data at all it says
+  "No injury data available" — never AVAILABLE. Free API-Football keys
+  do not cover the current season (the API answers with a plan error),
+  so until the key can see season 2026 the UCL-wide injury data comes
+  from the FPL fallback for Premier League clubs only; other clubs show
+  "No injury data available".
 - **Fantasy points:** the official UCL Fantasy scoring rules (2025-26 and
   2026-27 are the same): appearance 1, 60+ minutes 1, goal 4 (forward) /
   5 (midfielder) / 6 (defender or goalkeeper), goal from outside the box
@@ -222,8 +236,13 @@ Folder: `/docs`.
   the Portuguese, Belgian, Turkish, Swiss, Scottish, Danish, Czech,
   Greek, Norwegian or Cypriot leagues.
 - Injuries: ESPN's injury lists are empty even for teams with known
-  injuries, so availability shows "no injury recorded" rather than
-  claiming a player is fit.
+  injuries, so ESPN data never counts as injury coverage — availability
+  shows "No injury data available" unless API-Football or FPL has
+  reported for the player's league or team. API-Football's free tier
+  does not cover the current season; see "Injuries and doubts" above.
+  Run `API_FOOTBALL_KEY=... python scripts/probe_api_football.py` to
+  check whether a key can see season 2026 (run it on a machine that can
+  reach v3.football.api-sports.io).
 - Fantasy prices: UEFA does not publish fantasy prices through any API
   (and no free-key service checked includes them), so there is no value
   (points per cost) column. Prices are never invented.
@@ -235,8 +254,15 @@ Folder: `/docs`.
 ```text
 run.py                  Entry point: python run.py <command>
 requirements.txt        requests (only dependency)
+scripts/
+  probe_api_football.py Check whether an API-Football key can see the
+                        current season (needs API_FOOTBALL_KEY)
 src/ucl/
   espn.py               The only module that talks to ESPN
+  api_football.py       API-Football injuries client (keyed)
+  fpl.py                Fantasy Premier League injuries (keyless,
+                        Premier League clubs only)
+  injuries.py           Maps injury records onto cached players
   store.py              SQLite cache
   models.py             Dataclasses
   form.py               Form strings (WWDLW)

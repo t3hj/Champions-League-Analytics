@@ -21,6 +21,7 @@
   .badge.po { background: #bbdefb; color: #0d47a1; }
   .badge.zone { background: #ffcdd2; color: #b71c1c; }
   .badge.out { background: #e0e0e0; color: #616161; }
+  .badge.doubt { background: #ffe0b2; color: #e65100; }
   ol.watch, ol.proj { padding-left: 22px; }
   ol.watch li, ol.proj li { margin-bottom: 8px; }
   .pts { font-weight: 700; }
@@ -171,8 +172,9 @@ function showSwap(index) {
   } else {
     html += "<ul>";
     alts.forEach(function (a) {
+      var badge = a.injury_status === "DOUBT" ? " <span class='badge doubt'>DOUBT</span>" : "";
       html += "<li><button data-player='" + esc(a.player) + "'>" + esc(a.player) + " (" + esc(a.team) + ") — " +
-        a.expected_points.toFixed(2) + " pts</button> <span class='reason'>" + esc(a.reason) + "</span></li>";
+        a.expected_points.toFixed(2) + " pts</button>" + badge + " <span class='reason'>" + esc(a.reason) + "</span></li>";
     });
     html += "</ul><p class='meta'>Swaps respect the 3-players-per-club rule.</p>";
   }
@@ -286,7 +288,8 @@ fetch("data.json")
     var watch = document.getElementById("watch");
     data.watch.forEach(function (p) {
       var li = document.createElement("li");
-      li.innerHTML = "<strong>" + esc(p.player) + "</strong> (" + esc(p.team) + ") — " +
+      var badge = p.injury_status === "DOUBT" ? " <span class='badge doubt'>DOUBT</span>" : "";
+      li.innerHTML = "<strong>" + esc(p.player) + "</strong>" + badge + " (" + esc(p.team) + ") — " +
         "<span class='pts'>" + p.expected_points.toFixed(2) + " pts</span><br>" +
         "<span class='reason'>" + esc(p.reason) + "</span>";
       watch.appendChild(li);
@@ -295,7 +298,8 @@ fetch("data.json")
     var proj = document.getElementById("projections");
     data.projections.forEach(function (p) {
       var li = document.createElement("li");
-      li.innerHTML = "<strong>" + esc(p.player) + "</strong> (" + esc(p.team) + ") — " + esc(p.fixture) +
+      var badge = p.injury_status === "DOUBT" ? " <span class='badge doubt'>DOUBT</span>" : "";
+      li.innerHTML = "<strong>" + esc(p.player) + "</strong>" + badge + " (" + esc(p.team) + ") — " + esc(p.fixture) +
         " — <span class='pts'>" + p.expected_points.toFixed(2) + " pts</span>";
       proj.appendChild(li);
     });
