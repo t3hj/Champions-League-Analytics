@@ -58,24 +58,47 @@ def _find_team(store, team_name):
     return None
 
 
+def _ucl_team_ids(store):
+    """ESPN ids of the 36 UCL clubs. Matching is restricted to
+    these: the cache also holds players whose team reference points
+    at clubs outside the competition (stale transfers, cup
+    opponents), and a name-only match to one of those would bench
+    the wrong player."""
+    from .espn import UCL
+
+    return {t["espn_id"] for t in store.teams(UCL)}
+
+
 def match_player(store, name, team_name, web_name=None):
     """ESPN player id for an injury record, or None if it cannot
-    be matched unambiguously."""
+    be matched unambiguously to a player at a UCL club.
+
+    A last name alone never matches: FPL web names such as
+    "Wright" or "Dominguez" would otherwise match a different
+    player who happens to share the surname (Haji Wright is not
+    James Wright; Nicolás Domínguez is not Jorge Domínguez). The
+    full name must match, either on the confirmed team or uniquely
+    among UCL players."""
+    ucl_teams = _ucl_team_ids(store)
     team = _find_team(store, team_name) if team_name else None
-    if team is not None:
+    if team is not None and team["espn_id"] in ucl_teams:
+        candidates = []
         for player in store.players_for_team(team["espn_id"]):
-            if _same_name(player["name"], name):
-                return player["espn_id"]
-            if web_name and _same_name(player["name"], web_name):
-                return player["espn_id"]
-    # Fall back to a unique name match across all cached players.
-    matches = store.find_player(name)
+            if _same_name(player["name"], name) or (
+                web_name and _same_name(player["name"], web_name)
+            ):
+                candidates.append(player["espn_id"])
+        if len(candidates) == 1:
+            return candidates[0]
+        if candidates:
+            return None
+    # Fall back to a unique full-name match among UCL players.
+    matches = [
+        m["espn_id"] for m in store.find_player(name)
+        if m.get("team_id") in ucl_teams
+    ]
     if len(matches) == 1:
-        return matches[0]["espn_id"]
-    if web_name:
-        matches = store.find_player(web_name)
-        if len(matches) == 1:
-            return matches[0]["espn_id"]
+        return matches[0]
     return None
 
 
@@ -161,6 +184,7 @@ def refresh_fpl_injuries(store, client):
     rows = []
     unmatched = []
     covered_teams = set()
+    ucl_teams = _ucl_team_ids(store)
     for injury in injuries:
         espn_id = match_player(
             store,
@@ -175,7 +199,7 @@ def refresh_fpl_injuries(store, client):
             "SELECT team_id FROM players WHERE espn_id = ?",
             (str(espn_id),),
         ).fetchone()
-        if player and player["team_id"]:
+        if player and player["team_id"] in ucl_teams:
             covered_teams.add(player["team_id"])
         rows.append(
             {

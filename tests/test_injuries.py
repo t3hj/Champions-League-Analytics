@@ -143,6 +143,59 @@ class TestMatchPlayer(unittest.TestCase):
         )
         self.assertIsNone(match_player(self.store, "Alex Smith", None))
 
+    def test_last_name_only_never_matches_wrong_player(self):
+        # FPL web names are surnames: "Wright" (Haji Wright,
+        # Coventry) must not match James Wright (Aston Villa),
+        # and "Dominguez" (Nicolás Domínguez, Forest) must not
+        # match Jorge Domínguez (Atlético Madrid).
+        self.store.upsert_teams(
+            [
+                {"espn_id": "362", "name": "Aston Villa",
+                 "abbreviation": "AVL"},
+                {"espn_id": "1068", "name": "Atlético Madrid",
+                 "abbreviation": "ATM"},
+            ],
+            "uefa.champions",
+        )
+        self.store.upsert_players(
+            [
+                {"espn_id": "w1", "name": "James Wright",
+                 "position": "M", "position_name": "Midfielder",
+                 "team_id": "362", "jersey": 1, "age": 20},
+                {"espn_id": "d1", "name": "Jorge Domínguez",
+                 "position": "M", "position_name": "Midfielder",
+                 "team_id": "1068", "jersey": 1, "age": 20},
+            ]
+        )
+        self.assertIsNone(
+            match_player(
+                self.store, "Haji Wright", "Coventry City",
+                web_name="Wright",
+            )
+        )
+        self.assertIsNone(
+            match_player(
+                self.store, "Nicolás Domínguez", "Nott'm Forest",
+                web_name="Dominguez",
+            )
+        )
+
+    def test_same_name_at_non_ucl_club_is_not_matched(self):
+        # The cache holds players whose team reference points at
+        # clubs outside the competition (stale transfers, cup
+        # opponents). A name-only match to one of those would bench
+        # the wrong player, so the fallback only considers UCL clubs.
+        self.store.upsert_players(
+            [
+                {"espn_id": "x9", "name": "Rohan Ferguson",
+                 "position": "M", "position_name": "Midfielder",
+                 "team_id": "20039", "jersey": 1, "age": 20},
+            ]
+        )
+        self.assertIsNone(
+            match_player(self.store, "Rohan Ferguson", "Some PL Club")
+        )
+
 
 class TestRefreshApiFootball(unittest.TestCase):
     def setUp(self):
