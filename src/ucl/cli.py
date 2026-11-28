@@ -103,6 +103,57 @@ def _refresh_league(client, store, league, fetch_schedules=True,
     return league_teams, entries, matches
 
 
+def _refresh_cups(client, store, ucl_teams):
+    """Fetch every UCL club's domestic cup competitions (teams +
+    schedules), so all-competition form covers cup games too.
+    Returns {team espn_id: [cup league slugs]}."""
+    ucl_ids = {t["espn_id"] for t in ucl_teams}
+    team_to_cups = {}
+
+    def _fetch_cup(league):
+        try:
+            raw = client.teams(league)
+        except Exception as exc:
+            print(f"  Warning: could not fetch {league} ({exc}); skipping.")
+            return None
+        cup_teams = [
+            parse_team(t["team"])
+            for t in raw["sports"][0]["leagues"][0]["teams"]
+        ]
+        return league, [t for t in cup_teams if t["espn_id"] in ucl_ids]
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        cup_results = list(pool.map(_fetch_cup, espn_mod.CUP_LEAGUES))
+    wanted = []
+    for result in cup_results:
+        if result is None:
+            continue
+        league, club_teams = result
+        for team in club_teams:
+            team_to_cups.setdefault(team["espn_id"], []).append(league)
+            wanted.append((team, league))
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        schedules = list(
+            pool.map(
+                lambda item: client.team_schedule(item[1], item[0]["espn_id"]),
+                wanted,
+            )
+        )
+    matches, seen = [], set()
+    for (team, league), schedule in zip(wanted, schedules):
+        for raw_event in schedule.get("events", []):
+            match = parse_event(raw_event, league)
+            if match["espn_id"] not in seen:
+                seen.add(match["espn_id"])
+                matches.append(match)
+    store.upsert_matches(matches)
+    print(
+        f"Cup competitions: {len(wanted)} club entries, "
+        f"{len(matches)} cup matches."
+    )
+    return team_to_cups
+
+
 def _fetch_athlete(client, athlete_id):
     """Fetch one athlete's profile and season stats. Returns
     (player dict, stats dict) or None on failure."""
@@ -119,9 +170,28 @@ def _fetch_athlete(client, athlete_id):
     return player, stats
 
 
-def _refresh_players(client, store):
+def _fetch_comp_stats(client, athlete_id, league):
+    """Season stats for one athlete in one non-UCL competition.
+    Returns (athlete_id, league, stats dict); stats is {} on failure."""
+    try:
+        raw = client.athlete_season_stats(league, athlete_id)
+        return athlete_id, league, parse_athlete_season_stats(raw)
+    except Exception:
+        return athlete_id, league, {}
+
+
+def _refresh_players(client, store, team_competitions=None):
     """Fetch every UCL athlete's profile and season stats, plus
-    per-match goal/assist/card involvement from finished matches."""
+    per-match goal/assist/card involvement and starter records from
+    finished matches.
+
+    team_competitions maps a team id to its non-UCL competitions
+    (domestic league + cups). Players with at least one UCL
+    appearance also get season stats for those competitions, so the
+    scout view can show every competition they play in."""
+    from .espn import parse_injuries, parse_roster_starts
+
+    team_competitions = team_competitions or {}
     page = client.athletes_page(UCL, page=1, page_size=1000)
     total = page.get("count", 0)
     pages = page.get("pageCount", 1)
@@ -149,6 +219,30 @@ def _refresh_players(client, store):
         store.upsert_player_stats(espn_id, stats)
     print(f"Stored {len(players)} players with season stats.")
 
+    # Season stats in the player's other competitions (domestic
+    # league + cups), for players who actually feature in the UCL.
+    if team_competitions:
+        extra = []
+        for player in players:
+            ucl_stats = stats_map.get(player["espn_id"], {})
+            if not (ucl_stats.get("appearances") or 0) >= 1:
+                continue
+            for league in team_competitions.get(player.get("team_id"), []):
+                extra.append((player["espn_id"], league))
+        print(f"Fetching other-competition stats for {len(extra)} player entries...")
+        done = 0
+        with ThreadPoolExecutor(max_workers=20) as pool:
+            for espn_id, league, comp_stats in pool.map(
+                lambda item: _fetch_comp_stats(client, *item),
+                extra,
+            ):
+                done += 1
+                if done % 500 == 0:
+                    print(f"  ... {done}/{len(extra)} other-competition stats")
+                if comp_stats:
+                    store.upsert_player_stats(espn_id, comp_stats, league=league)
+        print(f"Stored other-competition stats for {done} player entries.")
+
     finished_matches = [
         dict(r)
         for r in store.conn.execute(
@@ -165,6 +259,7 @@ def _refresh_players(client, store):
             )
         )
     events_recorded = 0
+    starts_recorded = 0
     for match, summary in summaries:
         for event in parse_key_events(summary):
             store.record_player_event(
@@ -172,8 +267,32 @@ def _refresh_players(client, store):
                 event["event_type"],
             )
             events_recorded += 1
+        for start in parse_roster_starts(summary):
+            store.record_player_start(
+                start["athlete_id"], match["espn_id"], match.get("date"),
+                start["starter"],
+            )
+            starts_recorded += 1
     store.commit()
     print(f"Recorded {events_recorded} goal/assist/card events.")
+    print(f"Recorded {starts_recorded} starter/bench records.")
+
+
+def _refresh_injuries(client, store, leagues):
+    """Fetch injury lists for the given leagues. ESPN's lists are
+    often empty even when players are known to be out, so an empty
+    result means "no data", not "everyone is fit"."""
+    from .espn import parse_injuries
+
+    refreshed_at = datetime.now(timezone.utc).isoformat()
+    for league in sorted(set(leagues)):
+        try:
+            injuries = parse_injuries(client.league_injuries(league))
+        except Exception:
+            injuries = []
+        store.upsert_injuries(injuries, league, updated=refreshed_at)
+        if injuries:
+            print(f"  {league}: {len(injuries)} injured players recorded.")
 
 
 def _refresh_domestic(client, store, ucl_teams):
@@ -253,14 +372,30 @@ def cmd_refresh(args):
         teams, entries, matches = _refresh_league(
             client, store, UCL, seasons=(SEASON, SEASON - 1, SEASON - 2)
         )
-        _refresh_domestic(client, store, teams)
+        team_to_league = _refresh_domestic(client, store, teams)
+        team_to_cups = _refresh_cups(client, store, teams)
+        # Every non-UCL competition each club plays in, for
+        # all-competition player stats.
+        team_competitions = {}
+        for team in teams:
+            comps = []
+            if team["espn_id"] in team_to_league:
+                comps.append(team_to_league[team["espn_id"]])
+            comps.extend(team_to_cups.get(team["espn_id"], []))
+            if comps:
+                team_competitions[team["espn_id"]] = comps
+        _refresh_injuries(
+            client, store,
+            [UCL] + list(team_to_league.values())
+            + [c for cups in team_to_cups.values() for c in cups],
+        )
         store.set_meta(
             "last_refresh", datetime.now(timezone.utc).isoformat()
         )
         print(f"Refreshed {len(teams)} UCL teams, {len(entries)} standings rows, "
               f"{len(matches)} matches.")
         if args.full:
-            _refresh_players(client, store)
+            _refresh_players(client, store, team_competitions)
             store.set_meta(
                 "last_full_refresh", datetime.now(timezone.utc).isoformat()
             )
@@ -341,6 +476,9 @@ def format_player_report(store, query):
         parts = ", ".join(f"{v:+d} {k}" for k, v in breakdown.items())
         lines.append(f"Fantasy points (UCL, this season): {total_points} ({parts})")
 
+    lines.append("")
+    lines.append(format_scout_player(store, player))
+
     events = store.player_events(player["espn_id"])
     recent = events[-5:][::-1]
     lines.append("")
@@ -367,6 +505,185 @@ def format_player_report(store, query):
         else:
             lines.append(f"  {_format_date(event.get('date'))}  {event['event_type']}")
     return "\n".join(lines)
+
+
+def _league_display_name(slug):
+    names = {"uefa.champions": "Champions League"}
+    names.update(espn_mod.DOMESTIC_LEAGUES)
+    names.update(espn_mod.CUP_LEAGUES)
+    return names.get(slug, slug)
+
+
+def format_scout_player(store, player):
+    """Scout view for one player: all-competition stats, rotation
+    risk, discipline, availability, fixture difficulty, clean-sheet
+    probability and value. Shared by `ucl player` and `ucl scout`."""
+    from .scout import (
+        all_comp_summary,
+        availability,
+        discipline,
+        fantasy_price,
+        fixture_difficulty,
+        rotation_risk,
+    )
+
+    espn_id = player["espn_id"]
+    summary = all_comp_summary(store, espn_id)
+    lines = ["Scout — all competitions:"]
+    if not summary["per_league"]:
+        lines.append("  (no stats in the cache yet — run a full refresh)")
+        return "\n".join(lines)
+    order = ["uefa.champions"] + sorted(
+        slug for slug in summary["per_league"] if slug != "uefa.champions"
+    )
+    for slug in order:
+        s = summary["per_league"][slug]
+        lines.append(
+            f"  {_league_display_name(slug)}: {int(s['appearances'])} apps "
+            f"({int(s['starts'])} starts), {int(s['minutes'])} mins, "
+            f"{int(s['goals'])} goals, {int(s['assists'])} assists"
+        )
+    combined = summary["combined"]
+    lines.append(
+        f"  All competitions: {int(combined['appearances'])} apps "
+        f"({int(combined['starts'])} starts), {int(combined['minutes'])} mins, "
+        f"{int(combined['goals'])} goals, {int(combined['assists'])} assists"
+    )
+
+    risk, risk_detail = rotation_risk(store, espn_id)
+    lines.append(f"Rotation risk: {risk} — {risk_detail}")
+    disc = discipline(store, espn_id)
+    lines.append(
+        f"Discipline: {disc['yellow_cards']} yellow, {disc['red_cards']} red "
+        f"— {disc['risk']}"
+    )
+    status, status_detail = availability(store, espn_id)
+    lines.append(f"Availability: {status} — {status_detail}")
+    fixtures = fixture_difficulty(store, player.get("team_id"), count=3)
+    if fixtures:
+        parts = []
+        for fixture in fixtures:
+            venue = "home to" if fixture["home"] else "away at"
+            parts.append(
+                f"{venue} {fixture['opponent']} ({fixture['rating'].title()})"
+            )
+        lines.append("Next 3 fixtures: " + ", ".join(parts))
+    position = (player.get("position") or "").upper()
+    if position in ("G", "D") and fixtures:
+        from .project import clean_sheet_probability
+
+        fixture = fixtures[0]
+        prob = clean_sheet_probability(
+            store, player.get("team_id"), fixture["opponent_id"], fixture["home"]
+        )
+        lines.append(
+            f"Clean-sheet probability: {prob:.0%} "
+            f"(next fixture, vs {fixture['opponent']})"
+        )
+    price, value = fantasy_price(store, espn_id)
+    if price is None:
+        lines.append(
+            "Value: fantasy price not available — UEFA does not publish "
+            "fantasy prices through an API, so points per cost cannot be shown"
+        )
+    else:
+        lines.append(f"Value: €{price:.1f}m — {value:.2f} points per €m")
+    return "\n".join(lines)
+
+
+def format_scout_team(store, team):
+    """Scout view for one team: all-competition form, cup results
+    and fixture difficulty."""
+    from .scout import fixture_difficulty
+
+    team_id = team["espn_id"]
+    lines = [f"Scout — {team['name']}, all competitions:"]
+    all_matches = store.matches_for_team(team_id, finished_only=True)
+    lines.append(f"All competitions form (last 5): {form_string(all_matches, team_id)}")
+    cups = []
+    for slug, name in espn_mod.CUP_LEAGUES.items():
+        cup_matches = store.matches_for_team(
+            team_id, league=slug, finished_only=True
+        )
+        if cup_matches:
+            cups.append((name, cup_matches))
+    for name, cup_matches in cups:
+        lines.append(f"{name}: form {form_string(cup_matches, team_id)} "
+                     f"({len(cup_matches)} played)")
+    if not cups:
+        lines.append("No domestic cup matches in the cache yet.")
+    fixtures = fixture_difficulty(store, team_id, count=3)
+    if fixtures:
+        parts = []
+        for fixture in fixtures:
+            venue = "home to" if fixture["home"] else "away at"
+            parts.append(
+                f"{venue} {fixture['opponent']} ({fixture['rating'].title()})"
+            )
+        lines.append("Next 3 UCL fixtures: " + ", ".join(parts))
+    return "\n".join(lines)
+
+
+def format_scout(store, query):
+    """Scout view for a player or a team, by name."""
+    matches = store.find_player(query)
+    if matches:
+        player = resolve_player(store, query)
+        team = store.get_team(player["team_id"]) if player.get("team_id") else None
+        team_name = team["name"] if team else "Unknown club"
+        header = (
+            f"{player['name']} — {player.get('position_name') or player.get('position') or '?'}"
+            f" · {team_name}"
+        )
+        return header + "\n\n" + format_scout_player(store, player)
+    team = resolve_team(store, query)
+    return format_scout_team(store, team)
+
+
+def format_xi(store, formation="4-3-3", gameweek=0):
+    """Best XI for one gameweek, grouped by line with a reason per
+    pick and the captain marked."""
+    from .xi import best_xi
+
+    xi = best_xi(store, formation=formation, gameweek=gameweek)
+    if xi is None:
+        return f"No gameweek {gameweek + 1} in the fixture list yet."
+    if xi["short"]:
+        return (
+            f"Best XI — {xi['label']} — {formation}\n"
+            "Not enough players with fixtures to fill an XI."
+        )
+    lines = [
+        f"Best XI — {xi['label']} — {formation}",
+        f"Projected {xi['total_points']:.2f} pts "
+        f"({xi['total_points_no_captain']:.2f} pts before the captain's double)",
+        f"Captain: {xi['captain']} (C)",
+        "",
+    ]
+    labels = {"G": "GK", "D": "DEF", "M": "MID", "F": "FWD"}
+    for pos in ("G", "D", "M", "F"):
+        slots = [s for s in xi["players"] if s["position"] == pos]
+        for slot in slots:
+            mark = " (C)" if slot["captain"] else ""
+            lines.append(
+                f"{labels[pos]}: {slot['player']['name']}{mark} "
+                f"({slot['team_name']}) — {slot['expected_points']:.2f} pts — "
+                f"{slot['reason']}"
+            )
+    return "\n".join(lines)
+
+
+def format_upcoming_xi(store, formation="4-3-3", count=3):
+    """Best XI for each of the next `count` gameweeks."""
+    from .xi import gameweek_clusters
+
+    clusters = gameweek_clusters(store, count=count)
+    if not clusters:
+        return "No upcoming fixtures in the cache."
+    sections = []
+    for i in range(len(clusters)):
+        sections.append(format_xi(store, formation=formation, gameweek=i))
+    return "\n\n".join(sections)
 
 
 def format_h2h(store, team_a_query, team_b_query):
@@ -546,6 +863,56 @@ def cmd_player(args):
     return 0
 
 
+def cmd_scout(args):
+    store = Store()
+    try:
+        print(format_scout(store, args.query))
+    except LookupError as exc:
+        print(str(exc))
+        return 1
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_xi(args):
+    from .xi import FORMATIONS, gameweek_clusters
+
+    if args.formation not in FORMATIONS:
+        print(
+            f"Unknown formation '{args.formation}'. "
+            f"Choose from: {', '.join(FORMATIONS)}"
+        )
+        return 1
+    store = Store()
+    try:
+        if args.upcoming:
+            print(format_upcoming_xi(store, formation=args.formation))
+            return 0
+        clusters = gameweek_clusters(store)
+        if not clusters:
+            print("No upcoming fixtures in the cache.")
+            return 1
+        if args.matchday is None:
+            gameweek = 0
+        else:
+            gameweek = None
+            for i, cluster in enumerate(clusters):
+                if cluster.get("matchday") == args.matchday:
+                    gameweek = i
+                    break
+            if gameweek is None:
+                print(
+                    f"No Matchday {args.matchday} in the fixture list. "
+                    f"Next up: {clusters[0]['label']}."
+                )
+                return 1
+        print(format_xi(store, formation=args.formation, gameweek=gameweek))
+    finally:
+        store.close()
+    return 0
+
+
 def _format_date(iso_date):
     if not iso_date:
         return "?"
@@ -622,6 +989,21 @@ def format_team_report(store, query):
         else:
             lines.append(f"{league_name}: form {dform}")
 
+    # Domestic cups: results and form per cup the team plays in.
+    for slug, name in espn_mod.CUP_LEAGUES.items():
+        cup_matches = store.matches_for_team(
+            team_id, league=slug, finished_only=True
+        )
+        if cup_matches:
+            lines.append(
+                f"{name}: form {form_string(cup_matches, team_id)} "
+                f"({len(cup_matches)} played)"
+            )
+    all_matches = store.matches_for_team(team_id, finished_only=True)
+    lines.append(
+        f"All competitions form (last 5): {form_string(all_matches, team_id)}"
+    )
+
     lines.append("")
     lines.append("Recent results:")
     for match in matches[-5:][::-1]:
@@ -640,6 +1022,19 @@ def format_team_report(store, query):
         lines.append("  " + _match_line(match))
     if not upcoming:
         lines.append("  (none scheduled)")
+
+    lines.append("")
+    from .scout import fixture_difficulty
+
+    fixtures = fixture_difficulty(store, team_id, count=3)
+    if fixtures:
+        parts = []
+        for fixture in fixtures:
+            venue = "home to" if fixture["home"] else "away at"
+            parts.append(
+                f"{venue} {fixture['opponent']} ({fixture['rating'].title()})"
+            )
+        lines.append("Next 3 UCL fixtures: " + ", ".join(parts))
     return "\n".join(lines)
 
 
@@ -757,6 +1152,19 @@ def build_parser():
     project = sub.add_parser("project", help="Projected fantasy points for the next gameweek.")
     project.add_argument("--limit", type=int, default=20, help="How many players to show.")
     project.set_defaults(func=cmd_project)
+
+    xi = sub.add_parser("xi", help="Best starting XI for a gameweek, in a chosen formation.")
+    xi.add_argument("--formation", default="4-3-3",
+                    help="Formation, e.g. 4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2.")
+    xi.add_argument("--matchday", type=int, default=None,
+                    help="Matchday number, e.g. 6. Defaults to the next gameweek.")
+    xi.add_argument("--upcoming", action="store_true",
+                    help="Show the best XI for each of the next 3 gameweeks.")
+    xi.set_defaults(func=cmd_xi)
+
+    scout = sub.add_parser("scout", help="Scout view for a player or team across all competitions.")
+    scout.add_argument("query", help="Player or team name, e.g. 'Mbappe' or 'Real Madrid'.")
+    scout.set_defaults(func=cmd_scout)
 
     watch = sub.add_parser("watch", help="Players to watch this week.")
     watch.add_argument("--limit", type=int, default=10, help="How many players to show.")
