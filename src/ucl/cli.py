@@ -209,6 +209,7 @@ def resolve_player(store, query):
 
 def format_player_report(store, query):
     from .models import PlayerSeasonStats
+    from .points import fantasy_points
 
     player = resolve_player(store, query)
     stats_raw = store.player_stats(player["espn_id"]) or {}
@@ -247,6 +248,10 @@ def format_player_report(store, query):
             f"Per 90: {per90['goals']:.2f} goals, {per90['assists']:.2f} assists, "
             f"{per90['shots']:.2f} shots, {per90['shots_on_target']:.2f} on target"
         )
+    total_points, breakdown = fantasy_points(stats_raw, player.get("position"))
+    if total_points:
+        parts = ", ".join(f"{v:+d} {k}" for k, v in breakdown.items())
+        lines.append(f"Fantasy points (UCL, this season): {total_points} ({parts})")
 
     events = store.player_events(player["espn_id"])
     recent = events[-5:][::-1]
