@@ -1,0 +1,48 @@
+# Keep the dashboard fresh without a manual refresh + export + push.
+#
+# Runs after matchdays: Wednesday mornings pick up Tuesday/Wednesday
+# Champions League games, Sunday mornings pick up the weekend's
+# domestic league and cup games (which feed the scout view). Also
+# runnable by hand from the Actions tab (workflow_dispatch).
+#
+# The refresh is headless: no prompts, and the SQLite cache stays
+# gitignored — only docs/data.json is committed back to main.
+# A full refresh takes roughly 20-25 minutes (ESPN rate limits the
+# per-player fetches), so the job has a generous timeout.
+
+name: Refresh dashboard data
+
+on:
+  schedule:
+    - cron: "0 7 * * 3,0"  # Wednesdays and Sundays, 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dashboard-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Refresh data and export dashboard
+        run: |
+          python run.py refresh --full
+          python run.py export
+      - name: Commit updated dashboard data
+        run: |
+          git config user.name "Tehj Patel"
+          git config user.email "tehjpatel@gmail.com"
+          git add docs/data.json
+          git diff --cached --quiet || git commit -m "Update dashboard data"
+          git push
