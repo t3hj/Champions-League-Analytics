@@ -18,10 +18,11 @@ CREATE TABLE IF NOT EXISTS meta (
     value TEXT
 );
 CREATE TABLE IF NOT EXISTS teams (
-    espn_id TEXT PRIMARY KEY,
+    espn_id TEXT NOT NULL,
     league TEXT NOT NULL,
     name TEXT NOT NULL,
-    abbreviation TEXT
+    abbreviation TEXT,
+    PRIMARY KEY (espn_id, league)
 );
 CREATE TABLE IF NOT EXISTS standings (
     league TEXT NOT NULL,
@@ -105,9 +106,8 @@ class Store:
         self.conn.executemany(
             "INSERT INTO teams (espn_id, league, name, abbreviation) "
             "VALUES (?, ?, ?, ?) "
-            "ON CONFLICT(espn_id) DO UPDATE SET "
-            "league = excluded.league, name = excluded.name, "
-            "abbreviation = excluded.abbreviation",
+            "ON CONFLICT(espn_id, league) DO UPDATE SET "
+            "name = excluded.name, abbreviation = excluded.abbreviation",
             [(t["espn_id"], league, t["name"], t.get("abbreviation")) for t in teams],
         )
         self.conn.commit()
@@ -164,11 +164,15 @@ class Store:
 
     def find_team(self, query):
         """Find a team by name or abbreviation (case-insensitive,
-        partial match). Returns a list of matches."""
+        partial match). A team can be listed under several leagues, so
+        results are de-duplicated by team. Returns a list of matches."""
         pattern = f"%{query.lower()}%"
         rows = self.conn.execute(
-            "SELECT * FROM teams WHERE lower(name) LIKE ? "
-            "OR lower(abbreviation) LIKE ? ORDER BY name",
+            "SELECT espn_id, MIN(name) AS name, "
+            "MIN(abbreviation) AS abbreviation, MIN(league) AS league "
+            "FROM teams WHERE lower(name) LIKE ? "
+            "OR lower(abbreviation) LIKE ? "
+            "GROUP BY espn_id ORDER BY name",
             (pattern, pattern),
         ).fetchall()
         return [dict(row) for row in rows]
@@ -178,6 +182,13 @@ class Store:
             "SELECT * FROM teams WHERE espn_id = ?", (str(espn_id),)
         ).fetchone()
         return dict(row) if row else None
+
+    def leagues_for_team(self, espn_id):
+        rows = self.conn.execute(
+            "SELECT DISTINCT league FROM teams WHERE espn_id = ?",
+            (str(espn_id),),
+        ).fetchall()
+        return [row["league"] for row in rows]
 
     # -- matches ------------------------------------------------------
     def upsert_matches(self, matches):

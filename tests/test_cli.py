@@ -114,6 +114,48 @@ class TestTeamReport(unittest.TestCase):
         self.assertIn("Real Madrid 5-1 PSV Eindhoven", report)
         self.assertIn("Internazionale", report)  # upcoming fixture
 
+    def test_team_report_shows_domestic_form(self):
+        self.store.upsert_teams(
+            [{"espn_id": "86", "name": "Real Madrid", "abbreviation": "RMA"}],
+            "esp.1",
+        )
+        self.store.upsert_standings(
+            [
+                {
+                    "espn_id": "86",
+                    "rank": 2,
+                    "played": 14,
+                    "wins": 10,
+                    "draws": 2,
+                    "losses": 2,
+                    "goals_for": 30,
+                    "goals_against": 12,
+                    "goal_difference": 18,
+                    "points": 32,
+                }
+            ],
+            "esp.1",
+        )
+        self.store.upsert_matches(
+            [
+                {
+                    "espn_id": "d1",
+                    "league": "esp.1",
+                    "date": "2026-11-22T20:00Z",
+                    "home_id": "86",
+                    "home_name": "Real Madrid",
+                    "home_score": 3,
+                    "away_id": "90",
+                    "away_name": "Sevilla",
+                    "away_score": 0,
+                    "state": "post",
+                    "round": "Regular Season",
+                }
+            ]
+        )
+        report = format_team_report(self.store, "Real Madrid")
+        self.assertIn("La Liga: #2 — 32 pts (10W 2D 2L), form W", report)
+
     def test_fixtures_lists_upcoming_only(self):
         listing = format_fixtures(self.store)
         self.assertIn("Internazionale", listing)

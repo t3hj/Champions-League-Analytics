@@ -24,6 +24,10 @@ SEASON = 2026
 UCL = "uefa.champions"
 
 # Domestic leagues of the UCL clubs, used for league-form lookups.
+# Only slugs verified to work on ESPN's API are listed; a few smaller
+# leagues (Azerbaijan, Hungary, Kazakhstan, Serbia, Croatia, Slovakia,
+# Ukraine) have no working slug on this API, so clubs from those
+# leagues show UCL form only.
 DOMESTIC_LEAGUES = {
     "eng.1": "Premier League",
     "esp.1": "La Liga",
@@ -39,15 +43,8 @@ DOMESTIC_LEAGUES = {
     "den.1": "Danish Superliga",
     "cze.1": "Czech First League",
     "gre.1": "Greek Super League",
-    "aze.1": "Azerbaijan Premier League",
     "nor.1": "Eliteserien",
     "cyp.1": "Cypriot First Division",
-    "hun.1": "Hungarian NB I",
-    "kaz.1": "Kazakhstan Premier League",
-    "srb.1": "Serbian SuperLiga",
-    "cro.1": "Croatian HNL",
-    "svk.1": "Slovak First League",
-    "ukr.1": "Ukrainian Premier League",
 }
 
 USER_AGENT = "Champions-League-Analytics/1.0 (contact: github.com/t3hj)"

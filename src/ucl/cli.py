@@ -175,6 +175,76 @@ def _refresh_players(client, store):
     print(f"Recorded {events_recorded} goal/assist/card events.")
 
 
+def _refresh_domestic(client, store, ucl_teams):
+    """Fetch every UCL club's domestic league (teams + standings) and
+    that club's domestic schedule, so league form is available for
+    every club, not just the big-seven leagues."""
+    leagues = list(espn_mod.DOMESTIC_LEAGUES)
+    team_to_league = {}
+
+    def _fetch_league(league):
+        try:
+            raw = client.teams(league)
+        except Exception as exc:
+            print(f"  Warning: could not fetch {league} ({exc}); skipping.")
+            return None
+        league_teams = [
+            parse_team(t["team"])
+            for t in raw["sports"][0]["leagues"][0]["teams"]
+        ]
+        entries = []
+        try:
+            standings_raw = client.standings(league)
+            for group in standings_raw.get("children", []):
+                for entry in group.get("standings", {}).get("entries", []):
+                    entries.append(parse_standings_entry(entry))
+        except Exception:
+            pass  # some smaller leagues have no standings endpoint
+        return league, league_teams, entries
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        league_results = list(pool.map(_fetch_league, leagues))
+    for result in league_results:
+        if result is None:
+            continue
+        league, league_teams, entries = result
+        store.upsert_teams(league_teams, league)
+        if entries:
+            store.upsert_standings(entries, league)
+        for team in league_teams:
+            team_to_league.setdefault(team["espn_id"], league)
+
+    # Only clubs whose domestic league was found get a schedule fetch.
+    wanted = [
+        (team, team_to_league[team["espn_id"]])
+        for team in ucl_teams
+        if team["espn_id"] in team_to_league
+    ]
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        schedules = list(
+            pool.map(
+                lambda item: client.team_schedule(item[1], item[0]["espn_id"]),
+                wanted,
+            )
+        )
+    matches, seen = [], set()
+    for (team, league), schedule in zip(wanted, schedules):
+        for raw_event in schedule.get("events", []):
+            match = parse_event(raw_event, league)
+            if match["espn_id"] not in seen:
+                seen.add(match["espn_id"])
+                matches.append(match)
+    store.upsert_matches(matches)
+    missing = [t["name"] for t in ucl_teams if t["espn_id"] not in team_to_league]
+    print(
+        f"Domestic leagues: {len(wanted)} UCL clubs mapped, "
+        f"{len(matches)} domestic matches."
+    )
+    if missing:
+        print(f"  No domestic league found for: {', '.join(missing)}")
+    return team_to_league
+
+
 def cmd_refresh(args):
     client = EspnClient()
     store = Store()
@@ -182,6 +252,7 @@ def cmd_refresh(args):
         teams, entries, matches = _refresh_league(
             client, store, UCL, seasons=(SEASON, SEASON - 1, SEASON - 2)
         )
+        _refresh_domestic(client, store, teams)
         store.set_meta(
             "last_refresh", datetime.now(timezone.utc).isoformat()
         )
@@ -403,6 +474,25 @@ def format_team_report(store, query):
 
     matches = store.matches_for_team(team_id, league=UCL, finished_only=True)
     lines.append(f"UCL form (last 5): {form_string(matches, team_id)}")
+
+    domestic = [lg for lg in store.leagues_for_team(team_id) if lg != UCL]
+    for league in domestic:
+        league_name = espn_mod.DOMESTIC_LEAGUES.get(league, league)
+        drows = {r["espn_id"]: r for r in store.standings(league)}
+        drow = drows.get(team_id)
+        dmatches = store.matches_for_team(
+            team_id, league=league, finished_only=True
+        )
+        dform = form_string(dmatches, team_id)
+        if drow:
+            lines.append(
+                f"{league_name}: #{drow['rank']} — {drow['points']} pts "
+                f"({drow['wins']}W {drow['draws']}D {drow['losses']}L), "
+                f"form {dform}"
+            )
+        else:
+            lines.append(f"{league_name}: form {dform}")
+
     lines.append("")
     lines.append("Recent results:")
     for match in matches[-5:][::-1]:
