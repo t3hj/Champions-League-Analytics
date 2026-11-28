@@ -185,6 +185,77 @@ def parse_athlete_season_stats(raw):
     return out
 
 
+def parse_athlete_ids(page):
+    """Athlete ids from a paginated athletes list (items are $refs)."""
+    ids = []
+    for item in page.get("items", []):
+        ref = item.get("$ref", "")
+        last = ref.split("?")[0].rstrip("/").split("/")[-1]
+        if last.isdigit():
+            ids.append(last)
+    return ids
+
+
+def parse_key_events(summary):
+    """Per-player goal/assist/card involvement from a match summary.
+
+    Goal events list the scorer first and the assister second; penalty
+    goals list only the scorer. Returns a list of dicts with
+    athlete_id, name and event type ('goal', 'assist', 'yellow', 'red').
+    """
+    events = []
+    for event in summary.get("keyEvents", []):
+        etype = (event.get("type") or {}).get("type", "")
+        participants = event.get("participants", [])
+        if event.get("scoringPlay"):
+            # Goal events list the scorer first and the assister second;
+            # penalty goals list only the scorer.
+            if not participants:
+                continue
+            scorer = participants[0].get("athlete") or {}
+            if scorer.get("id"):
+                events.append(
+                    {
+                        "athlete_id": str(scorer["id"]),
+                        "name": scorer.get("displayName"),
+                        "event_type": "goal",
+                    }
+                )
+            if len(participants) > 1:
+                assister = participants[1].get("athlete") or {}
+                if assister.get("id"):
+                    events.append(
+                        {
+                            "athlete_id": str(assister["id"]),
+                            "name": assister.get("displayName"),
+                            "event_type": "assist",
+                        }
+                    )
+        elif etype == "yellow-card":
+            if participants:
+                athlete = participants[0].get("athlete") or {}
+                if athlete.get("id"):
+                    events.append(
+                        {
+                            "athlete_id": str(athlete["id"]),
+                            "name": athlete.get("displayName"),
+                            "event_type": "yellow",
+                        }
+                    )
+        elif etype in ("red-card", "second-yellow"):
+            if participants:
+                athlete = participants[0].get("athlete") or {}
+                if athlete.get("id"):
+                    events.append(
+                        {
+                            "athlete_id": str(athlete["id"]),
+                            "name": athlete.get("displayName"),
+                            "event_type": "red",
+                        }
+                    )
+    return events
+
+
 class EspnClient:
     """Thin HTTP wrapper around ESPN's public soccer API."""
 

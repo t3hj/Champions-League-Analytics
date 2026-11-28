@@ -10,8 +10,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.espn import (
     parse_athlete,
+    parse_athlete_ids,
     parse_athlete_season_stats,
     parse_event,
+    parse_key_events,
     parse_standings_entry,
     parse_team,
 )
@@ -145,7 +147,59 @@ class TestParsers(unittest.TestCase):
         self.assertEqual(athlete["position"], "F")
         self.assertEqual(athlete["team_id"], "437")
 
-    def test_parse_athlete_season_stats(self):
+    def test_parse_athlete_ids(self):
+        page = {
+            "count": 3,
+            "items": [
+                {"$ref": "http://x/athletes/3368?lang=en"},
+                {"$ref": "http://x/athletes/231388?lang=en"},
+                {"$ref": "http://x/athletes/291281?lang=en"},
+            ],
+        }
+        self.assertEqual(parse_athlete_ids(page), ["3368", "231388", "291281"])
+
+    def test_parse_key_events(self):
+        summary = {
+            "keyEvents": [
+                {
+                    "scoringPlay": True,
+                    "type": {"type": "goal", "text": "Goal"},
+                    "participants": [
+                        {"athlete": {"id": "235818", "displayName": "Federico Valverde"}},
+                        {"athlete": {"id": "310452", "displayName": "Arda Güler"}},
+                    ],
+                },
+                {
+                    "scoringPlay": True,
+                    "type": {"type": "penalty---scored", "text": "Penalty - Scored"},
+                    "participants": [
+                        {"athlete": {"id": "103485", "displayName": "Ivan Perisic"}},
+                    ],
+                },
+                {
+                    "scoringPlay": False,
+                    "type": {"type": "yellow-card", "text": "Yellow Card"},
+                    "participants": [
+                        {"athlete": {"id": "265919", "displayName": "Aurélien Tchouaméni"}},
+                    ],
+                },
+                {
+                    "scoringPlay": False,
+                    "type": {"type": "kickoff", "text": "Kickoff"},
+                    "participants": [],
+                },
+            ]
+        }
+        events = parse_key_events(summary)
+        self.assertEqual(
+            [(e["athlete_id"], e["event_type"]) for e in events],
+            [
+                ("235818", "goal"),
+                ("310452", "assist"),
+                ("103485", "goal"),
+                ("265919", "yellow"),
+            ],
+        )
         raw = {
             "splits": {
                 "categories": [

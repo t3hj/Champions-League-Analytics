@@ -173,6 +173,12 @@ class Store:
         ).fetchall()
         return [dict(row) for row in rows]
 
+    def get_team(self, espn_id):
+        row = self.conn.execute(
+            "SELECT * FROM teams WHERE espn_id = ?", (str(espn_id),)
+        ).fetchone()
+        return dict(row) if row else None
+
     # -- matches ------------------------------------------------------
     def upsert_matches(self, matches):
         self.conn.executemany(
@@ -221,9 +227,7 @@ class Store:
         return [dict(row) for row in rows]
 
     def upcoming_fixtures(self, league=None, limit=20):
-        query = (
-            "SELECT * FROM matches WHERE state = 'pre' OR state IS NULL "
-        )
+        query = "SELECT * FROM matches WHERE state = 'pre' OR state IS NULL "
         params = []
         if league:
             query += "AND league = ? "
@@ -232,6 +236,12 @@ class Store:
         params.append(limit)
         rows = self.conn.execute(query, params).fetchall()
         return [dict(row) for row in rows]
+
+    def get_match(self, espn_id):
+        row = self.conn.execute(
+            "SELECT * FROM matches WHERE espn_id = ?", (str(espn_id),)
+        ).fetchone()
+        return dict(row) if row else None
 
     # -- players ------------------------------------------------------
     def upsert_players(self, players):
@@ -268,12 +278,21 @@ class Store:
         self.conn.commit()
 
     def find_player(self, query):
-        pattern = f"%{query.lower()}%"
-        rows = self.conn.execute(
-            "SELECT * FROM players WHERE lower(name) LIKE ? ORDER BY name",
-            (pattern,),
-        ).fetchall()
-        return [dict(row) for row in rows]
+        """Find a player by name, ignoring case and accents (so
+        'Mbappe' matches 'Mbappé'). Returns a list of matches."""
+        import unicodedata
+
+        def normalize(text):
+            decomposed = unicodedata.normalize("NFKD", text or "")
+            return "".join(
+                ch for ch in decomposed if not unicodedata.combining(ch)
+            ).lower()
+
+        needle = normalize(query)
+        rows = self.conn.execute("SELECT * FROM players ORDER BY name").fetchall()
+        return [
+            dict(row) for row in rows if needle in normalize(row["name"])
+        ]
 
     def player_stats(self, espn_id):
         row = self.conn.execute(

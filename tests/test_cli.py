@@ -7,7 +7,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ucl.cli import format_fixtures, format_team_report, resolve_team
+from ucl.cli import (
+    format_fixtures,
+    format_player_report,
+    format_team_report,
+    resolve_team,
+)
 from ucl.store import Store
 
 
@@ -122,6 +127,64 @@ class TestTeamReport(unittest.TestCase):
     def test_fixtures_for_team_with_none(self):
         listing = format_fixtures(self.store, team="PSV")
         self.assertIn("(none scheduled)", listing)
+
+
+class TestPlayerReport(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+        _seed(self.store)
+        self.store.upsert_players(
+            [
+                {
+                    "espn_id": "231388",
+                    "name": "Kylian Mbappé",
+                    "position": "F",
+                    "position_name": "Forward",
+                    "team_id": "86",
+                    "jersey": 9,
+                    "age": 27,
+                }
+            ]
+        )
+        self.store.upsert_player_stats(
+            "231388",
+            {
+                "goals": 5,
+                "assists": 2,
+                "shots": 18,
+                "shots_on_target": 11,
+                "appearances": 5,
+                "minutes": 450,
+                "starts": 5,
+                "yellow_cards": 1,
+                "red_cards": 0,
+                "recoveries": 3,
+                "big_chances_created": 4,
+            },
+        )
+        self.store.record_player_event("231388", "1", "2026-11-24T20:00Z", "goal")
+        self.store.record_player_event("231388", "2", "2026-11-04T20:00Z", "assist")
+        self.store.commit()
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_player_report_contents(self):
+        report = format_player_report(self.store, "Mbappé")
+        self.assertIn("Kylian Mbappé — Forward · Real Madrid", report)
+        self.assertIn("5 apps (5 starts), 450 mins", report)
+        self.assertIn("5 goals, 2 assists", report)
+        self.assertIn("Per 90: 1.00 goals, 0.40 assists", report)
+        self.assertIn("goal vs PSV Eindhoven", report)
+        self.assertIn("assist vs AEK Athens", report)
+
+    def test_player_not_found(self):
+        from ucl.cli import resolve_player
+
+        with self.assertRaises(LookupError):
+            resolve_player(self.store, "Zanzibar")
 
 
 if __name__ == "__main__":

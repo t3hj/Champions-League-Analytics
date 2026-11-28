@@ -13,7 +13,16 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 from . import espn as espn_mod
-from .espn import EspnClient, parse_event, parse_standings_entry, parse_team
+from .espn import (
+    EspnClient,
+    parse_athlete,
+    parse_athlete_ids,
+    parse_athlete_season_stats,
+    parse_event,
+    parse_key_events,
+    parse_standings_entry,
+    parse_team,
+)
 from .form import form_string
 from .store import Store
 
@@ -86,6 +95,79 @@ def _refresh_league(client, store, league, fetch_schedules=True):
     return league_teams, entries, matches
 
 
+def _fetch_athlete(client, athlete_id):
+    """Fetch one athlete's profile and season stats. Returns
+    (player dict, stats dict) or None on failure."""
+    try:
+        raw = client.athlete(UCL, athlete_id)
+        player = parse_athlete(raw)
+    except Exception:
+        return None
+    try:
+        stats_raw = client.athlete_season_stats(UCL, athlete_id)
+        stats = parse_athlete_season_stats(stats_raw)
+    except Exception:
+        stats = {}
+    return player, stats
+
+
+def _refresh_players(client, store):
+    """Fetch every UCL athlete's profile and season stats, plus
+    per-match goal/assist/card involvement from finished matches."""
+    page = client.athletes_page(UCL, page=1, page_size=1000)
+    total = page.get("count", 0)
+    pages = page.get("pageCount", 1)
+    athlete_ids = parse_athlete_ids(page)
+    for page_no in range(2, pages + 1):
+        athlete_ids.extend(
+            parse_athlete_ids(client.athletes_page(UCL, page=page_no, page_size=1000))
+        )
+    print(f"Found {len(athlete_ids)} athletes (of {total} listed).")
+
+    players, stats_map = [], {}
+    done = 0
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        for result in pool.map(lambda aid: _fetch_athlete(client, aid), athlete_ids):
+            done += 1
+            if done % 500 == 0:
+                print(f"  ... {done}/{len(athlete_ids)} athletes")
+            if result is None:
+                continue
+            player, stats = result
+            players.append(player)
+            stats_map[player["espn_id"]] = stats
+    store.upsert_players(players)
+    for espn_id, stats in stats_map.items():
+        store.upsert_player_stats(espn_id, stats)
+    print(f"Stored {len(players)} players with season stats.")
+
+    finished_matches = [
+        dict(r)
+        for r in store.conn.execute(
+            "SELECT * FROM matches WHERE league = ? AND state = 'post'",
+            (UCL,),
+        ).fetchall()
+    ]
+    print(f"Reading goal involvement from {len(finished_matches)} finished matches...")
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        summaries = list(
+            pool.map(
+                lambda m: (m, client.match_summary(UCL, m["espn_id"])),
+                finished_matches,
+            )
+        )
+    events_recorded = 0
+    for match, summary in summaries:
+        for event in parse_key_events(summary):
+            store.record_player_event(
+                event["athlete_id"], match["espn_id"], match.get("date"),
+                event["event_type"],
+            )
+            events_recorded += 1
+    store.commit()
+    print(f"Recorded {events_recorded} goal/assist/card events.")
+
+
 def cmd_refresh(args):
     client = EspnClient()
     store = Store()
@@ -96,7 +178,111 @@ def cmd_refresh(args):
         )
         print(f"Refreshed {len(teams)} UCL teams, {len(entries)} standings rows, "
               f"{len(matches)} matches.")
+        if args.full:
+            _refresh_players(client, store)
+            store.set_meta(
+                "last_full_refresh", datetime.now(timezone.utc).isoformat()
+            )
         print(f"Cache: {store.db_path}")
+    finally:
+        store.close()
+    return 0
+
+
+def resolve_player(store, query):
+    """Return the single player matching a name query, or raise
+    LookupError with a helpful message."""
+    matches = store.find_player(query)
+    if not matches:
+        raise LookupError(f"No player matches '{query}'.")
+    exact = [p for p in matches if p["name"].lower() == query.lower()]
+    if len(exact) == 1:
+        return exact[0]
+    if len(matches) == 1:
+        return matches[0]
+    names = ", ".join(
+        f"{p['name']} ({(store.get_team(p['team_id']) or {}).get('name', '?')})"
+        for p in matches[:10]
+    )
+    raise LookupError(f"Ambiguous — matches several players: {names}")
+
+
+def format_player_report(store, query):
+    from .models import PlayerSeasonStats
+
+    player = resolve_player(store, query)
+    stats_raw = store.player_stats(player["espn_id"]) or {}
+    stats = PlayerSeasonStats(espn_id=player["espn_id"], **{
+        k: v for k, v in stats_raw.items()
+        if k in PlayerSeasonStats.__dataclass_fields__
+    })
+    team = store.get_team(player["team_id"]) if player.get("team_id") else None
+    team_name = team["name"] if team else "Unknown club"
+
+    lines = [
+        f"{player['name']} — {player.get('position_name') or player.get('position') or '?'}"
+        f" · {team_name}",
+    ]
+    if player.get("age"):
+        lines[0] += f" · age {player['age']}"
+    if player.get("jersey"):
+        lines[0] += f" · #{player['jersey']}"
+    lines.append("")
+    lines.append(
+        f"UCL this season: {int(stats.appearances)} apps "
+        f"({int(stats.starts)} starts), {int(stats.minutes)} mins"
+    )
+    lines.append(
+        f"Attacking: {int(stats.goals)} goals, {int(stats.assists)} assists, "
+        f"{int(stats.shots)} shots ({int(stats.shots_on_target)} on target), "
+        f"{int(stats.big_chances_created)} big chances created"
+    )
+    lines.append(
+        f"Other: {int(stats.recoveries)} recoveries, "
+        f"{int(stats.yellow_cards)} yellow, {int(stats.red_cards)} red"
+    )
+    per90 = stats.per_90
+    if per90:
+        lines.append(
+            f"Per 90: {per90['goals']:.2f} goals, {per90['assists']:.2f} assists, "
+            f"{per90['shots']:.2f} shots, {per90['shots_on_target']:.2f} on target"
+        )
+
+    events = store.player_events(player["espn_id"])
+    recent = events[-5:][::-1]
+    lines.append("")
+    lines.append("Recent UCL goal involvement:")
+    if not recent:
+        lines.append("  (no goals or assists recorded yet)")
+    for event in recent:
+        match = store.get_match(event["match_id"])
+        if match:
+            if str(match["home_id"]) == str(player["team_id"]):
+                opponent = match["away_name"]
+                venue = "home"
+            else:
+                opponent = match["home_name"]
+                venue = "away"
+            scoreline = (
+                f"{match['home_score']}-{match['away_score']}"
+                if match.get("home_score") is not None else "vs"
+            )
+            lines.append(
+                f"  {_format_date(event.get('date'))}  "
+                f"{event['event_type']} vs {opponent} ({venue}, {scoreline})"
+            )
+        else:
+            lines.append(f"  {_format_date(event.get('date'))}  {event['event_type']}")
+    return "\n".join(lines)
+
+
+def cmd_player(args):
+    store = Store()
+    try:
+        print(format_player_report(store, args.query))
+    except LookupError as exc:
+        print(str(exc))
+        return 1
     finally:
         store.close()
     return 0
@@ -273,6 +459,10 @@ def build_parser():
     fixtures.add_argument("--team", help="Only fixtures for this team.")
     fixtures.add_argument("--limit", type=int, default=10, help="How many to show.")
     fixtures.set_defaults(func=cmd_fixtures)
+
+    player = sub.add_parser("player", help="Show a player's UCL stats and recent form.")
+    player.add_argument("query", help="Player name, e.g. 'Mbappe' or 'Jude Bellingham'.")
+    player.set_defaults(func=cmd_player)
 
     return parser
 
