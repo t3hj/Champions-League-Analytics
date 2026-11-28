@@ -47,5 +47,46 @@ class TestExport(unittest.TestCase):
             self.assertEqual(len(loaded["watch"]), 2)
 
 
+class TestExportXi(unittest.TestCase):
+    """The XI payload needs a richer seed (enough players and two
+    upcoming gameweeks), so it uses the XI test seed."""
+
+    def setUp(self):
+        from test_xi import _seed as xi_seed
+
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+        xi_seed(self.store)
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_xi_payload(self):
+        payload = build_payload(self.store)
+        self.assertEqual(
+            payload["formations"],
+            ["3-4-3", "3-5-2", "4-2-3-1", "4-3-3", "4-4-2", "5-3-2"],
+        )
+        self.assertFalse(payload["prices_available"])
+        xi = payload["xi"]
+        self.assertIsNotNone(xi)
+        self.assertEqual(xi["formation"], "4-3-3")
+        self.assertEqual(len(xi["players"]), 11)
+        self.assertTrue(xi["captain"])
+        self.assertGreater(xi["total_points"], xi["total_points_no_captain"])
+        self.assertEqual(len(payload["xi_by_formation"]), 6)
+        slot = xi["players"][0]
+        self.assertIn("x", slot)
+        self.assertIn("y", slot)
+        self.assertIn("reason", slot)
+        # Upcoming gameweeks: one more cluster in this seed.
+        self.assertEqual(len(payload["upcoming_xi"]), 1)
+        upcoming = payload["upcoming_xi"][0]
+        self.assertEqual(len(upcoming["formations"]), 6)
+        self.assertIn("F", upcoming["alternates"])
+        self.assertEqual(len(payload["alternates"]["F"]), 5)
+
+
 if __name__ == "__main__":
     unittest.main()

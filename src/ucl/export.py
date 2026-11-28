@@ -13,12 +13,21 @@ UCL = "uefa.champions"
 def build_payload(store):
     from .picks import watch_list
     from .project import rank_players
+    from .xi import FORMATIONS, alternates, best_xi, gameweek_clusters
 
     payload = {
         "generated_at": store.get_meta("last_refresh"),
         "table": [],
         "watch": [],
         "projections": [],
+        "formations": sorted(FORMATIONS),
+        "xi": None,
+        "xi_by_formation": {},
+        "upcoming_xi": [],
+        "alternates": {},
+        # Fantasy prices are not published by UEFA through any API,
+        # so the dashboard shows no price or value column.
+        "prices_available": False,
     }
     for row in store.standings(UCL):
         matches = store.matches_for_team(
@@ -71,6 +80,52 @@ def build_payload(store):
                 "expected_points": round(entry["expected_points"], 2),
             }
         )
+
+    def _xi_json(xi):
+        if xi is None or xi.get("short"):
+            return None
+        return {
+            "formation": xi["formation"],
+            "label": xi["label"],
+            "captain": xi["captain"],
+            "total_points": xi["total_points"],
+            "total_points_no_captain": xi["total_points_no_captain"],
+            "players": [
+                {
+                    "player": slot["player"]["name"],
+                    "position": slot["position"],
+                    "team": slot["team_name"],
+                    "x": slot["x"],
+                    "y": slot["y"],
+                    "expected_points": slot["expected_points"],
+                    "reason": slot["reason"],
+                    "captain": slot["captain"],
+                }
+                for slot in xi["players"]
+            ],
+        }
+
+    clusters = gameweek_clusters(store, count=4)
+    for i in range(len(clusters)):
+        by_formation = {}
+        for formation in sorted(FORMATIONS):
+            xi_json = _xi_json(best_xi(store, formation=formation, gameweek=i))
+            if xi_json is not None:
+                by_formation[formation] = xi_json
+        if not by_formation:
+            continue
+        if i == 0:
+            payload["xi"] = by_formation.get("4-3-3")
+            payload["xi_by_formation"] = by_formation
+            payload["alternates"] = alternates(store, gameweek=0)
+        else:
+            payload["upcoming_xi"].append(
+                {
+                    "label": clusters[i]["label"],
+                    "formations": by_formation,
+                    "alternates": alternates(store, gameweek=i),
+                }
+            )
     return payload
 
 
