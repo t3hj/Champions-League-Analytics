@@ -1,5 +1,7 @@
 {
   "generated_at": "2026-11-28T22:42:45.684911+00:00",
+  "matchday": 6,
+  "matchday_label": "Matchday 6 (Tue 08 Dec 2026)",
   "table": [
     {
       "rank": 1,
@@ -784,6 +786,4508 @@
       "fixture": "vs Sabah FK (H)",
       "expected_points": 6.68,
       "injury_status": null
+    }
+  ],
+  "players": [
+    {
+      "player": "Ousmane Dembélé",
+      "position": "F",
+      "team": "Paris Saint-Germain",
+      "expected_points": 8.73,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Cucho Hernández",
+      "position": "F",
+      "team": "Real Betis",
+      "expected_points": 8.63,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alexey Batrakov",
+      "position": "M",
+      "team": "Galatasaray",
+      "expected_points": 8.47,
+      "fixture": "at AEK Athens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pedrinho",
+      "position": "M",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 8.13,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Phil Foden",
+      "position": "M",
+      "team": "Manchester City",
+      "expected_points": 8.1,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lamine Yamal",
+      "position": "F",
+      "team": "Barcelona",
+      "expected_points": 8.04,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kasper Jørgensen",
+      "position": "D",
+      "team": "LASK Linz",
+      "expected_points": 7.86,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rico Lewis",
+      "position": "D",
+      "team": "Manchester City",
+      "expected_points": 7.82,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Raphinha",
+      "position": "F",
+      "team": "Barcelona",
+      "expected_points": 7.77,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ronald Araujo",
+      "position": "D",
+      "team": "Liverpool",
+      "expected_points": 7.58,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Bruno Fernandes",
+      "position": "M",
+      "team": "Manchester United",
+      "expected_points": 7.57,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alphonso Davies",
+      "position": "D",
+      "team": "Bayern Munich",
+      "expected_points": 7.48,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Strain injury — expected return Doubtful (last updated 14 Nov 2026)"
+    },
+    {
+      "player": "Jeremie Frimpong",
+      "position": "D",
+      "team": "Liverpool",
+      "expected_points": 7.32,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Luis Suárez",
+      "position": "F",
+      "team": "Sporting CP",
+      "expected_points": 7.14,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Scott McTominay",
+      "position": "M",
+      "team": "Napoli",
+      "expected_points": 6.94,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Désiré Doué",
+      "position": "F",
+      "team": "Paris Saint-Germain",
+      "expected_points": 6.94,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Donyell Malen",
+      "position": "F",
+      "team": "AS Roma",
+      "expected_points": 6.76,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Arda Güler",
+      "position": "M",
+      "team": "Real Madrid",
+      "expected_points": 6.75,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Matheus Cunha",
+      "position": "F",
+      "team": "Manchester United",
+      "expected_points": 6.74,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ayoze Pérez",
+      "position": "F",
+      "team": "Villarreal",
+      "expected_points": 6.68,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nico Paz",
+      "position": "M",
+      "team": "Como",
+      "expected_points": 6.64,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Zlatko Tripic",
+      "position": "F",
+      "team": "Viking FK",
+      "expected_points": 6.61,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nicolo Tresoldi",
+      "position": "F",
+      "team": "Club Brugge",
+      "expected_points": 6.6,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gleiker Mendoza",
+      "position": "M",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 6.31,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lautaro Martínez",
+      "position": "F",
+      "team": "Internazionale",
+      "expected_points": 6.29,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Santiago Mouriño",
+      "position": "D",
+      "team": "Villarreal",
+      "expected_points": 6.26,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tasos Douvikas",
+      "position": "F",
+      "team": "Como",
+      "expected_points": 6.2,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Georges Mikautadze",
+      "position": "F",
+      "team": "Villarreal",
+      "expected_points": 6.19,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Robert Ljubicic",
+      "position": "M",
+      "team": "LASK Linz",
+      "expected_points": 6.18,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Erling Haaland",
+      "position": "F",
+      "team": "Manchester City",
+      "expected_points": 6.16,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ruben Aguilar",
+      "position": "D",
+      "team": "Lens",
+      "expected_points": 6.1,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Stavros Pilios",
+      "position": "D",
+      "team": "AEK Athens",
+      "expected_points": 6.07,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kylian Mbappé",
+      "position": "F",
+      "team": "Real Madrid",
+      "expected_points": 6.01,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ermedin Demirovic",
+      "position": "F",
+      "team": "VfB Stuttgart",
+      "expected_points": 6.01,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Yvan Dibango",
+      "position": "D",
+      "team": "LASK Linz",
+      "expected_points": 6.0,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Carlos Augusto",
+      "position": "D",
+      "team": "Internazionale",
+      "expected_points": 5.94,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Brahim Díaz",
+      "position": "M",
+      "team": "Real Madrid",
+      "expected_points": 5.88,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ross Barkley",
+      "position": "M",
+      "team": "Aston Villa",
+      "expected_points": 5.87,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kostas Tsimikas",
+      "position": "D",
+      "team": "Liverpool",
+      "expected_points": 5.79,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Marc Bartra",
+      "position": "D",
+      "team": "Real Betis",
+      "expected_points": 5.78,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Joaquin Seys",
+      "position": "D",
+      "team": "Club Brugge",
+      "expected_points": 5.7,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Karim Adeyemi",
+      "position": "F",
+      "team": "Barcelona",
+      "expected_points": 5.49,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Antonio Nusa",
+      "position": "M",
+      "team": "RB Leipzig",
+      "expected_points": 5.47,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alexis Mac Allister",
+      "position": "M",
+      "team": "Liverpool",
+      "expected_points": 5.42,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alexander Isak",
+      "position": "F",
+      "team": "Liverpool",
+      "expected_points": 5.41,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Fabián Ruiz",
+      "position": "M",
+      "team": "Paris Saint-Germain",
+      "expected_points": 5.4,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lennart Karl",
+      "position": "M",
+      "team": "Bayern Munich",
+      "expected_points": 5.39,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sondre Brunstad Fet",
+      "position": "M",
+      "team": "Bodo/Glimt",
+      "expected_points": 5.31,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Leonardo Spinazzola",
+      "position": "D",
+      "team": "Napoli",
+      "expected_points": 5.3,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Patrick Dorgu",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 5.29,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "João Cancelo",
+      "position": "D",
+      "team": "Barcelona",
+      "expected_points": 5.27,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Stas Pokatilov",
+      "position": "G",
+      "team": "Sabah FK",
+      "expected_points": 5.17,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Isco",
+      "position": "M",
+      "team": "Real Betis",
+      "expected_points": 5.16,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alisson Becker",
+      "position": "G",
+      "team": "Liverpool",
+      "expected_points": 5.14,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Carlos Forbs",
+      "position": "F",
+      "team": "Club Brugge",
+      "expected_points": 5.13,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Erik Botheim",
+      "position": "F",
+      "team": "Viking FK",
+      "expected_points": 5.13,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Aden McCarthy",
+      "position": "D",
+      "team": "Sabah FK",
+      "expected_points": 5.09,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mario Hermoso",
+      "position": "D",
+      "team": "AS Roma",
+      "expected_points": 5.08,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lubomir Belko",
+      "position": "G",
+      "team": "Viking FK",
+      "expected_points": 5.03,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Serhou Guirassy",
+      "position": "F",
+      "team": "Borussia Dortmund",
+      "expected_points": 5.01,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": "DOUBT",
+      "injury_detail": "expected return Doubtful"
+    },
+    {
+      "player": "Lisandro Martínez",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 4.97,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Yann Sommer",
+      "position": "G",
+      "team": "Club Brugge",
+      "expected_points": 4.95,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Viktor Gyökeres",
+      "position": "F",
+      "team": "Arsenal",
+      "expected_points": 4.95,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alexsandro",
+      "position": "D",
+      "team": "Lille",
+      "expected_points": 4.92,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Andrija Maksimovic",
+      "position": "M",
+      "team": "RB Leipzig",
+      "expected_points": 4.84,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Peter Christiansen",
+      "position": "F",
+      "team": "Viking FK",
+      "expected_points": 4.79,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dayot Upamecano",
+      "position": "D",
+      "team": "Bayern Munich",
+      "expected_points": 4.78,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ayase Ueda",
+      "position": "F",
+      "team": "Lille",
+      "expected_points": 4.78,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Martin Baturina",
+      "position": "M",
+      "team": "Como",
+      "expected_points": 4.78,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sergi Cardona",
+      "position": "D",
+      "team": "Villarreal",
+      "expected_points": 4.77,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Abdallah Sima",
+      "position": "F",
+      "team": "Lens",
+      "expected_points": 4.77,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Samuel Adeniran",
+      "position": "F",
+      "team": "LASK Linz",
+      "expected_points": 4.77,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Fredrik Sjøvold",
+      "position": "D",
+      "team": "Bodo/Glimt",
+      "expected_points": 4.77,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Emiliano Buendía",
+      "position": "M",
+      "team": "Aston Villa",
+      "expected_points": 4.73,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Anthony Gordon",
+      "position": "F",
+      "team": "Barcelona",
+      "expected_points": 4.72,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dominik Takac",
+      "position": "G",
+      "team": "Slovan Bratislava",
+      "expected_points": 4.7,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jurriën Timber",
+      "position": "D",
+      "team": "Arsenal",
+      "expected_points": 4.67,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Federico Dimarco",
+      "position": "D",
+      "team": "Internazionale",
+      "expected_points": 4.65,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Julián Álvarez",
+      "position": "F",
+      "team": "Atlético Madrid",
+      "expected_points": 4.64,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dominik Szoboszlai",
+      "position": "M",
+      "team": "Liverpool",
+      "expected_points": 4.62,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Vinícius Tobias",
+      "position": "D",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 4.62,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Orphé Mbina",
+      "position": "F",
+      "team": "Sabah FK",
+      "expected_points": 4.62,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Josep Martínez",
+      "position": "G",
+      "team": "Internazionale",
+      "expected_points": 4.61,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Thigh injury — expected return Doubtful (last updated 28 Nov 2026)"
+    },
+    {
+      "player": "Rodrigo Zalazar",
+      "position": "M",
+      "team": "Sporting CP",
+      "expected_points": 4.61,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Diogo Costa",
+      "position": "G",
+      "team": "FC Porto",
+      "expected_points": 4.6,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ugurcan Çakir",
+      "position": "G",
+      "team": "Galatasaray",
+      "expected_points": 4.59,
+      "fixture": "at AEK Athens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Henrik Falchener",
+      "position": "D",
+      "team": "Viking FK",
+      "expected_points": 4.59,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jacobo Ramón",
+      "position": "D",
+      "team": "Como",
+      "expected_points": 4.57,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Konrad Laimer",
+      "position": "M",
+      "team": "Bayern Munich",
+      "expected_points": 4.56,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gabriel Jesus",
+      "position": "F",
+      "team": "Barcelona",
+      "expected_points": 4.56,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Issa Doumbia",
+      "position": "M",
+      "team": "Sporting CP",
+      "expected_points": 4.52,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Herman Haugen",
+      "position": "D",
+      "team": "Viking FK",
+      "expected_points": 4.51,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kristoffer Haugen",
+      "position": "D",
+      "team": "Viking FK",
+      "expected_points": 4.5,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tani Oluwaseyi",
+      "position": "F",
+      "team": "Villarreal",
+      "expected_points": 4.49,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nikita Haykin",
+      "position": "G",
+      "team": "Bodo/Glimt",
+      "expected_points": 4.48,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mason Greenwood",
+      "position": "F",
+      "team": "Fenerbahce",
+      "expected_points": 4.46,
+      "fixture": "at LASK Linz (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tjark Ernst",
+      "position": "G",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 4.43,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Florian Wirtz",
+      "position": "M",
+      "team": "Liverpool",
+      "expected_points": 4.4,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Péter Gulácsi",
+      "position": "G",
+      "team": "Villarreal",
+      "expected_points": 4.39,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Maghnes Akliouche",
+      "position": "M",
+      "team": "Paris Saint-Germain",
+      "expected_points": 4.39,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Fermín López",
+      "position": "M",
+      "team": "Barcelona",
+      "expected_points": 4.39,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Aleksander Popovic",
+      "position": "G",
+      "team": "Slovan Bratislava",
+      "expected_points": 4.37,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Soriba Diaoune",
+      "position": "F",
+      "team": "Lille",
+      "expected_points": 4.37,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Hugo Vetlesen",
+      "position": "M",
+      "team": "Club Brugge",
+      "expected_points": 4.34,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gabri Veiga",
+      "position": "M",
+      "team": "FC Porto",
+      "expected_points": 4.34,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Amir Rrahmani",
+      "position": "D",
+      "team": "Napoli",
+      "expected_points": 4.33,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kepa Arrizabalaga",
+      "position": "G",
+      "team": "Arsenal",
+      "expected_points": 4.31,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Yann Bisseck",
+      "position": "D",
+      "team": "Internazionale",
+      "expected_points": 4.31,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Bradley Barcola",
+      "position": "F",
+      "team": "Liverpool",
+      "expected_points": 4.3,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Matvei Safonov",
+      "position": "G",
+      "team": "Paris Saint-Germain",
+      "expected_points": 4.27,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gianni Stensness",
+      "position": "D",
+      "team": "Viking FK",
+      "expected_points": 4.27,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jan Bednarek",
+      "position": "D",
+      "team": "FC Porto",
+      "expected_points": 4.26,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nahuel Molina",
+      "position": "D",
+      "team": "AS Roma",
+      "expected_points": 4.24,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "João Neves",
+      "position": "M",
+      "team": "Paris Saint-Germain",
+      "expected_points": 4.22,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kaheem Parris",
+      "position": "M",
+      "team": "Sabah FK",
+      "expected_points": 4.21,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rayan Cherki",
+      "position": "M",
+      "team": "Manchester City",
+      "expected_points": 4.2,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nathan Saliba",
+      "position": "M",
+      "team": "Villarreal",
+      "expected_points": 4.2,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Matìas Soulè",
+      "position": "F",
+      "team": "AS Roma",
+      "expected_points": 4.2,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Davinson Sánchez",
+      "position": "D",
+      "team": "Galatasaray",
+      "expected_points": 4.19,
+      "fixture": "at AEK Athens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gregor Kobel",
+      "position": "G",
+      "team": "Borussia Dortmund",
+      "expected_points": 4.18,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Berke Özer",
+      "position": "G",
+      "team": "Lille",
+      "expected_points": 4.18,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Federico Valverde",
+      "position": "M",
+      "team": "Real Madrid",
+      "expected_points": 4.17,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pau Torres",
+      "position": "D",
+      "team": "Aston Villa",
+      "expected_points": 4.16,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Thibaut Courtois",
+      "position": "G",
+      "team": "Real Madrid",
+      "expected_points": 4.14,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "David Raya",
+      "position": "G",
+      "team": "Arsenal",
+      "expected_points": 4.14,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Shoulder injury - 75% chance of playing"
+    },
+    {
+      "player": "Kaique",
+      "position": "G",
+      "team": "Sporting CP",
+      "expected_points": 4.14,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Zion Suzuki",
+      "position": "G",
+      "team": "Aston Villa",
+      "expected_points": 4.13,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nicolas Jackson",
+      "position": "F",
+      "team": "Aston Villa",
+      "expected_points": 4.1,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Senny Mayulu",
+      "position": "M",
+      "team": "Paris Saint-Germain",
+      "expected_points": 4.1,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Vitinha",
+      "position": "M",
+      "team": "Paris Saint-Germain",
+      "expected_points": 4.09,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Thomas Strakosha",
+      "position": "G",
+      "team": "AEK Athens",
+      "expected_points": 4.07,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ethan Mbappé",
+      "position": "M",
+      "team": "Lille",
+      "expected_points": 4.05,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mile Svilar",
+      "position": "G",
+      "team": "AS Roma",
+      "expected_points": 4.04,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Illia Zabarnyi",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 4.04,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jonas Urbig",
+      "position": "G",
+      "team": "Bayern Munich",
+      "expected_points": 4.04,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Arild Østbø",
+      "position": "G",
+      "team": "Viking FK",
+      "expected_points": 4.03,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rui Silva",
+      "position": "G",
+      "team": "Sporting CP",
+      "expected_points": 4.03,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Eberechi Eze",
+      "position": "M",
+      "team": "Arsenal",
+      "expected_points": 4.03,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Djed Spence",
+      "position": "D",
+      "team": "Internazionale",
+      "expected_points": 4.03,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ridle Baku",
+      "position": "D",
+      "team": "RB Leipzig",
+      "expected_points": 4.02,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Antonio Rüdiger",
+      "position": "D",
+      "team": "Real Madrid",
+      "expected_points": 4.01,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "David Raum",
+      "position": "D",
+      "team": "RB Leipzig",
+      "expected_points": 4.0,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alberto Brignoli",
+      "position": "G",
+      "team": "AEK Athens",
+      "expected_points": 3.99,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alexander Sørloth",
+      "position": "F",
+      "team": "Atlético Madrid",
+      "expected_points": 3.98,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Christopher Nkunku",
+      "position": "F",
+      "team": "RB Leipzig",
+      "expected_points": 3.98,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Matthieu Udol",
+      "position": "D",
+      "team": "Lens",
+      "expected_points": 3.98,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Robert Sánchez",
+      "position": "G",
+      "team": "Como",
+      "expected_points": 3.97,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ederson",
+      "position": "G",
+      "team": "Fenerbahce",
+      "expected_points": 3.97,
+      "fixture": "at LASK Linz (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lukás Provod",
+      "position": "M",
+      "team": "Slavia Prague",
+      "expected_points": 3.97,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Matteo Politano",
+      "position": "F",
+      "team": "Napoli",
+      "expected_points": 3.96,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Joan García",
+      "position": "G",
+      "team": "Barcelona",
+      "expected_points": 3.96,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jan Oblak",
+      "position": "G",
+      "team": "Atlético Madrid",
+      "expected_points": 3.95,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Marc-Oliver Kempf",
+      "position": "D",
+      "team": "Como",
+      "expected_points": 3.95,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jakub Markovic",
+      "position": "G",
+      "team": "Slavia Prague",
+      "expected_points": 3.95,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Maarten Vandevoordt",
+      "position": "G",
+      "team": "RB Leipzig",
+      "expected_points": 3.94,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Vedat Muriqi",
+      "position": "F",
+      "team": "Fenerbahce",
+      "expected_points": 3.91,
+      "fixture": "at LASK Linz (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tymoteusz Puchacz",
+      "position": "D",
+      "team": "Sabah FK",
+      "expected_points": 3.91,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dmytro Riznyk",
+      "position": "G",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 3.91,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Johan Manzambi",
+      "position": "M",
+      "team": "Aston Villa",
+      "expected_points": 3.91,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lucas Hernández",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 3.9,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Krystof Danek",
+      "position": "M",
+      "team": "LASK Linz",
+      "expected_points": 3.9,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ayyoub Bouaddi",
+      "position": "M",
+      "team": "Manchester City",
+      "expected_points": 3.9,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Noni Madueke",
+      "position": "F",
+      "team": "Arsenal",
+      "expected_points": 3.89,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Christoph Lang",
+      "position": "M",
+      "team": "LASK Linz",
+      "expected_points": 3.88,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Senne Lammens",
+      "position": "G",
+      "team": "Manchester United",
+      "expected_points": 3.87,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jean Butez",
+      "position": "G",
+      "team": "Como",
+      "expected_points": 3.86,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Florian Kastenmeier",
+      "position": "G",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 3.85,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Amad Diallo",
+      "position": "F",
+      "team": "Manchester United",
+      "expected_points": 3.85,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lukas Jungwirth",
+      "position": "G",
+      "team": "LASK Linz",
+      "expected_points": 3.83,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sergiño Dest",
+      "position": "D",
+      "team": "PSV Eindhoven",
+      "expected_points": 3.82,
+      "fixture": "vs Atlético Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Deniz Undav",
+      "position": "F",
+      "team": "VfB Stuttgart",
+      "expected_points": 3.82,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jude Bellingham",
+      "position": "M",
+      "team": "Real Madrid",
+      "expected_points": 3.81,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Fábio Silva",
+      "position": "F",
+      "team": "Borussia Dortmund",
+      "expected_points": 3.81,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Isaque",
+      "position": "M",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 3.78,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nazar Domchak",
+      "position": "G",
+      "team": "Slavia Prague",
+      "expected_points": 3.78,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Iliman Ndiaye",
+      "position": "F",
+      "team": "Manchester City",
+      "expected_points": 3.77,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dennis Seimen",
+      "position": "G",
+      "team": "VfB Stuttgart",
+      "expected_points": 3.77,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nélson Semedo",
+      "position": "D",
+      "team": "Fenerbahce",
+      "expected_points": 3.76,
+      "fixture": "at LASK Linz (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Matej Kovár",
+      "position": "G",
+      "team": "PSV Eindhoven",
+      "expected_points": 3.75,
+      "fixture": "vs Atlético Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kaiki",
+      "position": "D",
+      "team": "Como",
+      "expected_points": 3.75,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jakub Kiwior",
+      "position": "D",
+      "team": "FC Porto",
+      "expected_points": 3.73,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Danijel Sturm",
+      "position": "F",
+      "team": "Slavia Prague",
+      "expected_points": 3.73,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Enzo Fernández",
+      "position": "M",
+      "team": "Manchester City",
+      "expected_points": 3.72,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lewis Koumas",
+      "position": "F",
+      "team": "Liverpool",
+      "expected_points": 3.72,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jérémy Jacquet",
+      "position": "D",
+      "team": "Liverpool",
+      "expected_points": 3.72,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pierluigi Gollini",
+      "position": "G",
+      "team": "AS Roma",
+      "expected_points": 3.71,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Devis Vásquez",
+      "position": "G",
+      "team": "AS Roma",
+      "expected_points": 3.71,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Martin Ødegaard",
+      "position": "M",
+      "team": "Arsenal",
+      "expected_points": 3.7,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gianluigi Donnarumma",
+      "position": "G",
+      "team": "Manchester City",
+      "expected_points": 3.7,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Brajan Gruda",
+      "position": "F",
+      "team": "RB Leipzig",
+      "expected_points": 3.68,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Vanja Milinkovic-Savic",
+      "position": "G",
+      "team": "Napoli",
+      "expected_points": 3.67,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Joy-Lance Mickels",
+      "position": "F",
+      "team": "Sabah FK",
+      "expected_points": 3.65,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Achraf Hakimi",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 3.64,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Christoph Baumgartner",
+      "position": "M",
+      "team": "RB Leipzig",
+      "expected_points": 3.64,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rio Ngumoha",
+      "position": "F",
+      "team": "Liverpool",
+      "expected_points": 3.64,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tajon Buchanan",
+      "position": "F",
+      "team": "Villarreal",
+      "expected_points": 3.63,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Robin Risser",
+      "position": "G",
+      "team": "Lens",
+      "expected_points": 3.63,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Denzel Dumfries",
+      "position": "D",
+      "team": "Real Madrid",
+      "expected_points": 3.62,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ferran Torres",
+      "position": "F",
+      "team": "Paris Saint-Germain",
+      "expected_points": 3.59,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Daniele Ghilardi",
+      "position": "D",
+      "team": "AS Roma",
+      "expected_points": 3.59,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Milan Skriniar",
+      "position": "D",
+      "team": "Fenerbahce",
+      "expected_points": 3.58,
+      "fixture": "at LASK Linz (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Trey Nyoni",
+      "position": "M",
+      "team": "Liverpool",
+      "expected_points": 3.57,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Aboubakary Koita",
+      "position": "F",
+      "team": "AEK Athens",
+      "expected_points": 3.56,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Yan Diomande",
+      "position": "F",
+      "team": "Real Madrid",
+      "expected_points": 3.56,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Fabian Bredlow",
+      "position": "G",
+      "team": "VfB Stuttgart",
+      "expected_points": 3.5,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jens Petter Hauge",
+      "position": "M",
+      "team": "Bodo/Glimt",
+      "expected_points": 3.5,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Manuel Akanji",
+      "position": "D",
+      "team": "Internazionale",
+      "expected_points": 3.48,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rodrigo Mora",
+      "position": "M",
+      "team": "AS Roma",
+      "expected_points": 3.48,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Florian Thauvin",
+      "position": "F",
+      "team": "Lens",
+      "expected_points": 3.47,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Luis Milla",
+      "position": "M",
+      "team": "Como",
+      "expected_points": 3.47,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lucas Da Cunha",
+      "position": "M",
+      "team": "Como",
+      "expected_points": 3.47,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Abdülkerim Bardakçi",
+      "position": "D",
+      "team": "Galatasaray",
+      "expected_points": 3.46,
+      "fixture": "at AEK Athens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Elliot Anderson",
+      "position": "M",
+      "team": "Manchester City",
+      "expected_points": 3.46,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Luis Díaz",
+      "position": "F",
+      "team": "Bayern Munich",
+      "expected_points": 3.46,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lovro Majer",
+      "position": "M",
+      "team": "AEK Athens",
+      "expected_points": 3.45,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Joshua Zirkzee",
+      "position": "F",
+      "team": "Manchester United",
+      "expected_points": 3.45,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nathan Ngoy",
+      "position": "D",
+      "team": "Lille",
+      "expected_points": 3.45,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Geny Catamo",
+      "position": "M",
+      "team": "Sporting CP",
+      "expected_points": 3.44,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Álvaro Valles",
+      "position": "G",
+      "team": "Real Betis",
+      "expected_points": 3.43,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Milos Kerkez",
+      "position": "D",
+      "team": "Liverpool",
+      "expected_points": 3.42,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Konstantinos Karetsas",
+      "position": "M",
+      "team": "Borussia Dortmund",
+      "expected_points": 3.42,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Samu Aghehowa",
+      "position": "F",
+      "team": "FC Porto",
+      "expected_points": 3.42,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gjivai Zechiël",
+      "position": "M",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 3.42,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Bryan Cristante",
+      "position": "M",
+      "team": "AS Roma",
+      "expected_points": 3.4,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alejandro Grimaldo",
+      "position": "D",
+      "team": "Atlético Madrid",
+      "expected_points": 3.39,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Hans Vanaken",
+      "position": "M",
+      "team": "Club Brugge",
+      "expected_points": 3.39,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Álex Valle",
+      "position": "D",
+      "team": "Como",
+      "expected_points": 3.37,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Virgil van Dijk",
+      "position": "D",
+      "team": "Liverpool",
+      "expected_points": 3.36,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Abde Ezzalzouli",
+      "position": "F",
+      "team": "Real Betis",
+      "expected_points": 3.36,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Joshua Kimmich",
+      "position": "M",
+      "team": "Bayern Munich",
+      "expected_points": 3.35,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Luiz Júnior",
+      "position": "G",
+      "team": "Villarreal",
+      "expected_points": 3.33,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ezri Konsa",
+      "position": "D",
+      "team": "Arsenal",
+      "expected_points": 3.31,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gabriel Magalhães",
+      "position": "D",
+      "team": "Arsenal",
+      "expected_points": 3.31,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Piero Hincapié",
+      "position": "D",
+      "team": "Arsenal",
+      "expected_points": 3.31,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Riccardo Calafiori",
+      "position": "D",
+      "team": "Arsenal",
+      "expected_points": 3.31,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kouakou Gadou",
+      "position": "D",
+      "team": "Borussia Dortmund",
+      "expected_points": 3.31,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Fredrik André Bjørkan",
+      "position": "D",
+      "team": "Bodo/Glimt",
+      "expected_points": 3.29,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Odin Bjørtuft",
+      "position": "D",
+      "team": "Bodo/Glimt",
+      "expected_points": 3.29,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Villads Nielsen",
+      "position": "D",
+      "team": "Bodo/Glimt",
+      "expected_points": 3.29,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pablo Barrios",
+      "position": "M",
+      "team": "Atlético Madrid",
+      "expected_points": 3.27,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "David Jurásek",
+      "position": "D",
+      "team": "Slavia Prague",
+      "expected_points": 3.24,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sascha Horvath",
+      "position": "M",
+      "team": "LASK Linz",
+      "expected_points": 3.23,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Marcos Llorente",
+      "position": "M",
+      "team": "Atlético Madrid",
+      "expected_points": 3.23,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Máximo Perrone",
+      "position": "M",
+      "team": "Como",
+      "expected_points": 3.23,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Suleiman Camara",
+      "position": "F",
+      "team": "Slovan Bratislava",
+      "expected_points": 3.23,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Declan Rice",
+      "position": "M",
+      "team": "Arsenal",
+      "expected_points": 3.22,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sasa Kalajdzic",
+      "position": "F",
+      "team": "LASK Linz",
+      "expected_points": 3.22,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Marquinhos",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 3.2,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Willian Pacho",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 3.2,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nuno Mendes",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 3.2,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Samuel Isife",
+      "position": "D",
+      "team": "Slavia Prague",
+      "expected_points": 3.19,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Akim Zedadka",
+      "position": "D",
+      "team": "Sabah FK",
+      "expected_points": 3.17,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Steve Solvet",
+      "position": "D",
+      "team": "Sabah FK",
+      "expected_points": 3.17,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kim Min-Jae",
+      "position": "D",
+      "team": "Bayern Munich",
+      "expected_points": 3.15,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Piotr Zielinski",
+      "position": "M",
+      "team": "Internazionale",
+      "expected_points": 3.15,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Armando Obispo",
+      "position": "D",
+      "team": "PSV Eindhoven",
+      "expected_points": 3.15,
+      "fixture": "vs Atlético Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Marc Cucurella",
+      "position": "D",
+      "team": "Real Madrid",
+      "expected_points": 3.15,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Billy Gilmour",
+      "position": "M",
+      "team": "Napoli",
+      "expected_points": 3.15,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Noussair Mazraoui",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 3.14,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Leny Yoro",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 3.14,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ayden Heaven",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 3.14,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ibrahim Mbaye",
+      "position": "F",
+      "team": "Aston Villa",
+      "expected_points": 3.14,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ángel Ortiz",
+      "position": "D",
+      "team": "Real Betis",
+      "expected_points": 3.14,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dani Olmo",
+      "position": "M",
+      "team": "Barcelona",
+      "expected_points": 3.13,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Joe Gomez",
+      "position": "D",
+      "team": "Liverpool",
+      "expected_points": 3.12,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sondre Auklend",
+      "position": "M",
+      "team": "Bodo/Glimt",
+      "expected_points": 3.12,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ramy Bensebaini",
+      "position": "D",
+      "team": "Borussia Dortmund",
+      "expected_points": 3.11,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Waldemar Anton",
+      "position": "D",
+      "team": "Borussia Dortmund",
+      "expected_points": 3.11,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mykola Matviyenko",
+      "position": "D",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 3.11,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Valeriy Bondar",
+      "position": "D",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 3.11,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nico Schlotterbeck",
+      "position": "D",
+      "team": "Borussia Dortmund",
+      "expected_points": 3.11,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Daniel Svensson",
+      "position": "D",
+      "team": "Borussia Dortmund",
+      "expected_points": 3.11,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pedrinho",
+      "position": "D",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 3.11,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Andrés Andrade",
+      "position": "D",
+      "team": "LASK Linz",
+      "expected_points": 3.1,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Yunus Akgün",
+      "position": "F",
+      "team": "Galatasaray",
+      "expected_points": 3.1,
+      "fixture": "at AEK Athens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Xavier Mbuyamba",
+      "position": "D",
+      "team": "LASK Linz",
+      "expected_points": 3.1,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Eren Elmali",
+      "position": "D",
+      "team": "Galatasaray",
+      "expected_points": 3.1,
+      "fixture": "at AEK Athens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nestory Irankunda",
+      "position": "F",
+      "team": "Sporting CP",
+      "expected_points": 3.1,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alemão",
+      "position": "D",
+      "team": "LASK Linz",
+      "expected_points": 3.1,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kodai Sano",
+      "position": "M",
+      "team": "PSV Eindhoven",
+      "expected_points": 3.1,
+      "fixture": "vs Atlético Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Miguel Freckleton",
+      "position": "D",
+      "team": "LASK Linz",
+      "expected_points": 3.1,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Umarali Rakhmonaliev",
+      "position": "M",
+      "team": "Sabah FK",
+      "expected_points": 3.1,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ben White",
+      "position": "D",
+      "team": "Arsenal",
+      "expected_points": 3.09,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pedri",
+      "position": "M",
+      "team": "Barcelona",
+      "expected_points": 3.09,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Brandon Mechele",
+      "position": "D",
+      "team": "Club Brugge",
+      "expected_points": 3.08,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Guus Til",
+      "position": "M",
+      "team": "PSV Eindhoven",
+      "expected_points": 3.08,
+      "fixture": "vs Atlético Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Álex Baena",
+      "position": "M",
+      "team": "Atlético Madrid",
+      "expected_points": 3.08,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Luciano Valente",
+      "position": "M",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 3.08,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jorne Spileers",
+      "position": "D",
+      "team": "Club Brugge",
+      "expected_points": 3.08,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kyriani Sabbe",
+      "position": "D",
+      "team": "Club Brugge",
+      "expected_points": 3.08,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "John McGinn",
+      "position": "M",
+      "team": "Aston Villa",
+      "expected_points": 3.07,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jostein Gundersen",
+      "position": "D",
+      "team": "Bodo/Glimt",
+      "expected_points": 3.07,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Harold Moukoudi",
+      "position": "D",
+      "team": "AEK Athens",
+      "expected_points": 3.07,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Noa Lang",
+      "position": "F",
+      "team": "Napoli",
+      "expected_points": 3.07,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lazaros Rota",
+      "position": "D",
+      "team": "AEK Athens",
+      "expected_points": 3.07,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Filipe Relvas",
+      "position": "D",
+      "team": "AEK Athens",
+      "expected_points": 3.07,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tom Bischof",
+      "position": "M",
+      "team": "Bayern Munich",
+      "expected_points": 3.06,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Wesley",
+      "position": "D",
+      "team": "AS Roma",
+      "expected_points": 3.04,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alisson Santana",
+      "position": "M",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 3.04,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Benjamin Pavard",
+      "position": "D",
+      "team": "Internazionale",
+      "expected_points": 3.03,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Andreas Helmersen",
+      "position": "F",
+      "team": "Bodo/Glimt",
+      "expected_points": 3.03,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ivan Lepinjica",
+      "position": "M",
+      "team": "Sabah FK",
+      "expected_points": 3.03,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Eduardo Quaresma",
+      "position": "D",
+      "team": "Sporting CP",
+      "expected_points": 3.03,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Georgios Vagiannidis",
+      "position": "D",
+      "team": "Sporting CP",
+      "expected_points": 3.03,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gonçalo Inácio",
+      "position": "D",
+      "team": "Sporting CP",
+      "expected_points": 3.03,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jonathan Tah",
+      "position": "D",
+      "team": "Bayern Munich",
+      "expected_points": 3.01,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Youri Tielemans",
+      "position": "M",
+      "team": "Manchester United",
+      "expected_points": 3.01,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Josip Stanisic",
+      "position": "D",
+      "team": "Bayern Munich",
+      "expected_points": 3.01,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Wilfried Singo",
+      "position": "D",
+      "team": "Galatasaray",
+      "expected_points": 3.01,
+      "fixture": "at AEK Athens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Myles Lewis-Skelly",
+      "position": "D",
+      "team": "Arsenal",
+      "expected_points": 3.01,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tyrone Mings",
+      "position": "D",
+      "team": "Aston Villa",
+      "expected_points": 3.0,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Victor Lindelöf",
+      "position": "D",
+      "team": "Aston Villa",
+      "expected_points": 3.0,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pablo Fornals",
+      "position": "M",
+      "team": "Real Betis",
+      "expected_points": 3.0,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Aaron Wan-Bissaka",
+      "position": "D",
+      "team": "Aston Villa",
+      "expected_points": 3.0,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Taylor Harwood-Bellis",
+      "position": "D",
+      "team": "Aston Villa",
+      "expected_points": 3.0,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ian Maatsen",
+      "position": "D",
+      "team": "Aston Villa",
+      "expected_points": 3.0,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Marten de Roon",
+      "position": "M",
+      "team": "AS Roma",
+      "expected_points": 2.99,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Haitam Aleesami",
+      "position": "D",
+      "team": "Bodo/Glimt",
+      "expected_points": 2.99,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Bernardo Silva",
+      "position": "M",
+      "team": "Real Madrid",
+      "expected_points": 2.99,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Petar Sucic",
+      "position": "M",
+      "team": "Internazionale",
+      "expected_points": 2.99,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rasmus Højlund",
+      "position": "F",
+      "team": "Napoli",
+      "expected_points": 2.98,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Trevoh Chalobah",
+      "position": "D",
+      "team": "Como",
+      "expected_points": 2.97,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kristoffer Askildsen",
+      "position": "M",
+      "team": "Viking FK",
+      "expected_points": 2.97,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Cristian Romero",
+      "position": "D",
+      "team": "Atlético Madrid",
+      "expected_points": 2.95,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Muscle injury — expected return Doubtful (last updated 18 Oct 2026)"
+    },
+    {
+      "player": "Kevin De Bruyne",
+      "position": "M",
+      "team": "Napoli",
+      "expected_points": 2.95,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Henrik Bjørdal",
+      "position": "M",
+      "team": "Viking FK",
+      "expected_points": 2.95,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dávid Hancko",
+      "position": "D",
+      "team": "Atlético Madrid",
+      "expected_points": 2.95,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rafa Marín",
+      "position": "D",
+      "team": "Napoli",
+      "expected_points": 2.95,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Maximilian Mittelstädt",
+      "position": "D",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.94,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jeff Chabot",
+      "position": "D",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.94,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Finn Jeltsch",
+      "position": "D",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.94,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Julian Ryerson",
+      "position": "D",
+      "team": "Borussia Dortmund",
+      "expected_points": 2.93,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kai Havertz",
+      "position": "F",
+      "team": "Arsenal",
+      "expected_points": 2.93,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nehuén Pérez",
+      "position": "D",
+      "team": "FC Porto",
+      "expected_points": 2.93,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pio Esposito",
+      "position": "F",
+      "team": "Internazionale",
+      "expected_points": 2.93,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nathaniel Brown",
+      "position": "D",
+      "team": "Bayern Munich",
+      "expected_points": 2.92,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Harry Maguire",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 2.92,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nicolò Barella",
+      "position": "M",
+      "team": "Internazionale",
+      "expected_points": 2.92,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Diogo Dalot",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 2.92,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Fran García",
+      "position": "D",
+      "team": "Real Betis",
+      "expected_points": 2.91,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Boubacar Kamara",
+      "position": "M",
+      "team": "Aston Villa",
+      "expected_points": 2.91,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Maxima Goffi",
+      "position": "D",
+      "team": "Lille",
+      "expected_points": 2.91,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Eric García",
+      "position": "D",
+      "team": "Barcelona",
+      "expected_points": 2.89,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gerard Martín",
+      "position": "D",
+      "team": "Barcelona",
+      "expected_points": 2.89,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Moses Usor",
+      "position": "F",
+      "team": "LASK Linz",
+      "expected_points": 2.89,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pau Cubarsí",
+      "position": "D",
+      "team": "Barcelona",
+      "expected_points": 2.89,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jérémy Doku",
+      "position": "F",
+      "team": "Manchester City",
+      "expected_points": 2.88,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Melayro Bogarde",
+      "position": "D",
+      "team": "LASK Linz",
+      "expected_points": 2.88,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Éder Militão",
+      "position": "D",
+      "team": "Real Madrid",
+      "expected_points": 2.87,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Henrikh Mkhitaryan",
+      "position": "M",
+      "team": "Internazionale",
+      "expected_points": 2.86,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Gianluca Mancini",
+      "position": "D",
+      "team": "AS Roma",
+      "expected_points": 2.86,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jerry St. Juste",
+      "position": "D",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 2.85,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Javi López",
+      "position": "D",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 2.85,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mika Mármol",
+      "position": "D",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 2.85,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Givairo Read",
+      "position": "D",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 2.85,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Baris Alper Yilmaz",
+      "position": "F",
+      "team": "Galatasaray",
+      "expected_points": 2.84,
+      "fixture": "at AEK Athens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mikel Merino",
+      "position": "M",
+      "team": "Arsenal",
+      "expected_points": 2.83,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Marc Guéhi",
+      "position": "D",
+      "team": "Manchester City",
+      "expected_points": 2.83,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Logan Costa",
+      "position": "D",
+      "team": "Villarreal",
+      "expected_points": 2.83,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Josko Gvardiol",
+      "position": "D",
+      "team": "Manchester City",
+      "expected_points": 2.83,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Christos Tzolis",
+      "position": "F",
+      "team": "Arsenal",
+      "expected_points": 2.83,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Renato Veiga",
+      "position": "D",
+      "team": "Villarreal",
+      "expected_points": 2.83,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Luke Chambers",
+      "position": "D",
+      "team": "Liverpool",
+      "expected_points": 2.82,
+      "fixture": "vs FC Porto (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Evan Ndicka",
+      "position": "D",
+      "team": "AS Roma",
+      "expected_points": 2.82,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Christian Nwachukwu",
+      "position": "F",
+      "team": "Sabah FK",
+      "expected_points": 2.82,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Silas Andersen",
+      "position": "M",
+      "team": "Sporting CP",
+      "expected_points": 2.8,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ivan Perisic",
+      "position": "F",
+      "team": "PSV Eindhoven",
+      "expected_points": 2.79,
+      "fixture": "vs Atlético Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Yan Couto",
+      "position": "D",
+      "team": "Como",
+      "expected_points": 2.79,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tigran Barseghyan",
+      "position": "M",
+      "team": "Slovan Bratislava",
+      "expected_points": 2.78,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tomás Holes",
+      "position": "D",
+      "team": "Slavia Prague",
+      "expected_points": 2.78,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tomás Vlcek",
+      "position": "D",
+      "team": "Slavia Prague",
+      "expected_points": 2.78,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "David Zima",
+      "position": "D",
+      "team": "Slavia Prague",
+      "expected_points": 2.78,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Oguz Aydin",
+      "position": "F",
+      "team": "Fenerbahce",
+      "expected_points": 2.78,
+      "fixture": "at LASK Linz (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Hiroki Ito",
+      "position": "D",
+      "team": "Bayern Munich",
+      "expected_points": 2.77,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Joey Veerman",
+      "position": "M",
+      "team": "Borussia Dortmund",
+      "expected_points": 2.77,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Bryan Mbeumo",
+      "position": "F",
+      "team": "Manchester United",
+      "expected_points": 2.77,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Hákon Haraldsson",
+      "position": "M",
+      "team": "Lille",
+      "expected_points": 2.77,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ramon Hendriks",
+      "position": "D",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.76,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Wiktor Nowak",
+      "position": "M",
+      "team": "Slavia Prague",
+      "expected_points": 2.76,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mauro Júnior",
+      "position": "D",
+      "team": "PSV Eindhoven",
+      "expected_points": 2.75,
+      "fixture": "vs Atlético Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lutsharel Geertruida",
+      "position": "D",
+      "team": "PSV Eindhoven",
+      "expected_points": 2.75,
+      "fixture": "vs Atlético Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alberto Costa",
+      "position": "D",
+      "team": "FC Porto",
+      "expected_points": 2.75,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rodrigo Riquelme",
+      "position": "M",
+      "team": "Real Betis",
+      "expected_points": 2.74,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Willi Orbán",
+      "position": "D",
+      "team": "RB Leipzig",
+      "expected_points": 2.74,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Maxime Estève",
+      "position": "D",
+      "team": "RB Leipzig",
+      "expected_points": 2.74,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Castello Lukeba",
+      "position": "D",
+      "team": "RB Leipzig",
+      "expected_points": 2.74,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jamie Leweling",
+      "position": "F",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.73,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Josha Vagnoman",
+      "position": "D",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.72,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Júnior Almeida",
+      "position": "D",
+      "team": "Sabah FK",
+      "expected_points": 2.72,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Martim Fernandes",
+      "position": "D",
+      "team": "FC Porto",
+      "expected_points": 2.71,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Héctor Bellerín",
+      "position": "D",
+      "team": "Real Betis",
+      "expected_points": 2.7,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Diego Llorente",
+      "position": "D",
+      "team": "Real Betis",
+      "expected_points": 2.7,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Matty Cash",
+      "position": "D",
+      "team": "Aston Villa",
+      "expected_points": 2.7,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kenan Bajric",
+      "position": "D",
+      "team": "Slovan Bratislava",
+      "expected_points": 2.7,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "César Blackman",
+      "position": "D",
+      "team": "Slovan Bratislava",
+      "expected_points": 2.7,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Svetozar Markovic",
+      "position": "D",
+      "team": "Slovan Bratislava",
+      "expected_points": 2.7,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Junior Firpo",
+      "position": "D",
+      "team": "Real Betis",
+      "expected_points": 2.7,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Natan",
+      "position": "D",
+      "team": "Real Betis",
+      "expected_points": 2.7,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Henrik Heggheim",
+      "position": "D",
+      "team": "Viking FK",
+      "expected_points": 2.7,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Samuel Kozlovsky",
+      "position": "D",
+      "team": "Slovan Bratislava",
+      "expected_points": 2.7,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Samson Baidoo",
+      "position": "D",
+      "team": "Lens",
+      "expected_points": 2.7,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pierre Ganiou",
+      "position": "D",
+      "team": "Lens",
+      "expected_points": 2.7,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Souleymane Sagnan",
+      "position": "D",
+      "team": "Lens",
+      "expected_points": 2.7,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Calvin Verdonk",
+      "position": "D",
+      "team": "Lille",
+      "expected_points": 2.69,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Matthijs de Ligt",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 2.69,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "João Gomes",
+      "position": "M",
+      "team": "Aston Villa",
+      "expected_points": 2.69,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Warren Zaïre-Emery",
+      "position": "M",
+      "team": "Paris Saint-Germain",
+      "expected_points": 2.69,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Iván Fresneda",
+      "position": "D",
+      "team": "Sporting CP",
+      "expected_points": 2.67,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kojo Peprah Oppong",
+      "position": "D",
+      "team": "Fenerbahce",
+      "expected_points": 2.67,
+      "fixture": "at LASK Linz (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Luka Jovic",
+      "position": "F",
+      "team": "AEK Athens",
+      "expected_points": 2.66,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mathías Olivera",
+      "position": "D",
+      "team": "Napoli",
+      "expected_points": 2.65,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sam Beukema",
+      "position": "D",
+      "team": "Napoli",
+      "expected_points": 2.65,
+      "fixture": "vs Club Brugge (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Emmanuel Dennis Ayaosi",
+      "position": "M",
+      "team": "Slavia Prague",
+      "expected_points": 2.64,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Zaidu Sanusi",
+      "position": "D",
+      "team": "FC Porto",
+      "expected_points": 2.63,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lee Han-Beom",
+      "position": "D",
+      "team": "Club Brugge",
+      "expected_points": 2.63,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Vinícius Júnior",
+      "position": "F",
+      "team": "Real Madrid",
+      "expected_points": 2.62,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sven Mijnans",
+      "position": "M",
+      "team": "PSV Eindhoven",
+      "expected_points": 2.62,
+      "fixture": "vs Atlético Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rúben Dias",
+      "position": "D",
+      "team": "Manchester City",
+      "expected_points": 2.61,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Romain Perraud",
+      "position": "D",
+      "team": "Lille",
+      "expected_points": 2.61,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ange-Yoan Bonny",
+      "position": "F",
+      "team": "Internazionale",
+      "expected_points": 2.61,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Muscle injury — expected return Doubtful (last updated 10 Nov 2026)"
+    },
+    {
+      "player": "Abdukodir Khusanov",
+      "position": "D",
+      "team": "Manchester City",
+      "expected_points": 2.61,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pau Navarro",
+      "position": "D",
+      "team": "Villarreal",
+      "expected_points": 2.61,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jules Koundé",
+      "position": "D",
+      "team": "Barcelona",
+      "expected_points": 2.59,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Leonardo Balerdi",
+      "position": "D",
+      "team": "AS Roma",
+      "expected_points": 2.59,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "John Stones",
+      "position": "D",
+      "team": "Internazionale",
+      "expected_points": 2.58,
+      "fixture": "at Borussia Dortmund (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ibrahima Konaté",
+      "position": "D",
+      "team": "Real Madrid",
+      "expected_points": 2.57,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Troy Parrott",
+      "position": "F",
+      "team": "Real Betis",
+      "expected_points": 2.57,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dean Huijsen",
+      "position": "D",
+      "team": "Real Madrid",
+      "expected_points": 2.57,
+      "fixture": "at Arsenal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mezian Soares",
+      "position": "M",
+      "team": "Lens",
+      "expected_points": 2.57,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ange N'Guessan",
+      "position": "D",
+      "team": "Slavia Prague",
+      "expected_points": 2.56,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Antony",
+      "position": "F",
+      "team": "Real Betis",
+      "expected_points": 2.55,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Maximilian Beier",
+      "position": "F",
+      "team": "Borussia Dortmund",
+      "expected_points": 2.54,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Carlos Romero",
+      "position": "D",
+      "team": "Villarreal",
+      "expected_points": 2.53,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nico O'Reilly",
+      "position": "D",
+      "team": "Manchester City",
+      "expected_points": 2.53,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Mert Müldür",
+      "position": "D",
+      "team": "Fenerbahce",
+      "expected_points": 2.52,
+      "fixture": "at LASK Linz (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sandro Cruz",
+      "position": "D",
+      "team": "Slovan Bratislava",
+      "expected_points": 2.52,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tidiam Gomis",
+      "position": "F",
+      "team": "RB Leipzig",
+      "expected_points": 2.52,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Rahman Dashdamirov",
+      "position": "D",
+      "team": "Sabah FK",
+      "expected_points": 2.5,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Niccolò Pisilli",
+      "position": "M",
+      "team": "AS Roma",
+      "expected_points": 2.49,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Yanik Spalt",
+      "position": "D",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.49,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Moura",
+      "position": "D",
+      "team": "FC Porto",
+      "expected_points": 2.48,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Saud Abdulhamid",
+      "position": "D",
+      "team": "Lens",
+      "expected_points": 2.48,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kyllian Antonio",
+      "position": "D",
+      "team": "Lens",
+      "expected_points": 2.48,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sacha Boey",
+      "position": "D",
+      "team": "Bayern Munich",
+      "expected_points": 2.47,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tanguy Nianzou",
+      "position": "D",
+      "team": "Lille",
+      "expected_points": 2.46,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Isaac Cossier",
+      "position": "D",
+      "team": "Lille",
+      "expected_points": 2.46,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Santiago Gimenez",
+      "position": "F",
+      "team": "FC Porto",
+      "expected_points": 2.45,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lassina Traoré",
+      "position": "D",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 2.44,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Oskar Kubiak",
+      "position": "D",
+      "team": "Slavia Prague",
+      "expected_points": 2.42,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Robin Le Normand",
+      "position": "D",
+      "team": "Atlético Madrid",
+      "expected_points": 2.41,
+      "fixture": "at PSV Eindhoven (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pepê",
+      "position": "F",
+      "team": "FC Porto",
+      "expected_points": 2.41,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Cristhian Mosquera",
+      "position": "D",
+      "team": "Arsenal",
+      "expected_points": 2.41,
+      "fixture": "vs Real Madrid (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jesper Daland",
+      "position": "D",
+      "team": "Viking FK",
+      "expected_points": 2.4,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Valentín Gómez",
+      "position": "D",
+      "team": "Real Betis",
+      "expected_points": 2.4,
+      "fixture": "vs Como (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Julian Faye Lund",
+      "position": "G",
+      "team": "Bodo/Glimt",
+      "expected_points": 2.39,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Isak Dybvik Määttä",
+      "position": "D",
+      "team": "Bodo/Glimt",
+      "expected_points": 2.39,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lucas Torreira",
+      "position": "M",
+      "team": "Galatasaray",
+      "expected_points": 2.37,
+      "fixture": "at AEK Athens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Aleksandar Pavlovic",
+      "position": "M",
+      "team": "Bayern Munich",
+      "expected_points": 2.34,
+      "fixture": "vs Slavia Prague (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Stepán Chaloupek",
+      "position": "D",
+      "team": "Slavia Prague",
+      "expected_points": 2.33,
+      "fixture": "at Bayern Munich (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Patrick Berg",
+      "position": "M",
+      "team": "Bodo/Glimt",
+      "expected_points": 2.32,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ole Didrik Blomberg",
+      "position": "M",
+      "team": "Bodo/Glimt",
+      "expected_points": 2.32,
+      "fixture": "at Lens (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lucas Digne",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 2.3,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Lucas Beraldo",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 2.3,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dro Fernández",
+      "position": "M",
+      "team": "Paris Saint-Germain",
+      "expected_points": 2.3,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "David Boly",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 2.3,
+      "fixture": "at Aston Villa (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alejandro Balde",
+      "position": "D",
+      "team": "Barcelona",
+      "expected_points": 2.29,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Marlon Gomes",
+      "position": "M",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 2.28,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kobbie Mainoo",
+      "position": "M",
+      "team": "Manchester United",
+      "expected_points": 2.28,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Oleh Ocheretko",
+      "position": "M",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 2.28,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tellur Mutallimov",
+      "position": "D",
+      "team": "Sabah FK",
+      "expected_points": 2.27,
+      "fixture": "at Villarreal (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Dereck Kutesa",
+      "position": "M",
+      "team": "AEK Athens",
+      "expected_points": 2.27,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Freddie Potts",
+      "position": "M",
+      "team": "Club Brugge",
+      "expected_points": 2.27,
+      "fixture": "at Napoli (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Manu Koné",
+      "position": "M",
+      "team": "AS Roma",
+      "expected_points": 2.26,
+      "fixture": "vs Sporting CP (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Maxi Araújo",
+      "position": "M",
+      "team": "Sporting CP",
+      "expected_points": 2.26,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Zini",
+      "position": "F",
+      "team": "AEK Athens",
+      "expected_points": 2.26,
+      "fixture": "vs Galatasaray (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sergi Altimira",
+      "position": "M",
+      "team": "Sporting CP",
+      "expected_points": 2.26,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Eduardo Felicíssimo",
+      "position": "M",
+      "team": "Sporting CP",
+      "expected_points": 2.26,
+      "fixture": "at AS Roma (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Jean-Clair Todibo",
+      "position": "D",
+      "team": "Lens",
+      "expected_points": 2.25,
+      "fixture": "vs Bodo/Glimt (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Ivan Smolcic",
+      "position": "D",
+      "team": "Como",
+      "expected_points": 2.25,
+      "fixture": "at Real Betis (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Sahmkou Camara",
+      "position": "D",
+      "team": "Slovan Bratislava",
+      "expected_points": 2.25,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alysson",
+      "position": "F",
+      "team": "Aston Villa",
+      "expected_points": 2.25,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "N'Golo Kanté",
+      "position": "M",
+      "team": "Fenerbahce",
+      "expected_points": 2.24,
+      "fixture": "at LASK Linz (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Grischa Prömel",
+      "position": "M",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.24,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Chris Führich",
+      "position": "M",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.24,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Bilal El Khannouss",
+      "position": "M",
+      "team": "VfB Stuttgart",
+      "expected_points": 2.24,
+      "fixture": "vs Lille (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Harry Amass",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 2.24,
+      "fixture": "vs RB Leipzig (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Benjamin André",
+      "position": "M",
+      "team": "Lille",
+      "expected_points": 2.23,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Nabil Bentaleb",
+      "position": "M",
+      "team": "Lille",
+      "expected_points": 2.23,
+      "fixture": "at VfB Stuttgart (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pablo Rosario",
+      "position": "M",
+      "team": "FC Porto",
+      "expected_points": 2.23,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Alan Varela",
+      "position": "M",
+      "team": "FC Porto",
+      "expected_points": 2.23,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Victor Froholdt",
+      "position": "M",
+      "team": "FC Porto",
+      "expected_points": 2.23,
+      "fixture": "at Liverpool (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Pape Gueye",
+      "position": "M",
+      "team": "Villarreal",
+      "expected_points": 2.21,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Charles Vanhoutte",
+      "position": "M",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 2.21,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Irakli Azarovi",
+      "position": "D",
+      "team": "Shakhtar Donetsk",
+      "expected_points": 2.21,
+      "fixture": "at Slovan Bratislava (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Thijs Kraaijeveld",
+      "position": "M",
+      "team": "Feyenoord Rotterdam",
+      "expected_points": 2.21,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Filippo Mané",
+      "position": "D",
+      "team": "Borussia Dortmund",
+      "expected_points": 2.21,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Kauã Prates",
+      "position": "D",
+      "team": "Borussia Dortmund",
+      "expected_points": 2.21,
+      "fixture": "vs Internazionale (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Floyd Samba",
+      "position": "M",
+      "team": "Manchester City",
+      "expected_points": 2.21,
+      "fixture": "at Barcelona (A)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Carlos Macià",
+      "position": "M",
+      "team": "Villarreal",
+      "expected_points": 2.21,
+      "fixture": "vs Sabah FK (H)",
+      "injury_status": null,
+      "injury_detail": null
+    },
+    {
+      "player": "Tobias Schützenauer",
+      "position": "G",
+      "team": "LASK Linz",
+      "expected_points": 2.2,
+      "fixture": "vs Fenerbahce (H)",
+      "injury_status": null,
+      "injury_detail": null
     }
   ],
   "formations": [
