@@ -211,6 +211,23 @@ class TestSuggestions(unittest.TestCase):
         ]
         self.assertEqual(suggest_transfers(squad, pool, ["FW One"]), [])
 
+    def test_suggestion_never_breaks_club_cap(self):
+        # Three Arsenal players already in the squad; the best
+        # forward in the pool is a fourth Arsenal player, so the
+        # suggestion must fall through to the next-best club.
+        squad = _valid_squad()
+        pool = [
+            {"player": "FW One", "position": "F",
+             "team": "Paris Saint-Germain", "expected_points": 8.0},
+            {"player": "FW Gunner", "position": "F", "team": "Arsenal",
+             "expected_points": 9.5},
+            {"player": "FW Other", "position": "F", "team": "Inter",
+             "expected_points": 8.5},
+        ]
+        out = suggest_transfers(squad, pool, ["FW One"])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["in"], "FW Other")
+
     def test_player_missing_from_pool_skipped(self):
         squad = _valid_squad()
         self.assertEqual(suggest_transfers(squad, self._pool(), ["Ghost"]), [])

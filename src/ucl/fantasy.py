@@ -198,7 +198,10 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     "expected_points" and optional "injury_status" (OUT players
     never appear in the pool — the export excludes them). DOUBT
     players are suggested only if they still project higher, and
-    are flagged so the dashboard can show the doubt."""
+    are flagged so the dashboard can show the doubt. A suggestion
+    never breaks the 3-per-club rule: a candidate whose club would
+    reach 4 players in the squad (after the outgoing player leaves)
+    is skipped."""
     in_squad = {p.get("name") for p in squad}
     points = {}
     for entry in pool:
@@ -209,11 +212,20 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         if mine is None:
             continue
         pos = (mine.get("position") or "").upper()
+        # Club counts after the outgoing player leaves the squad.
+        clubs = {}
+        for player in squad:
+            if player.get("name") == name:
+                continue
+            team = player.get("team") or "?"
+            clubs[team] = clubs.get(team, 0) + 1
         best = None
         for entry in pool:
             if entry["player"] in in_squad:
                 continue
             if (entry.get("position") or "").upper() != pos:
+                continue
+            if clubs.get(entry.get("team") or "?", 0) >= MAX_PER_CLUB:
                 continue
             if best is None or entry["expected_points"] > best["expected_points"]:
                 best = entry

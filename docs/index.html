@@ -848,6 +848,10 @@ function renderFantasy() {
     html += "<button class='reset-xi' id='fantasy-clear'>Clear squad</button>";
   }
   html += "<div id='fantasy-md'></div>";
+  html += "<div style='border-top:1px solid var(--line);margin-top:20px;padding-top:14px'>" +
+    "<button class='mini-btn' id='fantasy-copy'>Copy my team JSON</button> " +
+    "<button class='mini-btn' id='fantasy-reset-all'>Erase all my team data</button> " +
+    "<span class='hint' id='fantasy-copy-note'></span></div>";
   body.innerHTML = html;
 
   var q = document.getElementById("fantasy-q");
@@ -874,6 +878,28 @@ function renderFantasy() {
     }
   });
   renderFantasyMatchday();
+  var copyBtn = document.getElementById("fantasy-copy");
+  if (copyBtn) copyBtn.addEventListener("click", function () {
+    var text = JSON.stringify(FSTATE, null, 2);
+    var note = document.getElementById("fantasy-copy-note");
+    var done = function () { note.textContent = "Copied — this is the same JSON the repo sync will read later (docs/ucl-fantasy-team.json)."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { note.textContent = "Copy blocked by the browser."; });
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { note.textContent = "Copy failed."; }
+      document.body.removeChild(ta);
+    }
+  });
+  var resetAll = document.getElementById("fantasy-reset-all");
+  if (resetAll) resetAll.addEventListener("click", function () {
+    if (confirm("Erase your whole UCL Fantasy team — squad, matchday records and chips? This cannot be undone.")) {
+      FSTATE = fantasyDefault();
+      fantasySave();
+      renderFantasy();
+    }
+  });
 }
 
 /* ---------- Matchday decisions ----------
@@ -1014,6 +1040,42 @@ function fantasyUndoTransfer(rec, index) {
   return null;
 }
 
+function fantasySuggestions(rec) {
+  // Transfer suggestions measured against his own starting XI:
+  // for each XI player, the best same-position player in the pool
+  // who is not in the squad and projects higher. Mirrors
+  // fantasy.suggest_transfers in Python, including the 3-per-club
+  // rule (a candidate whose club would reach 4 is skipped).
+  var inSquad = {};
+  FSTATE.squad.forEach(function (s) { inSquad[s.name] = true; });
+  var out = [];
+  rec.xi.forEach(function (name) {
+    var mine = POOL[name];
+    if (!mine) return;
+    var clubs = {};
+    FSTATE.squad.forEach(function (s) {
+      if (s.name === name) return;
+      clubs[s.team] = (clubs[s.team] || 0) + 1;
+    });
+    var best = null;
+    (DATA.players || []).forEach(function (p) {
+      if (inSquad[p.player] || p.position !== mine.position) return;
+      if ((clubs[p.team] || 0) >= F_MAX_PER_CLUB) return;
+      if (!best || p.expected_points > best.expected_points) best = p;
+    });
+    if (!best) return;
+    var gain = Math.round((best.expected_points - mine.expected_points) * 100) / 100;
+    if (gain <= 0) return;
+    out.push({
+      out: name, in: best.player, gain: gain,
+      inPoints: best.expected_points, outPoints: mine.expected_points,
+      inTeam: best.team, inDoubt: best.injury_status === "DOUBT"
+    });
+  });
+  out.sort(function (a, b) { return b.gain - a.gain; });
+  return out.slice(0, 5);
+}
+
 function renderFantasyMatchday() {
   var wrap = document.getElementById("fantasy-md");
   if (!wrap) return;
@@ -1121,6 +1183,24 @@ function renderFantasyMatchday() {
     "<button class='add-btn' id='tr-add'>Make transfer</button></div>" +
     "<p class='fantasy-err' id='tr-err'></p>";
 
+  // Suggestions measured against his own XI.
+  var suggs = fantasySuggestions(rec);
+  html += "<h3 style='margin-top:18px'>Moves for your squad</h3>" +
+    "<p class='hint'>Suggested swaps measured against your starting XI — biggest projected gain first. Using one counts as a transfer, with the same free-transfer and −4 pt rules.</p>";
+  if (suggs.length) {
+    html += "<ul class='xi-list'>";
+    suggs.forEach(function (s) {
+      html += "<li><span><span class='xname'>" + esc(s.out) + " → " + esc(s.in) + "</span>" +
+        (s.inDoubt ? " <span class='badge doubt'>DOUBT</span>" : "") +
+        "<br><span class='xsub'>" + esc(s.inTeam) + " · " + s.outPoints.toFixed(2) + " → " + s.inPoints.toFixed(2) + " pts</span></span>" +
+        "<span class='xpts'>+" + s.gain.toFixed(2) + "</span>" +
+        "<button class='mini-btn' data-use-suggestion='" + esc(s.out) + "|" + esc(s.in) + "'>Use</button></li>";
+    });
+    html += "</ul>";
+  } else {
+    html += "<p class='hint'>No swap in the pool projects higher than your current starters — your XI is already the best available by expected points.</p>";
+  }
+
   // Chips.
   html += "<h3 style='margin-top:18px'>Chips</h3>" +
     "<p class='hint'>Each chip can be used once per season. Wildcard: unlimited transfers for one matchday (budget still applies). Limitless: unlimited transfers with no budget limit — with no prices in this tool, the budget part changes nothing.</p>" +
@@ -1198,6 +1278,17 @@ function renderFantasyMatchday() {
   wrap.querySelectorAll("[data-undo-transfer]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var err = fantasyUndoTransfer(rec, parseInt(btn.getAttribute("data-undo-transfer"), 10));
+      if (err) {
+        document.getElementById("tr-err").textContent = err;
+      } else {
+        renderFantasy();
+      }
+    });
+  });
+  wrap.querySelectorAll("[data-use-suggestion]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var parts = btn.getAttribute("data-use-suggestion").split("|");
+      var err = fantasyDoTransfer(rec, parts[0], parts[1]);
       if (err) {
         document.getElementById("tr-err").textContent = err;
       } else {
