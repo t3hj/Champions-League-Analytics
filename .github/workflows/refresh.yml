@@ -1,20 +1,32 @@
 # Keep the dashboard fresh without a manual refresh + export + push.
 #
-# Runs after matchdays: Wednesday mornings pick up Tuesday/Wednesday
-# Champions League games, Sunday mornings pick up the weekend's
-# domestic league and cup games (which feed the scout view). Also
-# runnable by hand from the Actions tab (workflow_dispatch).
+# Two jobs, on different days so they never race to commit
+# docs/data.json:
+# - refresh (Wed + Sun 07:00 UTC): the full data refresh after
+#   matchdays — Wednesday mornings pick up Tuesday/Wednesday
+#   Champions League games, Sunday mornings pick up the weekend's
+#   domestic league and cup games (which feed the scout view).
+#   Also runnable by hand from the Actions tab.
+# - injuries (Mon, Tue, Thu, Fri, Sat 07:00 UTC): injuries only,
+#   via `ucl refresh-injuries` — injuries change slowly and the
+#   full refresh is slow, so they get their own daily job.
+#   Wednesdays and Sundays are covered by the full refresh, which
+#   refreshes injuries too.
 #
-# The refresh is headless: no prompts, and the SQLite cache stays
+# Both jobs are headless: no prompts, and the SQLite cache stays
 # gitignored — only docs/data.json is committed back to main.
 # A full refresh takes roughly 20-25 minutes (ESPN rate limits the
-# per-player fetches), so the job has a generous timeout.
+# per-player fetches), so the refresh job has a generous timeout.
+# The injuries job is fast (~2 minutes) but needs the cache, which
+# it restores from actions/cache — if the cache is missing (first
+# run), it skips rather than exporting an empty dashboard.
 
 name: Refresh dashboard data
 
 on:
   schedule:
     - cron: "0 7 * * 3,0"  # Wednesdays and Sundays, 07:00 UTC
+    - cron: "0 7 * * 1,2,4,5,6"  # Other weekdays, 07:00 UTC
   workflow_dispatch:
 
 permissions:
@@ -26,6 +38,8 @@ concurrency:
 
 jobs:
   refresh:
+    # Full refresh on Wednesdays and Sundays, or by hand.
+    if: github.event.schedule == '0 7 * * 3,0' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -33,14 +47,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: data/ucl.db
+          key: ucl-db-${{ github.run_number }}
+          restore-keys: |
+            ucl-db-
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Refresh data and export dashboard
         env:
           # Injury data from API-Football (free key, stored as a
-          # repo secret). Empty until the secret is added — the
-          # refresh then skips that source and uses the FPL
-          # fallback for Premier League clubs.
+          # repo secret). The refresh first probes /injuries?date=
+          # — if that works the key is the primary source; if not,
+          # FotMob covers all 36 clubs and FPL covers the Premier
+          # League clubs. Empty until the secret is added.
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
           python run.py refresh --full
@@ -51,4 +73,42 @@ jobs:
           git config user.email "tehjpatel@gmail.com"
           git add docs/data.json
           git diff --cached --quiet || git commit -m "Update dashboard data"
+          git push
+
+  injuries:
+    # Injuries only, on the days the full refresh does not run.
+    if: github.event.schedule == '0 7 * * 1,2,4,5,6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: data/ucl.db
+          key: ucl-db-${{ github.run_number }}
+          restore-keys: |
+            ucl-db-
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Refresh injuries and export dashboard
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          if [ ! -s data/ucl.db ]; then
+            echo "No cache yet (first run) — skipping; the full refresh will populate it."
+            exit 0
+          fi
+          python run.py refresh-injuries
+          python run.py export
+          python -c "import json; d = json.load(open('docs/data.json')); assert len(d['table']) == 36 and d['xi'], 'dashboard data looks empty'"
+      - name: Commit updated dashboard data
+        run: |
+          git config user.name "Tehj Patel"
+          git config user.email "tehjpatel@gmail.com"
+          git add docs/data.json
+          git diff --cached --quiet || git commit -m "Update dashboard data (injuries)"
           git push
