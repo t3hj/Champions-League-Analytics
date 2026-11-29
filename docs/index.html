@@ -203,6 +203,68 @@
   }
   .reset-xi:hover { color: var(--text); border-color: var(--accent); }
 
+  /* ---------- My UCL Fantasy team ---------- */
+  .fantasy-search {
+    display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 0;
+  }
+  .fantasy-search input[type="search"] {
+    flex: 1; min-width: 200px; font: inherit; font-size: 0.92rem; padding: 9px 14px;
+    border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,0.04);
+    color: var(--text); outline: none;
+  }
+  .fantasy-search input[type="search"]:focus { border-color: var(--accent); }
+  .fantasy-search input[type="search"]::placeholder { color: var(--faint); }
+  .pos-filter { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pos-filter button {
+    font: inherit; font-size: 0.82rem; font-weight: 700; padding: 6px 12px;
+    border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,0.03);
+    color: var(--muted); cursor: pointer;
+  }
+  .pos-filter button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .player-list { list-style: none; margin: 12px 0 0; padding: 0; }
+  .player-list li {
+    display: flex; gap: 10px; align-items: center; padding: 9px 4px;
+    border-bottom: 1px solid rgba(148,163,196,0.12); flex-wrap: wrap;
+  }
+  .player-list li:last-child { border-bottom: none; }
+  .player-list .pname { font-weight: 700; }
+  .player-list .psub { color: var(--muted); font-size: 0.84rem; }
+  .player-list .ppts { font-family: "Sora", sans-serif; font-weight: 800; color: #7db4ff; margin-left: auto; white-space: nowrap; }
+  .add-btn {
+    font: inherit; font-size: 0.82rem; font-weight: 700; padding: 5px 12px;
+    border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,0.04);
+    color: var(--text); cursor: pointer; white-space: nowrap;
+  }
+  .add-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+  .add-btn:disabled { opacity: 0.4; cursor: default; }
+  .squad-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+  .squad-group h4 { margin: 0 0 8px; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+  .squad-group h4 .count-ok { color: var(--green); }
+  .squad-group h4 .count-bad { color: var(--amber); }
+  .squad-group ul { list-style: none; margin: 0; padding: 0; }
+  .squad-group li {
+    display: flex; gap: 6px; align-items: baseline; padding: 6px 0;
+    border-bottom: 1px solid rgba(148,163,196,0.08); font-size: 0.88rem;
+  }
+  .squad-group li:last-child { border-bottom: none; }
+  .squad-group .sname { font-weight: 600; }
+  .squad-group .steam { color: var(--muted); font-size: 0.78rem; }
+  .squad-group .spts { color: #7db4ff; font-weight: 700; margin-left: auto; white-space: nowrap; }
+  .squad-group .rm {
+    font: inherit; font-size: 0.78rem; font-weight: 700; padding: 1px 8px;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent;
+    color: var(--muted); cursor: pointer;
+  }
+  .squad-group .rm:hover { color: var(--red); border-color: var(--red); }
+  .squad-empty { color: var(--faint); font-size: 0.85rem; padding: 4px 0; }
+  .fantasy-note {
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    margin-top: 14px; background: rgba(255,255,255,0.02); color: var(--muted); font-size: 0.86rem;
+  }
+  .fantasy-note strong { color: var(--text); }
+  .fantasy-err { color: #f87171; font-size: 0.88rem; min-height: 1.2em; margin-top: 8px; }
+  .fantasy-ok { color: var(--green); font-size: 0.88rem; margin-top: 8px; }
+
   /* ---------- Table ---------- */
   .table-wrap { overflow-x: auto; margin: 14px -4px 0; padding: 0 4px; }
   table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.9rem; }
@@ -315,6 +377,19 @@
         </div>
       </div>
       <div id="swap"></div>
+    </section>
+
+    <section class="card" aria-label="My UCL Fantasy team" id="fantasy">
+      <div class="sec-head">
+        <div>
+          <h2>My UCL Fantasy team</h2>
+          <p class="hint">Pick your 15-player squad once, then record your transfers, captain and chips each matchday — the dashboard tracks your team, your projected points and your transfer costs. Saved on this device only.</p>
+        </div>
+      </div>
+      <div class="fantasy-note">
+        <strong>No prices, no budget:</strong> UEFA doesn't publish Fantasy prices through any API, so there's no budget to track and no points-per-cost column — the builder checks positions (2 goalkeepers, 5 defenders, 5 midfielders, 3 forwards) and the 3-players-per-club rule only. Prices are never invented. Your squad and matchday choices are stored in this browser (localStorage), keyed per matchday, and never leave your device.
+      </div>
+      <div id="fantasy-body"><p class="loading">Loading your team…</p></div>
     </section>
 
     <section class="card" aria-label="League table">
@@ -543,6 +618,213 @@ function formPills(form) {
   return out + "</span>";
 }
 
+/* ---------- My UCL Fantasy team ----------
+   One versioned state object, saved in this browser only
+   (localStorage key "uclFantasy.v1"). The shape is designed so a
+   future sync step can save the same JSON to the repo as
+   docs/ucl-fantasy-team.json without changing the code that reads
+   it — see the README "My UCL Fantasy team" section.
+   {
+     version: 1,
+     squad: [{name, position, team}],          // current squad (after transfers)
+     chipsUsed: {wildcard: matchday|null, limitless: matchday|null},
+     matchdays: { "6": {
+       formation, xi: [names], captainTue, captainWed,
+       transfers: [{out, in}], chip, freeAvailable, rolledIn } }
+   }
+   Rules (UEFA, league phase): 15 players (2G/5D/5M/3F), max 3 per
+   club, 2 free transfers per matchday with at most 1 rolled over,
+   extra transfers −4 pts, captain doubled (switchable Tue→Wed),
+   Wildcard / Limitless once each. No budget — UEFA publishes no
+   Fantasy prices, so none are enforced or invented. */
+var FKEY = "uclFantasy.v1";
+var FSTATE = null;
+var FSEARCH = { q: "", pos: "ALL" };
+var POOL = {};   // player name -> entry from DATA.players
+
+var F_SQUAD_COUNTS = { G: 2, D: 5, M: 5, F: 3 };
+var F_MAX_PER_CLUB = 3;
+var F_FREE_TRANSFERS = 2;
+var F_EXTRA_COST = 4;
+
+function fantasyDefault() {
+  return { version: 1, squad: [], chipsUsed: { wildcard: null, limitless: null }, matchdays: {} };
+}
+
+function fantasyLoad() {
+  try {
+    var raw = localStorage.getItem(FKEY);
+    if (!raw) return fantasyDefault();
+    var parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.squad)) return fantasyDefault();
+    if (!parsed.chipsUsed) parsed.chipsUsed = { wildcard: null, limitless: null };
+    if (!parsed.matchdays) parsed.matchdays = {};
+    return parsed;
+  } catch (e) {
+    return fantasyDefault();
+  }
+}
+
+function fantasySave() {
+  try { localStorage.setItem(FKEY, JSON.stringify(FSTATE)); } catch (e) { /* storage full or blocked — the page still works for this visit */ }
+}
+
+function fantasySquadErrors(squad) {
+  var errors = [];
+  var counts = { G: 0, D: 0, M: 0, F: 0 };
+  var names = {};
+  var clubs = {};
+  squad.forEach(function (p) {
+    if (names[p.name]) errors.push(p.name + " is in the squad twice.");
+    names[p.name] = true;
+    if (counts[p.position] !== undefined) counts[p.position] += 1;
+    clubs[p.team] = (clubs[p.team] || 0) + 1;
+  });
+  Object.keys(F_SQUAD_COUNTS).forEach(function (pos) {
+    if (counts[pos] !== F_SQUAD_COUNTS[pos]) {
+      errors.push("Need " + F_SQUAD_COUNTS[pos] + " " +
+        (pos === "G" ? "goalkeeper" : pos === "D" ? "defender" : pos === "M" ? "midfielder" : "forward") +
+        "s, have " + counts[pos] + ".");
+    }
+  });
+  Object.keys(clubs).forEach(function (team) {
+    if (clubs[team] > F_MAX_PER_CLUB) errors.push(team + " has " + clubs[team] + " players (max 3 per club).");
+  });
+  if (squad.length > 15) errors.push("The squad has more than 15 players.");
+  return errors;
+}
+
+function fantasyPoolPoints(name) {
+  var entry = POOL[name];
+  return entry ? entry.expected_points : null;
+}
+
+function fantasyAddPlayer(name) {
+  var entry = POOL[name];
+  if (!entry) return "Player not found.";
+  if (FSTATE.squad.some(function (p) { return p.name === name; })) return name + " is already in your squad.";
+  if (FSTATE.squad.length >= 15) return "Your squad already has 15 players.";
+  var pos = entry.position;
+  var have = FSTATE.squad.filter(function (p) { return p.position === pos; }).length;
+  if (have >= F_SQUAD_COUNTS[pos]) return "You already have " + F_SQUAD_COUNTS[pos] + " " + pos + "s.";
+  var clubHave = FSTATE.squad.filter(function (p) { return p.team === entry.team; }).length;
+  if (clubHave >= F_MAX_PER_CLUB) return "That would be 4 players from " + entry.team + " (max 3).";
+  FSTATE.squad.push({ name: entry.player, position: entry.position, team: entry.team });
+  fantasySave();
+  renderFantasy();
+  return null;
+}
+
+function fantasyRemovePlayer(name) {
+  FSTATE.squad = FSTATE.squad.filter(function (p) { return p.name !== name; });
+  // A removed player cannot stay in any matchday XI or captain slot.
+  Object.keys(FSTATE.matchdays).forEach(function (md) {
+    var rec = FSTATE.matchdays[md];
+    rec.xi = (rec.xi || []).filter(function (n) { return n !== name; });
+    if (rec.captainTue === name) rec.captainTue = null;
+    if (rec.captainWed === name) rec.captainWed = null;
+  });
+  fantasySave();
+  renderFantasy();
+}
+
+function fantasySearchResults() {
+  var q = FSEARCH.q.trim().toLowerCase();
+  var out = (DATA.players || []).filter(function (p) {
+    if (FSEARCH.pos !== "ALL" && p.position !== FSEARCH.pos) return false;
+    if (!q) return true;
+    return p.player.toLowerCase().indexOf(q) !== -1 || p.team.toLowerCase().indexOf(q) !== -1;
+  });
+  out.sort(function (a, b) { return b.expected_points - a.expected_points; });
+  return out.slice(0, 12);
+}
+
+function renderFantasy() {
+  var body = document.getElementById("fantasy-body");
+  if (!DATA) { body.innerHTML = "<p class='loading'>Loading your team…</p>"; return; }
+  var md = DATA.matchday;
+  var squad = FSTATE.squad;
+  var errors = fantasySquadErrors(squad);
+  var html = "";
+  // Squad builder: search + position filter + results.
+  html += "<div class='fantasy-search'>" +
+    "<input type='search' id='fantasy-q' placeholder='Search players or clubs…' value='" + esc(FSEARCH.q) + "'>" +
+    "<div class='pos-filter' id='fantasy-pos'>" +
+    ["ALL", "G", "D", "M", "F"].map(function (pos) {
+      return "<button data-pos='" + pos + "'" + (FSEARCH.pos === pos ? " class='active'" : "") + ">" +
+        (pos === "ALL" ? "All" : pos === "G" ? "GK" : pos === "D" ? "DEF" : pos === "M" ? "MID" : "FWD") + "</button>";
+    }).join("") + "</div></div>";
+  html += "<div class='fantasy-err' id='fantasy-err'></div>";
+  var results = fantasySearchResults();
+  html += "<ul class='player-list'>";
+  if (!results.length) {
+    html += "<li class='squad-empty'>No players match that search.</li>";
+  }
+  results.forEach(function (p) {
+    var inSquad = squad.some(function (s) { return s.name === p.player; });
+    var posFull = squad.filter(function (s) { return s.position === p.position; }).length >= F_SQUAD_COUNTS[p.position];
+    var clubFull = squad.filter(function (s) { return s.team === p.team; }).length >= F_MAX_PER_CLUB;
+    var disabled = inSquad || posFull || clubFull || squad.length >= 15;
+    var why = inSquad ? "In squad" : posFull ? "Position full" : clubFull ? "Club full" : squad.length >= 15 ? "Squad full" : "Add";
+    html += "<li><span><span class='pname'>" + esc(p.player) + "</span>" + injuryBadge(p) +
+      "<br><span class='psub'>" + esc(p.team) + " · " + esc(p.position) + " · " + esc(p.fixture) + "</span>" + injuryDetail(p) +
+      "</span><span class='ppts'>" + p.expected_points.toFixed(2) + " pts</span>" +
+      "<button class='add-btn' data-player='" + esc(p.player) + "'" + (disabled ? " disabled" : "") + ">" + why + "</button></li>";
+  });
+  html += "</ul>";
+  // Squad display, grouped by position.
+  html += "<div class='squad-groups'>";
+  ["G", "D", "M", "F"].forEach(function (pos) {
+    var group = squad.filter(function (s) { return s.position === pos; });
+    var want = F_SQUAD_COUNTS[pos];
+    var label = pos === "G" ? "Goalkeepers" : pos === "D" ? "Defenders" : pos === "M" ? "Midfielders" : "Forwards";
+    html += "<div class='squad-group'><h4>" + label + " <span class='" + (group.length === want ? "count-ok" : "count-bad") + "'>" + group.length + "/" + want + "</span></h4><ul>";
+    if (!group.length) html += "<li class='squad-empty'>None yet</li>";
+    group.forEach(function (s) {
+      var pts = fantasyPoolPoints(s.name);
+      html += "<li><span><span class='sname'>" + esc(s.name) + "</span><br><span class='steam'>" + esc(s.team) + "</span></span>" +
+        "<span class='spts'>" + (pts === null ? "—" : pts.toFixed(2)) + "</span>" +
+        "<button class='rm' data-player='" + esc(s.name) + "' title='Remove'>✕</button></li>";
+    });
+    html += "</ul></div>";
+  });
+  html += "</div>";
+  if (squad.length === 15 && !errors.length) {
+    html += "<p class='fantasy-ok'>Squad complete — 15 players, valid for Matchday " + md + ".</p>";
+  } else if (errors.length) {
+    html += "<p class='fantasy-err'>" + errors.map(esc).join("<br>") + "</p>";
+  }
+  if (squad.length) {
+    html += "<button class='reset-xi' id='fantasy-clear'>Clear squad</button>";
+  }
+  html += "<div id='fantasy-md'></div>";
+  body.innerHTML = html;
+
+  var q = document.getElementById("fantasy-q");
+  q.addEventListener("input", function () { FSEARCH.q = q.value; renderFantasy(); var q2 = document.getElementById("fantasy-q"); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); });
+  document.querySelectorAll("#fantasy-pos button").forEach(function (btn) {
+    btn.addEventListener("click", function () { FSEARCH.pos = btn.getAttribute("data-pos"); renderFantasy(); });
+  });
+  body.querySelectorAll(".add-btn[data-player]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var err = fantasyAddPlayer(btn.getAttribute("data-player"));
+      if (err) document.getElementById("fantasy-err").textContent = err;
+    });
+  });
+  body.querySelectorAll(".rm[data-player]").forEach(function (btn) {
+    btn.addEventListener("click", function () { fantasyRemovePlayer(btn.getAttribute("data-player")); });
+  });
+  var clear = document.getElementById("fantasy-clear");
+  if (clear) clear.addEventListener("click", function () {
+    if (confirm("Clear your whole squad? Your matchday records stay, but the XI and captains will be empty.")) {
+      FSTATE.squad = [];
+      Object.keys(FSTATE.matchdays).forEach(function (m) { FSTATE.matchdays[m].xi = []; FSTATE.matchdays[m].captainTue = null; FSTATE.matchdays[m].captainWed = null; });
+      fantasySave();
+      renderFantasy();
+    }
+  });
+}
+
 fetch("data.json")
   .then(function (r) { return r.json(); })
   .then(function (data) {
@@ -572,6 +854,12 @@ fetch("data.json")
     renderTabs();
     renderFormations();
     loadXi();
+
+    // My UCL Fantasy team: build the player lookup, restore the
+    // saved squad and decisions, and render the section.
+    (DATA.players || []).forEach(function (p) { POOL[p.player] = p; });
+    FSTATE = fantasyLoad();
+    renderFantasy();
 
     var tbody = document.querySelector("#table tbody");
     data.table.forEach(function (row) {
