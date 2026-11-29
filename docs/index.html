@@ -1350,9 +1350,27 @@ fetch("data.json")
     loadXi();
 
     // My UCL Fantasy team: build the player lookup, restore the
-    // saved squad and decisions, and render the section.
+    // saved squad and decisions, and render the section. If this
+    // browser has nothing saved, a repo file
+    // (docs/ucl-fantasy-team.json, same shape as localStorage)
+    // is used as the starting state when it exists — that is the
+    // manual sync step; a missing file is normal and ignored.
     (DATA.players || []).forEach(function (p) { POOL[p.player] = p; });
     FSTATE = fantasyLoad();
+    var fresh = FSTATE.squad.length === 0 &&
+      Object.keys(FSTATE.matchdays).length === 0 &&
+      !FSTATE.chipsUsed.wildcard && !FSTATE.chipsUsed.limitless;
+    if (fresh) {
+      fetch("ucl-fantasy-team.json").then(function (r) { return r.json(); }).then(function (saved) {
+        if (saved && saved.version === 1 && Array.isArray(saved.squad)) {
+          FSTATE = saved;
+          if (!FSTATE.chipsUsed) FSTATE.chipsUsed = { wildcard: null, limitless: null };
+          if (!FSTATE.matchdays) FSTATE.matchdays = {};
+          fantasySave();
+          renderFantasy();
+        }
+      }).catch(function () { /* no repo file yet — local state only */ });
+    }
     renderFantasy();
 
     var tbody = document.querySelector("#table tbody");

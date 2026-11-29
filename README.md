@@ -174,6 +174,84 @@ gameweek and the next three, and click-a-player swapping (respecting the
 Build and deployment → Source: Deploy from a branch → Branch: main,
 Folder: `/docs`.
 
+### My UCL Fantasy team
+
+The dashboard has a "My UCL Fantasy team" section: pick a 15-player squad
+from the projected player pool (search + position filter), then record each
+matchday's starting XI, Tuesday and Wednesday captains, transfers and chips.
+It tracks the squad's projected points, the captain's double, transfer
+costs and transfer suggestions measured against your own XI — without
+going through the assistant. Your squad and matchday choices are stored
+in the browser (localStorage, key `uclFantasy.v1`), keyed per matchday,
+and never leave your device. "Copy my team JSON" exports the whole state
+as one versioned JSON object.
+
+Rules (league phase, verified against UEFA's official Fantasy pages and
+Fantasy Football Scout's 2025/26 guide):
+
+- Squad: 15 players — 2 goalkeepers, 5 defenders, 5 midfielders,
+  3 forwards. Budget €100m (rising to €105m from Matchday 9).
+- At most 3 players from any one club.
+- Starting XI: 11 players in a valid formation — 1 goalkeeper, at
+  least 3 defenders, at least 2 midfielders, at least 1 forward.
+- 2 free transfers per matchday; at most 1 unused free transfer
+  rolls over to the next matchday; each extra transfer costs 4 points.
+- The captain's points are doubled. The captain can be switched
+  between the Tuesday and Wednesday games of a matchday — only the
+  player holding the armband at the end of the matchday scores double.
+- Chips, each usable once per season: Wildcard (unlimited transfers
+  for one matchday, budget still applies) and Limitless (unlimited
+  transfers for one matchday, no budget limit).
+- Manual substitutions within a matchday (up to 4 players swapped
+  between the Tuesday and Wednesday nights) are a real rule but are
+  not modelled yet — the section tracks the XI, captains, transfers
+  and chips only.
+
+**Prices — honest limitation:** UEFA publishes no Fantasy prices
+through any API, and no free-key service checked includes them, so
+the export carries no prices (`prices_available: false`) and the
+squad builder enforces positions and the 3-per-club rule only — no
+budget is shown or enforced, and prices are never invented. That also
+means the Limitless chip's "no budget limit" benefit changes nothing
+in this tool; the section says so where chips are shown.
+
+**State shape (version 1, localStorage now, repo file later):**
+
+```json
+{
+  "version": 1,
+  "squad": [{"name": "...", "position": "G", "team": "..."}],
+  "chipsUsed": {"wildcard": 6, "limitless": null},
+  "matchdays": {
+    "6": {
+      "formation": "4-3-3", "xi": ["..."],
+      "captainTue": "...", "captainWed": "...",
+      "transfers": [{"out": "...", "in": "..."}],
+      "chip": null, "freeAvailable": 2, "rolledIn": 0
+    }
+  }
+}
+```
+
+The rules live in `src/ucl/fantasy.py` (the source of truth, covered
+by `tests/test_fantasy.py`); the dashboard JavaScript mirrors them
+exactly. `src/ucl/export.py` adds the `players` pool (top 500 by
+expected points for the current matchday's fixtures) and the current
+`matchday` number to `docs/data.json`.
+
+**Sync plan (not built yet):** the state above already maps 1:1 onto
+a future repo file, `docs/ucl-fantasy-team.json`. The recommended path
+is two steps. First, manual: "Copy my team JSON" on the page, paste it
+into `docs/ucl-fantasy-team.json` in the repo (already implemented —
+the page reads that file on load when it exists and uses it as the
+starting state if the browser has nothing saved). Second, one-click:
+a small "Save to repo" button that commits the same JSON through the
+GitHub API with a fine-grained personal access token the user pastes
+once (stored only in their browser) — no server, no cost. The daily
+refresh workflow never touches the file, so it cannot be overwritten
+by a scheduled run. The same shape and plan are used by the FPL Scout
+dashboard, so the two stay consistent.
+
 ## How it works
 
 - **Data source:** the ESPN public API (no key needed). `src/ucl/espn.py` is
@@ -284,6 +362,9 @@ src/ucl/
   models.py             Dataclasses
   form.py               Form strings (WWDLW)
   points.py             UCL Fantasy points engine
+  fantasy.py            UCL Fantasy team rules (squad, transfers,
+                        captain switch, chips) — source of truth
+                        for the dashboard's "My UCL Fantasy team"
   project.py            Expected-points projection model
   picks.py              Weekly watch list
   elimination.py        Qualification / elimination tracking
