@@ -265,6 +265,55 @@
   .fantasy-err { color: #f87171; font-size: 0.88rem; min-height: 1.2em; margin-top: 8px; }
   .fantasy-ok { color: var(--green); font-size: 0.88rem; margin-top: 8px; }
 
+  /* ---------- My UCL Fantasy team: matchday ---------- */
+  .md-block { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+  .md-block h3 { margin: 0 0 4px; font-size: 1.05rem; font-family: "Sora", sans-serif; }
+  .md-block .hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 10px; }
+  .xi-list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .xi-list li {
+    display: flex; gap: 10px; align-items: center; padding: 8px 4px;
+    border-bottom: 1px solid rgba(148,163,196,0.12); flex-wrap: wrap;
+  }
+  .xi-list li:last-child { border-bottom: none; }
+  .xi-list .xpos {
+    font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; color: #0a1020;
+    background: var(--sky); border-radius: 5px; padding: 2px 6px;
+  }
+  .xi-list .xname { font-weight: 700; }
+  .xi-list .xsub { color: var(--muted); font-size: 0.84rem; }
+  .xi-list .xpts { font-family: "Sora", sans-serif; font-weight: 800; color: #7db4ff; margin-left: auto; white-space: nowrap; }
+  .cap-tag { font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); white-space: nowrap; }
+  .cap-tag.wed { background: var(--blue-soft); color: #60a5fa; }
+  .xi-list select, .cap-row select, .transfer-row select {
+    font: inherit; font-size: 0.88rem; padding: 7px 10px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--panel-2); color: var(--text); max-width: 100%;
+  }
+  .cap-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .cap-row label { font-size: 0.86rem; color: var(--muted); font-weight: 600; }
+  .totals {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;
+  }
+  .totals .stat { flex: 1; min-width: 140px; }
+  .totals .stat .v.gold { color: var(--gold); }
+  .transfer-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .transfer-row select { flex: 1; min-width: 150px; }
+  .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip-btn {
+    font: inherit; font-size: 0.88rem; font-weight: 700; padding: 8px 16px;
+    border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,0.04);
+    color: var(--text); cursor: pointer;
+  }
+  .chip-btn:hover:not(:disabled) { border-color: var(--gold); }
+  .chip-btn.active { background: var(--gold); border-color: var(--gold); color: #0a1020; }
+  .chip-btn:disabled { opacity: 0.45; cursor: default; }
+  .chip-btn .used { font-weight: 600; opacity: 0.75; }
+  .mini-btn {
+    font: inherit; font-size: 0.8rem; font-weight: 700; padding: 4px 10px;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent;
+    color: var(--muted); cursor: pointer;
+  }
+  .mini-btn:hover { color: var(--text); border-color: var(--accent); }
+
   /* ---------- Table ---------- */
   .table-wrap { overflow-x: auto; margin: 14px -4px 0; padding: 0 4px; }
   table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.9rem; }
@@ -327,6 +376,7 @@
     .slot .sname { font-size: 0.76rem; }
     .slot .sreason { display: none; }
     .hide-sm { display: none; }
+    .squad-groups { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 600px) {
     .slot { width: 86px; }
@@ -819,6 +869,359 @@ function renderFantasy() {
     if (confirm("Clear your whole squad? Your matchday records stay, but the XI and captains will be empty.")) {
       FSTATE.squad = [];
       Object.keys(FSTATE.matchdays).forEach(function (m) { FSTATE.matchdays[m].xi = []; FSTATE.matchdays[m].captainTue = null; FSTATE.matchdays[m].captainWed = null; });
+      fantasySave();
+      renderFantasy();
+    }
+  });
+  renderFantasyMatchday();
+}
+
+/* ---------- Matchday decisions ----------
+   Formation counts mirror src/ucl/xi.py FORMATIONS. */
+var F_FORMATIONS = {
+  "4-3-3": { G: 1, D: 4, M: 3, F: 3 },
+  "4-4-2": { G: 1, D: 4, M: 4, F: 2 },
+  "3-5-2": { G: 1, D: 3, M: 5, F: 2 },
+  "4-2-3-1": { G: 1, D: 4, M: 5, F: 1 },
+  "3-4-3": { G: 1, D: 3, M: 4, F: 3 },
+  "5-3-2": { G: 1, D: 5, M: 3, F: 2 }
+};
+
+function fantasyMatchday() {
+  var md = String(DATA.matchday);
+  var rec = FSTATE.matchdays[md];
+  if (rec) return rec;
+  // Free transfers for this matchday: 2 base, plus at most 1
+  // rolled over from the previous recorded matchday when fewer
+  // free transfers were used there than were available and no
+  // chip was played. (Mirrors fantasy.free_transfers in Python.)
+  var prev = FSTATE.matchdays[String(DATA.matchday - 1)];
+  var rolled = 0;
+  if (prev && !prev.chip) {
+    var usedFree = Math.min(prev.transfers.length, prev.freeAvailable);
+    if (usedFree < prev.freeAvailable) rolled = 1;
+  }
+  rec = {
+    formation: "4-3-3", xi: [], captainTue: null, captainWed: null,
+    transfers: [], chip: null,
+    freeAvailable: F_FREE_TRANSFERS + rolled, rolledIn: rolled
+  };
+  FSTATE.matchdays[md] = rec;
+  fantasySave();
+  return rec;
+}
+
+function fantasyTransferCost(rec) {
+  if (rec.chip === "wildcard" || rec.chip === "limitless") return 0;
+  return Math.max(0, rec.transfers.length - rec.freeAvailable) * F_EXTRA_COST;
+}
+
+function fantasyAutoXi(rec) {
+  var counts = F_FORMATIONS[rec.formation];
+  var xi = [];
+  ["G", "D", "M", "F"].forEach(function (pos) {
+    var group = FSTATE.squad.filter(function (s) { return s.position === pos; });
+    group.sort(function (a, b) { return (fantasyPoolPoints(b.name) || 0) - (fantasyPoolPoints(a.name) || 0); });
+    group.slice(0, counts[pos]).forEach(function (s) { xi.push(s.name); });
+  });
+  return xi;
+}
+
+function fantasyEnsureXi(rec) {
+  var counts = F_FORMATIONS[rec.formation];
+  var inSquad = {};
+  FSTATE.squad.forEach(function (s) { inSquad[s.name] = s; });
+  var ok = rec.xi.length === 11 && rec.xi.every(function (n) { return inSquad[n]; });
+  if (ok) {
+    var have = { G: 0, D: 0, M: 0, F: 0 };
+    rec.xi.forEach(function (n) { have[inSquad[n].position] += 1; });
+    ok = ["G", "D", "M", "F"].every(function (pos) { return have[pos] === counts[pos]; });
+  }
+  if (!ok) rec.xi = fantasyAutoXi(rec);
+  if (!rec.captainTue || rec.xi.indexOf(rec.captainTue) === -1) {
+    var best = null, bestPts = -1;
+    rec.xi.forEach(function (n) {
+      var pts = fantasyPoolPoints(n) || 0;
+      if (pts > bestPts) { bestPts = pts; best = n; }
+    });
+    rec.captainTue = best;
+  }
+  if (rec.captainWed && rec.xi.indexOf(rec.captainWed) === -1) rec.captainWed = null;
+}
+
+function fantasyXiTotal(rec) {
+  var total = 0;
+  rec.xi.forEach(function (n) { total += fantasyPoolPoints(n) || 0; });
+  return Math.round(total * 100) / 100;
+}
+
+function fantasyDoTransfer(rec, outName, inName) {
+  var out = null;
+  FSTATE.squad.forEach(function (s) { if (s.name === outName) out = s; });
+  var entry = POOL[inName];
+  if (!out || !entry) return "Transfer not possible.";
+  if (entry.position !== out.position) return "Transfers are like for like — pick a " + out.position + ".";
+  if (FSTATE.squad.some(function (s) { return s.name === inName; })) return inName + " is already in your squad.";
+  var clubCount = 0;
+  FSTATE.squad.forEach(function (s) { if (s.team === entry.team && s.name !== outName) clubCount += 1; });
+  if (clubCount >= F_MAX_PER_CLUB) return "That would be 4 players from " + entry.team + " (max 3).";
+  FSTATE.squad = FSTATE.squad.map(function (s) {
+    return s.name === outName ? { name: entry.player, position: entry.position, team: entry.team } : s;
+  });
+  var xiIndex = rec.xi.indexOf(outName);
+  if (xiIndex !== -1) rec.xi[xiIndex] = inName;
+  if (rec.captainTue === outName) rec.captainTue = null;
+  if (rec.captainWed === outName) rec.captainWed = null;
+  rec.transfers.push({ out: outName, in: inName });
+  fantasySave();
+  return null;
+}
+
+function fantasyUndoTransfer(rec, index) {
+  // Undo is last-in-first-out only: undoing an earlier transfer
+  // while later ones stand could put a player in the squad twice
+  // (e.g. transfer a player out, transfer him back in, then undo
+  // the first transfer). Returns an error string when refused.
+  if (index !== rec.transfers.length - 1) {
+    return "Only your most recent transfer can be undone.";
+  }
+  var t = rec.transfers[index];
+  if (!t) return "Nothing to undo.";
+  if (FSTATE.squad.some(function (s) { return s.name === t.out; })) {
+    return t.out + " is already back in your squad.";
+  }
+  var entry = POOL[t.out];
+  // The outgoing player may have no pool entry any more (no
+  // fixture this matchday); restore from the transfer record
+  // itself — the squad entry only needs name, position, team.
+  var back = entry
+    ? { name: entry.player, position: entry.position, team: entry.team }
+    : null;
+  if (!back) {
+    // Fall back to the position of the player who replaced them.
+    var cur = null;
+    FSTATE.squad.forEach(function (s) { if (s.name === t.in) cur = s; });
+    if (!cur) return "Could not undo that transfer.";
+    back = { name: t.out, position: cur.position, team: "?" };
+  }
+  FSTATE.squad = FSTATE.squad.map(function (s) {
+    return s.name === t.in ? back : s;
+  });
+  var xiIndex = rec.xi.indexOf(t.in);
+  if (xiIndex !== -1) rec.xi[xiIndex] = t.out;
+  rec.transfers.splice(index, 1);
+  fantasySave();
+  return null;
+}
+
+function renderFantasyMatchday() {
+  var wrap = document.getElementById("fantasy-md");
+  if (!wrap) return;
+  if (!DATA || !DATA.matchday) { wrap.innerHTML = ""; return; }
+  var squad = FSTATE.squad;
+  if (squad.length !== 15 || fantasySquadErrors(squad).length) {
+    wrap.innerHTML = "<div class='md-block'><h3>Matchday " + DATA.matchday + " — your team</h3>" +
+      "<p class='hint'>Finish your 15-player squad above and your matchday team, captain, transfers and chips appear here.</p></div>";
+    return;
+  }
+  var rec = fantasyMatchday();
+  fantasyEnsureXi(rec);
+  var md = DATA.matchday;
+  var xiTotal = fantasyXiTotal(rec);
+  var capTuePts = fantasyPoolPoints(rec.captainTue) || 0;
+  var capWedPts = rec.captainWed ? (fantasyPoolPoints(rec.captainWed) || 0) : null;
+  var cost = fantasyTransferCost(rec);
+  var totalTue = Math.round((xiTotal + capTuePts - cost) * 100) / 100;
+  var totalWed = capWedPts !== null ? Math.round((xiTotal + capWedPts - cost) * 100) / 100 : null;
+  var freeLeft = rec.chip ? "unlimited" : Math.max(0, rec.freeAvailable - rec.transfers.length);
+
+  var html = "<div class='md-block'><h3>Matchday " + md + " — your team</h3>" +
+    "<p class='hint'>Your starting XI, captains and transfers for this matchday. The captain's points are doubled — you can switch captain from Tuesday to Wednesday after the first night's games.</p>";
+
+  // Formation picker.
+  html += "<div class='formations'><span class='lbl'>Formation</span>";
+  Object.keys(F_FORMATIONS).forEach(function (f) {
+    html += "<button data-formation='" + f + "'" + (rec.formation === f ? " class='active'" : "") + ">" + f + "</button>";
+  });
+  html += "</div>";
+
+  // Projected totals.
+  html += "<div class='totals'>" +
+    "<div class='stat'><div class='k'>XI projected</div><div class='v'>" + xiTotal.toFixed(2) + " pts</div><div class='s'>11 starters</div></div>" +
+    "<div class='stat'><div class='k'>Captain (Tue)</div><div class='v gold'>" + esc(rec.captainTue || "—") + "</div><div class='s'>+" + capTuePts.toFixed(2) + " pts doubled</div></div>" +
+    "<div class='stat'><div class='k'>Transfer cost</div><div class='v'>" + (cost ? "−" + cost + " pts" : "0 pts") + "</div><div class='s'>" +
+    (rec.chip ? (rec.chip === "wildcard" ? "Wildcard active" : "Limitless active") : rec.transfers.length + " transfer" + (rec.transfers.length === 1 ? "" : "s") + " · " + freeLeft + " free left") + "</div></div>" +
+    "<div class='stat'><div class='k'>Projected total</div><div class='v'>" + totalTue.toFixed(2) + " pts</div><div class='s'>" +
+    (totalWed !== null && rec.captainWed !== rec.captainTue
+      ? "Switch to " + esc(rec.captainWed) + " Wed: " + totalWed.toFixed(2) + " pts"
+      : "Captain: " + esc(rec.captainTue || "—")) + "</div></div>" +
+    "</div>";
+
+  // Starting XI with bench swaps.
+  var bench = squad.filter(function (s) { return rec.xi.indexOf(s.name) === -1; });
+  html += "<h3 style='margin-top:18px'>Starting XI</h3><ul class='xi-list'>";
+  rec.xi.forEach(function (name) {
+    var s = null;
+    squad.forEach(function (p) { if (p.name === name) s = p; });
+    if (!s) return;
+    var pts = fantasyPoolPoints(name);
+    var benchSame = bench.filter(function (b) { return b.position === s.position; });
+    html += "<li><span class='xpos'>" + esc(s.position) + "</span>" +
+      "<span><span class='xname'>" + esc(name) + "</span>" +
+      (name === rec.captainTue ? " <span class='cap-tag'>C · Tue</span>" : "") +
+      (name === rec.captainWed ? " <span class='cap-tag wed'>C · Wed</span>" : "") +
+      "<br><span class='xsub'>" + esc(s.team) + "</span></span>" +
+      "<span class='xpts'>" + (pts === null ? "—" : pts.toFixed(2) + " pts") + "</span>";
+    if (benchSame.length) {
+      html += "<select data-swap-out='" + esc(name) + "'><option value=''>Swap with bench…</option>" +
+        benchSame.map(function (b) {
+          var bpts = fantasyPoolPoints(b.name);
+          return "<option value='" + esc(b.name) + "'>" + esc(b.name) + " (" + (bpts === null ? "—" : bpts.toFixed(2)) + ")</option>";
+        }).join("") + "</select>";
+    }
+    html += "</li>";
+  });
+  html += "</ul>";
+  if (bench.length) {
+    html += "<p class='hint'>Bench: " + bench.map(function (b) { return esc(b.name) + " (" + b.position + ")"; }).join(" · ") + "</p>";
+  }
+
+  // Captains.
+  html += "<div class='cap-row'><label>Tuesday captain</label><select id='cap-tue'>" +
+    rec.xi.map(function (n) {
+      return "<option value='" + esc(n) + "'" + (n === rec.captainTue ? " selected" : "") + ">" + esc(n) + "</option>";
+    }).join("") + "</select>" +
+    "<label>Wednesday captain</label><select id='cap-wed'><option value=''>Same as Tuesday</option>" +
+    rec.xi.map(function (n) {
+      return "<option value='" + esc(n) + "'" + (n === rec.captainWed ? " selected" : "") + ">" + esc(n) + "</option>";
+    }).join("") + "</select></div>" +
+    "<p class='hint'>Switching captain to Wednesday means only the Wednesday captain's points are doubled — the Tuesday captain scores normally.</p>";
+
+  // Transfers.
+  html += "<h3 style='margin-top:18px'>Transfers</h3>" +
+    "<p class='hint'>" + rec.freeAvailable + " free transfer" + (rec.freeAvailable === 1 ? "" : "s") + " this matchday" +
+    (rec.rolledIn ? " (includes 1 rolled over from last matchday)" : "") +
+    (rec.chip ? " — " + (rec.chip === "wildcard" ? "Wildcard" : "Limitless") + " active, every transfer is free" : ", extra transfers cost −4 pts each") + ".</p>";
+  if (rec.transfers.length) {
+    html += "<ul class='xi-list'>";
+    rec.transfers.forEach(function (t, i) {
+      var inPts = fantasyPoolPoints(t.in);
+      var last = i === rec.transfers.length - 1;
+      html += "<li><span><span class='xname'>" + esc(t.out) + " → " + esc(t.in) + "</span>" +
+        "<br><span class='xsub'>" + (inPts === null ? "—" : "+" + inPts.toFixed(2) + " pts projected") + "</span></span>" +
+        (last ? "<button class='mini-btn' data-undo-transfer='" + i + "'>Undo</button>" : "<span class='xsub'>—</span>") + "</li>";
+    });
+    html += "</ul><p class='hint'>Only the most recent transfer can be undone.</p>";
+  }
+  html += "<div class='transfer-row'><select id='tr-out'>" +
+    squad.map(function (s) {
+      return "<option value='" + esc(s.name) + "'>" + esc(s.position) + " · " + esc(s.name) + " (" + esc(s.team) + ")</option>";
+    }).join("") + "</select>" +
+    "<span>→</span><select id='tr-in'></select>" +
+    "<button class='add-btn' id='tr-add'>Make transfer</button></div>" +
+    "<p class='fantasy-err' id='tr-err'></p>";
+
+  // Chips.
+  html += "<h3 style='margin-top:18px'>Chips</h3>" +
+    "<p class='hint'>Each chip can be used once per season. Wildcard: unlimited transfers for one matchday (budget still applies). Limitless: unlimited transfers with no budget limit — with no prices in this tool, the budget part changes nothing.</p>" +
+    "<div class='chip-row'>" +
+    ["wildcard", "limitless"].map(function (chip) {
+      var label = chip === "wildcard" ? "Wildcard" : "Limitless";
+      var usedMd = FSTATE.chipsUsed[chip];
+      var active = rec.chip === chip;
+      var disabled = !active && usedMd !== null;
+      var suffix = active ? " · active" : usedMd !== null ? " · used MD" + usedMd : "";
+      return "<button class='chip-btn" + (active ? " active" : "") + "' data-chip='" + chip + "'" + (disabled ? " disabled" : "") + ">" + label + "<span class='used'>" + suffix + "</span></button>";
+    }).join("") + "</div>";
+
+  html += "<button class='reset-xi' id='fantasy-md-reset'>Reset this matchday</button>" +
+    "<p class='hint'>Reset clears the XI, captains and chip for this matchday. Transfers stay in your squad — undo them individually above.</p>";
+  html += "</div>";
+  wrap.innerHTML = html;
+
+  // Wire events.
+  wrap.querySelectorAll("[data-formation]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      rec.formation = btn.getAttribute("data-formation");
+      rec.xi = fantasyAutoXi(rec);
+      rec.captainTue = null; rec.captainWed = null;
+      fantasySave();
+      renderFantasy();
+    });
+  });
+  wrap.querySelectorAll("[data-swap-out]").forEach(function (sel) {
+    sel.addEventListener("change", function () {
+      if (!sel.value) return;
+      var outName = sel.getAttribute("data-swap-out");
+      var inName = sel.value;
+      var idx = rec.xi.indexOf(outName);
+      if (idx !== -1) rec.xi[idx] = inName;
+      fantasySave();
+      renderFantasy();
+    });
+  });
+  document.getElementById("cap-tue").addEventListener("change", function (e) {
+    rec.captainTue = e.target.value || null;
+    fantasySave();
+    renderFantasy();
+  });
+  document.getElementById("cap-wed").addEventListener("change", function (e) {
+    rec.captainWed = e.target.value || null;
+    fantasySave();
+    renderFantasy();
+  });
+  var trOut = document.getElementById("tr-out");
+  var trIn = document.getElementById("tr-in");
+  function fillTrIn() {
+    var outName = trOut.value;
+    var out = null;
+    squad.forEach(function (s) { if (s.name === outName) out = s; });
+    var cands = (DATA.players || []).filter(function (p) {
+      return out && p.position === out.position &&
+        !squad.some(function (s) { return s.name === p.player; });
+    });
+    cands.sort(function (a, b) { return b.expected_points - a.expected_points; });
+    trIn.innerHTML = cands.slice(0, 30).map(function (p) {
+      return "<option value='" + esc(p.player) + "'>" + esc(p.player) + " (" + esc(p.team) + ") — " + p.expected_points.toFixed(2) + " pts</option>";
+    }).join("");
+  }
+  trOut.addEventListener("change", fillTrIn);
+  fillTrIn();
+  document.getElementById("tr-add").addEventListener("click", function () {
+    var err = fantasyDoTransfer(rec, trOut.value, trIn.value);
+    if (err) {
+      document.getElementById("tr-err").textContent = err;
+    } else {
+      renderFantasy();
+    }
+  });
+  wrap.querySelectorAll("[data-undo-transfer]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var err = fantasyUndoTransfer(rec, parseInt(btn.getAttribute("data-undo-transfer"), 10));
+      if (err) {
+        document.getElementById("tr-err").textContent = err;
+      } else {
+        renderFantasy();
+      }
+    });
+  });
+  wrap.querySelectorAll("[data-chip]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var chip = btn.getAttribute("data-chip");
+      if (rec.chip === chip) {
+        rec.chip = null;
+        FSTATE.chipsUsed[chip] = null;
+      } else {
+        rec.chip = chip;
+        FSTATE.chipsUsed[chip] = md;
+      }
+      fantasySave();
+      renderFantasy();
+    });
+  });
+  document.getElementById("fantasy-md-reset").addEventListener("click", function () {
+    if (confirm("Reset Matchday " + md + "? Your XI, captains and chip for this matchday will be cleared. Transfers stay in your squad.")) {
+      delete FSTATE.matchdays[String(md)];
       fantasySave();
       renderFantasy();
     }

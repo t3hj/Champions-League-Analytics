@@ -131,14 +131,14 @@ def free_transfers(prev_record):
     """Free transfers available for a matchday, from the previous
     matchday's record (or None for the first recorded matchday).
 
-    `prev_record` is a dict with "transfers_used" (paid transfers
-    actually made, not counting chip transfers), "free_available"
-    and "chip" (None, "wildcard" or "limitless"). Base is 2; one
-    unused free transfer rolls over, so a matchday where fewer free
-    transfers were used than were available banks one extra for the
-    next matchday. A chip matchday banks nothing — every transfer
-    there was free already, so there is no unused free transfer to
-    roll over."""
+    `prev_record` is a dict with "transfers_used" (free transfers
+    consumed that matchday — the number of transfers made, capped
+    at the free allowance), "free_available" and "chip" (None,
+    "wildcard" or "limitless"). Base is 2; one unused free transfer
+    rolls over, so a matchday where fewer free transfers were used
+    than were available banks one extra for the next matchday.
+    A chip matchday banks nothing — every transfer there was free
+    already, so there is no unused free transfer to roll over."""
     if not prev_record:
         return FREE_TRANSFERS
     if prev_record.get("chip"):
