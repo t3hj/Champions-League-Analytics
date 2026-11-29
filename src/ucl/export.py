@@ -15,11 +15,23 @@ def build_payload(store):
     from .project import rank_players
     from .xi import FORMATIONS, alternates, best_xi, gameweek_clusters
 
+    clusters = gameweek_clusters(store, count=4)
+    current = clusters[0] if clusters else None
+
     payload = {
         "generated_at": store.get_meta("last_refresh"),
+        "matchday": current["matchday"] if current else None,
+        "matchday_label": current["label"] if current else None,
         "table": [],
         "watch": [],
         "projections": [],
+        # Player pool for the "My UCL Fantasy team" squad builder:
+        # the top 500 players by expected points for this matchday's
+        # fixtures, with position, team, fixture and injury flag.
+        # OUT players are excluded by rank_players; DOUBT players
+        # are kept and flagged. No prices — UEFA publishes none and
+        # this project never invents them.
+        "players": [],
         "formations": sorted(FORMATIONS),
         "xi": None,
         "xi_by_formation": {},
@@ -29,6 +41,33 @@ def build_payload(store):
         # so the dashboard shows no price or value column.
         "prices_available": False,
     }
+    if current is not None:
+        fixture_by_team = {}
+        for fixture in current["fixtures"]:
+            fixture_by_team[str(fixture["home_id"])] = fixture
+            fixture_by_team[str(fixture["away_id"])] = fixture
+        for entry in rank_players(
+            store, limit=500, fixture_by_team=fixture_by_team
+        ):
+            player = entry["player"]
+            fixture = entry["fixture"]
+            if fixture is None:
+                fixture_text = "-"
+            elif str(fixture["home_id"]) == str(player.get("team_id")):
+                fixture_text = f"vs {fixture['away_name']} (H)"
+            else:
+                fixture_text = f"at {fixture['home_name']} (A)"
+            payload["players"].append(
+                {
+                    "player": player["name"],
+                    "position": player.get("position") or "?",
+                    "team": entry["team_name"],
+                    "expected_points": round(entry["expected_points"], 2),
+                    "fixture": fixture_text,
+                    "injury_status": entry.get("injury_status"),
+                    "injury_detail": entry.get("injury_detail"),
+                }
+            )
     for row in store.standings(UCL):
         matches = store.matches_for_team(
             row["espn_id"], league=UCL, finished_only=True
@@ -107,7 +146,6 @@ def build_payload(store):
             ],
         }
 
-    clusters = gameweek_clusters(store, count=4)
     for i in range(len(clusters)):
         by_formation = {}
         for formation in sorted(FORMATIONS):

@@ -113,6 +113,28 @@ class TestExportXi(unittest.TestCase):
         self.assertIn("F", upcoming["alternates"])
         self.assertEqual(len(payload["alternates"]["F"]), 5)
 
+    def test_matchday_and_players_payload(self):
+        payload = build_payload(self.store)
+        # Current matchday comes from the fixture clusters.
+        self.assertIsInstance(payload["matchday"], int)
+        self.assertGreaterEqual(payload["matchday"], 1)
+        self.assertTrue(payload["matchday_label"].startswith("Matchday"))
+        # Player pool for the squad builder: sorted by expected
+        # points, with the fields the dashboard needs, and no
+        # prices anywhere (UEFA publishes none).
+        players = payload["players"]
+        self.assertGreater(len(players), 0)
+        self.assertLessEqual(len(players), 500)
+        points = [p["expected_points"] for p in players]
+        self.assertEqual(points, sorted(points, reverse=True))
+        for player in players:
+            self.assertIn("player", player)
+            self.assertIn(player["position"], ("G", "D", "M", "F"))
+            self.assertIn("team", player)
+            self.assertIn("fixture", player)
+            self.assertIn("injury_status", player)
+            self.assertNotIn("price", player)
+
 
 if __name__ == "__main__":
     unittest.main()
