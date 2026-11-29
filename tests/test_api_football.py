@@ -238,6 +238,29 @@ class TestClient(unittest.TestCase):
         client, _ = self._client(SIDELINED_FIXTURE)
         self.assertEqual(client.sidelined(276), "2027-02-20")
 
+    def test_date_injuries_calls_endpoint_without_season(self):
+        client, session = self._client(INJURIES_FIXTURE)
+        injuries = client.date_injuries("2026-11-28")
+        self.assertEqual(len(injuries), 3)
+        url, kwargs = session.get.call_args[0][0], session.get.call_args[1]
+        self.assertIn("/injuries", url)
+        self.assertEqual(kwargs["params"], {"date": "2026-11-28"})
+        self.assertNotIn("season", kwargs["params"])
+        self.assertNotIn("league", kwargs["params"])
+
+    def test_date_injuries_accepts_a_date_object(self):
+        from datetime import date
+
+        client, session = self._client(INJURIES_FIXTURE)
+        client.date_injuries(date(2026, 11, 28))
+        kwargs = session.get.call_args[1]
+        self.assertEqual(kwargs["params"], {"date": "2026-11-28"})
+
+    def test_date_injuries_plan_error(self):
+        client, _ = self._client(PLAN_ERROR_FIXTURE)
+        with self.assertRaises(ApiFootballPlanError):
+            client.date_injuries("2026-11-28")
+
 
 if __name__ == "__main__":
     unittest.main()

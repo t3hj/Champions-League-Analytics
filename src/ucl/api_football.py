@@ -18,6 +18,15 @@ checks the `errors` field of every response and raises
 ApiFootballPlanError for that case, so a refusal is never mistaken
 for "no injuries". A paid key, or a free key once the season window
 rolls forward, gets the data.
+
+One untested loophole: /injuries with a `date` parameter does not
+need a season (the docs only require season when league, team or
+player is given). date_injuries() tries it — if a free key returns
+real current-season injuries that way, API-Football becomes the
+primary injury source. The refresh logs the probe outcome, so the
+answer comes from the scheduled runner (this dev VM cannot reach
+the API at all). A plan error from the date call means the loophole
+is closed and the app falls back to FotMob/FPL.
 """
 
 import os
@@ -185,6 +194,26 @@ class ApiFootballClient:
         one request. Returns the parsed list (see
         parse_injuries_response)."""
         raw = self._get("/injuries", {"league": league, "season": season})
+        return parse_injuries_response(raw)
+
+    def date_injuries(self, date):
+        """Injuries on one date, with NO season parameter.
+
+        The docs only require a season when league, team or player
+        is given, so a date-only call may slip past the free plan's
+        season window — that is the loophole this probes. `date`
+        is a "YYYY-MM-DD" string or a date object. Returns the
+        parsed list; raises ApiFootballPlanError when the plan
+        refuses (the loophole is closed) and ApiFootballError for
+        other failures. An empty list with no error is a real
+        answer too — it means the API returned no injuries for
+        that date — so callers must not mistake it for a refusal,
+        only for an unlikely one (there are always injuries
+        somewhere; the refresh treats an empty date result as
+        suspicious rather than as proof of fitness)."""
+        if hasattr(date, "isoformat"):
+            date = date.isoformat()
+        raw = self._get("/injuries", {"date": date})
         return parse_injuries_response(raw)
 
     def sidelined(self, player_id):
