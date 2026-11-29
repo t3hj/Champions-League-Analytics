@@ -1,0 +1,220 @@
+"""Tests for the UCL Fantasy team rules (src/ucl/fantasy.py).
+
+Rules verified against UEFA's official Fantasy pages and Fantasy
+Football Scout's 2025/26 guide: 15-player squad (2G/5D/5M/3F),
+max 3 per club, 2 free transfers per matchday with at most 1
+rolled over, extra transfers −4 points, captain doubled with a
+Tuesday/Wednesday switch, Wildcard and Limitless once each.
+Budget is not enforced — there are no real Fantasy prices."""
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ucl.fantasy import (
+    apply_transfer,
+    free_transfers,
+    projected_total,
+    suggest_transfers,
+    transfer_cost,
+    validate_squad,
+    validate_xi,
+)
+
+
+def _player(name, position, team):
+    return {"name": name, "position": position, "team": team}
+
+
+def _valid_squad():
+    # 2G, 5D, 5M, 3F across 6 clubs, max 3 per club.
+    return [
+        _player("GK One", "G", "Arsenal"),
+        _player("GK Two", "G", "Real Madrid"),
+        _player("DF One", "D", "Arsenal"),
+        _player("DF Two", "D", "Arsenal"),
+        _player("DF Three", "D", "Real Madrid"),
+        _player("DF Four", "D", "Barcelona"),
+        _player("DF Five", "D", "Liverpool"),
+        _player("MF One", "M", "Real Madrid"),
+        _player("MF Two", "M", "Barcelona"),
+        _player("MF Three", "M", "Barcelona"),
+        _player("MF Four", "M", "Liverpool"),
+        _player("MF Five", "M", "Liverpool"),
+        _player("FW One", "F", "Paris Saint-Germain"),
+        _player("FW Two", "F", "Paris Saint-Germain"),
+        _player("FW Three", "F", "Bayern Munich"),
+    ]
+
+
+class TestValidateSquad(unittest.TestCase):
+    def test_valid_squad(self):
+        self.assertEqual(validate_squad(_valid_squad()), [])
+
+    def test_wrong_position_counts(self):
+        squad = _valid_squad()
+        squad[0] = _player("Extra Forward", "F", "Arsenal")
+        errors = validate_squad(squad)
+        self.assertTrue(any("goalkeeper" in e for e in errors))
+        self.assertTrue(any("forward" in e for e in errors))
+
+    def test_four_from_one_club(self):
+        squad = _valid_squad()
+        squad[14] = _player("FW Four", "F", "Arsenal")
+        errors = validate_squad(squad)
+        self.assertTrue(any("Arsenal" in e and "4 players" in e for e in errors))
+
+    def test_duplicate_player(self):
+        squad = _valid_squad()
+        squad[1] = _player("GK One", "G", "Real Madrid")
+        self.assertTrue(any("twice" in e for e in validate_squad(squad)))
+
+    def test_short_squad(self):
+        errors = validate_squad(_valid_squad()[:14])
+        self.assertTrue(any("14 players" in e for e in errors))
+
+
+class TestValidateXi(unittest.TestCase):
+    def test_valid_xi_433(self):
+        squad = _valid_squad()
+        xi = [p["name"] for p in squad[:1] + squad[2:6] + squad[7:10] + squad[12:15]]
+        self.assertEqual(len(xi), 11)
+        self.assertEqual(validate_xi(xi, squad, "4-3-3"), [])
+
+    def test_wrong_formation_counts(self):
+        squad = _valid_squad()
+        xi = [p["name"] for p in squad[:1] + squad[2:6] + squad[7:10] + squad[12:15]]
+        errors = validate_xi(xi, squad, "3-5-2")
+        self.assertTrue(any("defender" in e for e in errors))
+
+    def test_player_not_in_squad(self):
+        squad = _valid_squad()
+        xi = [p["name"] for p in squad[:11]]
+        xi[0] = "Not In Squad"
+        errors = validate_xi(xi, squad, "4-3-3")
+        self.assertTrue(any("not in the squad" in e for e in errors))
+
+    def test_unknown_formation(self):
+        self.assertEqual(
+            validate_xi(["A"] * 11, _valid_squad(), "2-2-6"),
+            ["Unknown formation '2-2-6'."],
+        )
+
+
+class TestTransfers(unittest.TestCase):
+    def test_first_matchday_two_free(self):
+        self.assertEqual(free_transfers(None), 2)
+
+    def test_unused_free_transfer_rolls_over(self):
+        prev = {"transfers_used": 1, "free_available": 2, "chip": None}
+        self.assertEqual(free_transfers(prev), 3)
+
+    def test_no_rollover_when_all_free_used(self):
+        prev = {"transfers_used": 2, "free_available": 2, "chip": None}
+        self.assertEqual(free_transfers(prev), 2)
+
+    def test_no_rollover_after_chip_matchday(self):
+        prev = {"transfers_used": 8, "free_available": 2, "chip": "wildcard"}
+        self.assertEqual(free_transfers(prev), 2)
+
+    def test_rollover_caps_at_one(self):
+        # Even with 3 free available and none used, only one rolls.
+        prev = {"transfers_used": 0, "free_available": 3, "chip": None}
+        self.assertEqual(free_transfers(prev), 3)
+
+    def test_cost_within_free_allowance(self):
+        self.assertEqual(transfer_cost(2, 2), 0)
+        self.assertEqual(transfer_cost(1, 3), 0)
+
+    def test_extra_transfers_cost_four_each(self):
+        self.assertEqual(transfer_cost(3, 2), 4)
+        self.assertEqual(transfer_cost(5, 2), 12)
+
+    def test_chip_makes_all_transfers_free(self):
+        self.assertEqual(transfer_cost(9, 2, chip="wildcard"), 0)
+        self.assertEqual(transfer_cost(9, 2, chip="limitless"), 0)
+
+
+class TestCaptainAndTotals(unittest.TestCase):
+    def test_captain_doubles(self):
+        self.assertEqual(projected_total(85.85, 8.73), 94.58)
+
+    def test_apply_transfer_like_for_like(self):
+        squad = _valid_squad()
+        new = apply_transfer(
+            squad, "FW Three", _player("FW New", "F", "Inter")
+        )
+        self.assertEqual(len(new), 15)
+        self.assertIn("FW New", [p["name"] for p in new])
+        self.assertNotIn("FW Three", [p["name"] for p in new])
+        # Original list untouched.
+        self.assertIn("FW Three", [p["name"] for p in squad])
+
+    def test_apply_transfer_wrong_position(self):
+        squad = _valid_squad()
+        with self.assertRaises(ValueError):
+            apply_transfer(squad, "FW Three", _player("DF New", "D", "Inter"))
+
+    def test_apply_transfer_already_in_squad(self):
+        squad = _valid_squad()
+        with self.assertRaises(ValueError):
+            apply_transfer(squad, "FW Three", _player("FW One", "F", "Inter"))
+
+    def test_apply_transfer_unknown_out(self):
+        with self.assertRaises(ValueError):
+            apply_transfer(
+                _valid_squad(), "Nobody", _player("FW New", "F", "Inter")
+            )
+
+
+class TestSuggestions(unittest.TestCase):
+    def _pool(self):
+        return [
+            {"player": "GK One", "position": "G", "team": "Arsenal",
+             "expected_points": 5.0},
+            {"player": "GK Star", "position": "G", "team": "Inter",
+             "expected_points": 7.5},
+            {"player": "FW One", "position": "F", "team": "Paris Saint-Germain",
+             "expected_points": 8.0},
+            {"player": "FW Star", "position": "F", "team": "Inter",
+             "expected_points": 9.0, "injury_status": "DOUBT"},
+            {"player": "FW Worse", "position": "F", "team": "Inter",
+             "expected_points": 6.0},
+        ]
+
+    def test_suggests_better_player_not_in_squad(self):
+        squad = _valid_squad()
+        xi = ["GK One", "FW One"]
+        out = suggest_transfers(squad, self._pool(), xi)
+        self.assertEqual(len(out), 2)
+        self.assertEqual(out[0]["out"], "GK One")
+        self.assertEqual(out[0]["in"], "GK Star")
+        self.assertEqual(out[0]["gain"], 2.5)
+        self.assertFalse(out[0]["in_doubt"])
+
+    def test_doubt_flag_carried(self):
+        squad = _valid_squad()
+        out = suggest_transfers(squad, self._pool(), ["FW One"])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["in"], "FW Star")
+        self.assertTrue(out[0]["in_doubt"])
+
+    def test_no_suggestion_when_nothing_better(self):
+        squad = _valid_squad()
+        pool = [
+            {"player": "FW One", "position": "F",
+             "team": "Paris Saint-Germain", "expected_points": 8.0},
+            {"player": "FW Worse", "position": "F", "team": "Inter",
+             "expected_points": 6.0},
+        ]
+        self.assertEqual(suggest_transfers(squad, pool, ["FW One"]), [])
+
+    def test_player_missing_from_pool_skipped(self):
+        squad = _valid_squad()
+        self.assertEqual(suggest_transfers(squad, self._pool(), ["Ghost"]), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
