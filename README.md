@@ -178,10 +178,19 @@ Folder: `/docs`.
 
 - **Data source:** the ESPN public API (no key needed). `src/ucl/espn.py` is
   the only module that talks to ESPN, so the source can be swapped later.
-  Injuries come from API-Football (`src/ucl/api_football.py`, key from the
-  `API_FOOTBALL_KEY` environment variable or the repo secret of the same
-  name) with the Fantasy Premier League bootstrap data as a keyless
-  fallback for Premier League clubs (`src/ucl/fpl.py`).
+  Injuries come from FotMob (`src/ucl/fotmob.py`, keyless) for all 36
+  clubs, with the Fantasy Premier League bootstrap data as the source
+  for Premier League clubs (`src/ucl/fpl.py`) — it has exact return
+  dates and chance-of-playing percentages. API-Football
+  (`src/ucl/api_football.py`, key from the `API_FOOTBALL_KEY`
+  environment variable or the repo secret of the same name) is tried
+  first via a date-only probe (`/injuries?date=`); if that returns
+  real current-season injuries it becomes the primary source, because
+  it is the only one of the three with terms that allow this use.
+  FotMob is unofficial and its terms ban automated retrieval, so it
+  lives in its own isolated module with graceful degradation: if it
+  fails, the refresh keeps the previous data and players show
+  "No injury data available" rather than AVAILABLE.
 - **Cache:** a local SQLite database (`data/ucl.db`) holds teams, standings,
   matches, players, season stats and per-match goal/assist/card events.
 - **Injuries and doubts:** players recorded OUT are excluded from the best
@@ -190,11 +199,17 @@ Folder: `/docs`.
   projections and the watch list. The scout view only says AVAILABLE when
   a real injury source has reported for the player's league or team and
   the player is absent from it; with no injury data at all it says
-  "No injury data available" — never AVAILABLE. Free API-Football keys
-  do not cover the current season (the API answers with a plan error),
-  so until the key can see season 2026 the UCL-wide injury data comes
-  from the FPL fallback for Premier League clubs only; other clubs show
-  "No injury data available".
+  "No injury data available" — never AVAILABLE. Return dates from FotMob
+  are fuzzy text ("Late January 2027", "About 1-2 weeks") and are stored
+  verbatim, never parsed into a date, and shown with the day FotMob last
+  updated them — an early estimate can be optimistic. Free
+  API-Football keys do not cover the current season (the API answers
+  with a plan error), so the date probe is expected to fail until the
+  key can see season 2026; the app records the probe outcome in the
+  store (`injuries_api_football_date_probe`) so the scheduled run's
+  logs show which source was used. Injuries refresh daily on their own
+  (`ucl refresh-injuries`, Mon/Tue/Thu/Fri/Sat in the scheduled
+  workflow) as well as in the full refresh on Wednesdays and Sundays.
 - **Fantasy points:** the official UCL Fantasy scoring rules (2025-26 and
   2026-27 are the same): appearance 1, 60+ minutes 1, goal 4 (forward) /
   5 (midfielder) / 6 (defender or goalkeeper), goal from outside the box
@@ -237,8 +252,8 @@ Folder: `/docs`.
   Greek, Norwegian or Cypriot leagues.
 - Injuries: ESPN's injury lists are empty even for teams with known
   injuries, so ESPN data never counts as injury coverage — availability
-  shows "No injury data available" unless API-Football or FPL has
-  reported for the player's league or team. API-Football's free tier
+  shows "No injury data available" unless FotMob, FPL or API-Football
+  has reported for the player's league or team. API-Football's free tier
   does not cover the current season; see "Injuries and doubts" above.
   Run `API_FOOTBALL_KEY=... python scripts/probe_api_football.py` to
   check whether a key can see season 2026 (run it on a machine that can
@@ -260,6 +275,8 @@ scripts/
 src/ucl/
   espn.py               The only module that talks to ESPN
   api_football.py       API-Football injuries client (keyed)
+  fotmob.py             FotMob injuries client (keyless, all 36 clubs;
+                        unofficial — see "How it works")
   fpl.py                Fantasy Premier League injuries (keyless,
                         Premier League clubs only)
   injuries.py           Maps injury records onto cached players
