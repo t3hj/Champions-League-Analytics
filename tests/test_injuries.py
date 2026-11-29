@@ -10,9 +10,12 @@ from unittest.mock import Mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.api_football import ApiFootballPlanError
+from ucl.fotmob import FotMobError
 from ucl.injuries import (
     match_player,
+    probe_api_football_date,
     refresh_api_football_injuries,
+    refresh_fotmob_injuries,
     refresh_fpl_injuries,
 )
 from ucl.store import Store
@@ -249,6 +252,209 @@ class TestRefreshApiFootball(unittest.TestCase):
         # Nothing stored, no coverage claimed.
         self.assertEqual(self.store.injuries_for_player("k1"), [])
         self.assertEqual(self.store.injury_coverage(), {})
+
+
+class TestRefreshFotmob(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.tmp.close()
+        self.store = Store(self.tmp.name)
+        _seed(self.store)
+        self.client = Mock()
+        self.client.league_teams.return_value = [
+            {"fotmob_id": 9823, "name": "Bayern München"},
+            {"fotmob_id": 9825, "name": "Arsenal"},
+        ]
+        self.client.unavailable.side_effect = lambda team_id: {
+            9823: [
+                {
+                    "fotmob_player_id": 1156141, "name": "Jamal Musiala",
+                    "injury_id": 69, "expected_return": "Early January 2027",
+                    "type": "injury",
+                },
+                {
+                    "fotmob_player_id": 194165, "name": "Harry Kane",
+                    "injury_id": 30, "expected_return": "Late January 2027",
+                    "type": "injury",
+                },
+                {
+                    "fotmob_player_id": 1029063, "name": "Michael Olise",
+                    "injury_id": 21, "expected_return": "About 1-2 weeks",
+                    "type": "injury",
+                },
+                {
+                    "fotmob_player_id": 751202,
+                    "name": "Alphonso Davies",
+                    "injury_id": 115, "expected_return": "Doubtful",
+                    "type": "injury",
+                },
+                {
+                    "fotmob_player_id": 385437, "name": "Serge Gnabry",
+                    "injury_id": 42, "expected_return": "Back in training",
+                    "type": "injury",
+                },
+            ],
+            9825: [],
+        }[team_id]
+        self.client.player_data.side_effect = lambda player_id: {
+            194165: {
+                "injury_name": "Ankle injury",
+                "expected_return": "Late January 2027",
+                "last_updated": "2026-11-20",
+            },
+            1029063: {
+                "injury_name": "Foot injury",
+                "expected_return": "About 1-2 weeks",
+                "last_updated": "2026-11-26",
+            },
+            751202: {
+                "injury_name": "Hamstring injury",
+                "expected_return": "Doubtful",
+                "last_updated": "2026-11-21",
+            },
+        }.get(player_id) or {
+            "injury_name": None, "expected_return": None,
+            "last_updated": None,
+        }
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_kane_davies_out_olise_doubt(self):
+        summary = refresh_fotmob_injuries(self.store, self.client)
+        # Musiala and Gnabry are not in the seeded cache: unmatched.
+        self.assertEqual(summary["matched"], 3)
+        self.assertEqual(summary["out"], 2)
+        self.assertEqual(summary["doubt"], 1)
+        self.assertEqual(len(summary["unmatched"]), 2)
+        rows = {r["espn_id"]: r for r in
+                self.store.conn.execute("SELECT * FROM injuries").fetchall()}
+        self.assertEqual(rows["k1"]["status"], "OUT")
+        self.assertEqual(rows["k1"]["injury_type"], "Ankle injury")
+        # Fuzzy return text is stored verbatim, never as a date.
+        self.assertIsNone(rows["k1"]["return_date"])
+        self.assertIn("Late January 2027", rows["k1"]["detail"])
+        self.assertIn("last updated 20 Nov 2026", rows["k1"]["detail"])
+        self.assertEqual(rows["k2"]["status"], "OUT")
+        self.assertIn("About 1-2 weeks", rows["k2"]["detail"])
+        self.assertEqual(rows["k3"]["status"], "DOUBT")
+        self.assertEqual(rows["k3"]["injury_type"], "Hamstring injury")
+        # League coverage is set, so uninjured players are AVAILABLE.
+        coverage = self.store.injury_coverage()
+        self.assertIn("league:uefa.champions", coverage)
+        self.assertEqual(
+            coverage["league:uefa.champions"]["source"], "fotmob"
+        )
+
+    def test_one_club_failing_does_not_block_the_rest(self):
+        self.client.unavailable.side_effect = lambda team_id: (
+            (_ for _ in ()).throw(FotMobError("down"))
+            if team_id == 9825
+            else [
+                {
+                    "fotmob_player_id": 194165, "name": "Harry Kane",
+                    "injury_id": 30, "expected_return": "Late January 2027",
+                    "type": "injury",
+                }
+            ]
+        )
+        summary = refresh_fotmob_injuries(self.store, self.client)
+        self.assertEqual(summary["matched"], 1)
+        self.assertEqual(summary["failed_teams"], ["Arsenal"])
+
+    def test_suspicious_empty_result_stores_nothing(self):
+        self.client.unavailable.side_effect = None
+        self.client.unavailable.return_value = []
+        summary = refresh_fotmob_injuries(self.store, self.client)
+        self.assertEqual(summary["matched"], 0)
+        self.assertTrue(summary["suspicious_empty"])
+        self.assertEqual(
+            self.store.conn.execute("SELECT * FROM injuries").fetchall(), []
+        )
+        self.assertEqual(self.store.injury_coverage(), {})
+
+    def test_player_data_failure_still_stores_the_row(self):
+        self.client.player_data.side_effect = FotMobError("down")
+        summary = refresh_fotmob_injuries(self.store, self.client)
+        self.assertEqual(summary["matched"], 3)
+        self.assertEqual(summary["enriched"], 0)
+        rows = {r["espn_id"]: r for r in
+                self.store.conn.execute("SELECT * FROM injuries").fetchall()}
+        self.assertIn("Late January 2027", rows["k1"]["detail"])
+        self.assertNotIn("last updated", rows["k1"]["detail"])
+
+    def test_club_list_failure_propagates(self):
+        self.client.league_teams.side_effect = FotMobError("down")
+        with self.assertRaises(FotMobError):
+            refresh_fotmob_injuries(self.store, self.client)
+        self.assertEqual(
+            self.store.conn.execute("SELECT * FROM injuries").fetchall(), []
+        )
+
+
+class TestProbeApiFootballDate(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.tmp.close()
+        self.store = Store(self.tmp.name)
+        _seed(self.store)
+        self.client = Mock()
+        self.client.date_injuries.return_value = AF_INJURIES
+        self.client.sidelined.return_value = "2027-02-20"
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_probe_ok_stores_without_enrichment(self):
+        summary = probe_api_football_date(self.store, self.client, "2026-11-28")
+        self.assertEqual(summary["probe"], "ok")
+        self.assertEqual(summary["via"], "date-probe")
+        self.assertEqual(summary["matched"], 3)
+        self.assertEqual(summary["out"], 2)
+        self.assertEqual(summary["doubt"], 1)
+        # No /sidelined calls: the date probe does not enrich.
+        self.client.sidelined.assert_not_called()
+        rows = {r["espn_id"]: r for r in
+                self.store.conn.execute("SELECT * FROM injuries").fetchall()}
+        self.assertEqual(rows["k1"]["status"], "OUT")
+        self.assertIsNone(rows["k1"]["return_date"])
+        coverage = self.store.injury_coverage()
+        self.assertEqual(
+            coverage["league:uefa.champions"]["source"], "api-football"
+        )
+        self.assertEqual(
+            self.store.get_meta("injuries_api_football_date_probe"), "ok"
+        )
+
+    def test_probe_plan_error_stores_nothing(self):
+        self.client.date_injuries.side_effect = ApiFootballPlanError(
+            "Free plans do not have access to this season"
+        )
+        summary = probe_api_football_date(self.store, self.client, "2026-11-28")
+        self.assertEqual(summary["probe"], "plan_error")
+        self.assertEqual(summary["matched"], 0)
+        self.assertEqual(
+            self.store.conn.execute("SELECT * FROM injuries").fetchall(), []
+        )
+        self.assertEqual(self.store.injury_coverage(), {})
+        self.assertEqual(
+            self.store.get_meta("injuries_api_football_date_probe"),
+            "plan_error",
+        )
+
+    def test_probe_empty_stores_nothing(self):
+        self.client.date_injuries.return_value = []
+        summary = probe_api_football_date(self.store, self.client, "2026-11-28")
+        self.assertEqual(summary["probe"], "empty")
+        self.assertEqual(summary["matched"], 0)
+        self.assertEqual(
+            self.store.conn.execute("SELECT * FROM injuries").fetchall(), []
+        )
+        self.assertEqual(
+            self.store.get_meta("injuries_api_football_date_probe"), "empty"
+        )
 
 
 class TestRefreshFpl(unittest.TestCase):
