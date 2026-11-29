@@ -463,15 +463,40 @@ class Store:
 
     def injuries_for_player(self, espn_id):
         """Injury rows for a player, best source first:
-        API-Football (UCL-wide), then FPL (Premier League clubs),
+        API-Football (UCL-wide — rows only exist when its date
+        probe returned real data), then FPL for Premier League
+        clubs (it has exact return dates and chance-of-playing
+        percentages) or FotMob elsewhere, then the other source,
         then ESPN (whose lists are often empty)."""
         rows = self.conn.execute(
-            "SELECT * FROM injuries WHERE espn_id = ? "
-            "ORDER BY CASE source "
-            "WHEN 'api-football' THEN 0 WHEN 'fpl' THEN 1 ELSE 2 END",
+            "SELECT * FROM injuries WHERE espn_id = ?",
             (str(espn_id),),
         ).fetchall()
-        return [dict(row) for row in rows]
+        rows = [dict(row) for row in rows]
+        coverage = self.injury_coverage()
+        player = self.conn.execute(
+            "SELECT team_id FROM players WHERE espn_id = ?",
+            (str(espn_id),),
+        ).fetchone()
+        fpl_covered = bool(
+            player
+            and player["team_id"]
+            and coverage.get(f"team:{player['team_id']}", {}).get("source")
+            == "fpl"
+        )
+
+        def _rank(row):
+            source = row.get("source")
+            if source == "api-football":
+                return 0
+            if source == "fpl":
+                return 1 if fpl_covered else 2
+            if source == "fotmob":
+                return 2 if fpl_covered else 1
+            return 3
+
+        rows.sort(key=_rank)
+        return rows
 
     # -- injury coverage --------------------------------------------
     # A scope is "league:<slug>" (API-Football covers a whole

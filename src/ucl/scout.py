@@ -138,10 +138,11 @@ def injury_flag(store, espn_id):
     """Normalised injury status for a player, or None if no injury
     source lists them. Returns {"status": "OUT" | "DOUBT" |
     "SUSPENDED", "injury_type", "return_date", "detail", "source"}.
-    Best source first (API-Football, then FPL, then ESPN — see
-    store.injuries_for_player). Legacy ESPN rows carry free-text
-    statuses ("Out", "Doubtful", ...); unknown status text is
-    flagged as a doubt rather than trusted."""
+    Best source first (API-Football, then FPL for Premier League
+    clubs or FotMob elsewhere — see store.injuries_for_player).
+    Legacy ESPN rows carry free-text statuses ("Out", "Doubtful",
+    ...); unknown status text is flagged as a doubt rather than
+    trusted."""
     for row in store.injuries_for_player(espn_id):
         raw = (row.get("status") or "").strip().upper()
         if raw in ("OUT", "INJURED"):

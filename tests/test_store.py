@@ -179,6 +179,96 @@ class TestMultiSourceInjuries(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["source"], "api-football")
 
+    def test_fotmob_beats_fpl_for_non_pl_club(self):
+        # A Bayern player has no FPL coverage, so FotMob wins
+        # over FPL even though both list him.
+        self.store.upsert_teams(
+            [{"espn_id": "132", "name": "Bayern Munich",
+              "abbreviation": "BAY"}],
+            "uefa.champions",
+        )
+        self.store.upsert_players(
+            [{"espn_id": "1", "name": "Harry Kane", "position": "F",
+              "position_name": "Forward", "team_id": "132", "jersey": 9,
+              "age": 33}]
+        )
+        self.store.upsert_injuries(
+            [{"athlete_id": "1", "status": "DOUBT", "detail": "Knock"}],
+            "uefa.champions",
+            source="fpl",
+        )
+        self.store.upsert_injuries(
+            [{"athlete_id": "1", "status": "OUT",
+              "detail": "Ankle injury"}],
+            "uefa.champions",
+            source="fotmob",
+        )
+        rows = self.store.injuries_for_player("1")
+        self.assertEqual(
+            [r["source"] for r in rows], ["fotmob", "fpl"]
+        )
+
+    def test_fpl_beats_fotmob_for_pl_club(self):
+        # An Arsenal player has FPL coverage, so FPL wins: it has
+        # exact return dates and chance-of-playing percentages.
+        self.store.upsert_teams(
+            [{"espn_id": "359", "name": "Arsenal",
+              "abbreviation": "ARS"}],
+            "uefa.champions",
+        )
+        self.store.upsert_players(
+            [{"espn_id": "1", "name": "Bukayo Saka", "position": "F",
+              "position_name": "Forward", "team_id": "359", "jersey": 7,
+              "age": 25}]
+        )
+        self.store.set_injury_coverage(
+            "team:359", "fpl", "2026-11-28T21:00:00Z"
+        )
+        self.store.upsert_injuries(
+            [{"athlete_id": "1", "status": "OUT",
+              "detail": "Thigh injury"}],
+            "uefa.champions",
+            source="fotmob",
+        )
+        self.store.upsert_injuries(
+            [{"athlete_id": "1", "status": "OUT", "detail": "Thigh injury",
+              "injury_type": "Thigh injury",
+              "return_date": "2026-12-20"}],
+            "uefa.champions",
+            source="fpl",
+        )
+        rows = self.store.injuries_for_player("1")
+        self.assertEqual(
+            [r["source"] for r in rows], ["fpl", "fotmob"]
+        )
+        self.assertEqual(rows[0]["return_date"], "2026-12-20")
+
+    def test_api_football_first_regardless_of_club(self):
+        self.store.upsert_teams(
+            [{"espn_id": "359", "name": "Arsenal",
+              "abbreviation": "ARS"}],
+            "uefa.champions",
+        )
+        self.store.upsert_players(
+            [{"espn_id": "1", "name": "Bukayo Saka", "position": "F",
+              "position_name": "Forward", "team_id": "359", "jersey": 7,
+              "age": 25}]
+        )
+        self.store.set_injury_coverage(
+            "team:359", "fpl", "2026-11-28T21:00:00Z"
+        )
+        for source in ("espn", "fotmob", "fpl", "api-football"):
+            self.store.upsert_injuries(
+                [{"athlete_id": "1", "status": "OUT", "detail": "X"}],
+                "uefa.champions",
+                source=source,
+            )
+        rows = self.store.injuries_for_player("1")
+        self.assertEqual(
+            [r["source"] for r in rows],
+            ["api-football", "fpl", "fotmob", "espn"],
+        )
+
     def test_injury_coverage_round_trip(self):
         self.assertEqual(self.store.injury_coverage(), {})
         self.store.set_injury_coverage(
