@@ -189,7 +189,7 @@ def _refresh_players(client, store, team_competitions=None):
     (domestic league + cups). Players with at least one UCL
     appearance also get season stats for those competitions, so the
     scout view can show every competition they play in."""
-    from .espn import parse_injuries, parse_roster_starts
+    from .espn import parse_roster_starts
 
     team_competitions = team_competitions or {}
     page = client.athletes_page(UCL, page=1, page_size=1000)
@@ -278,73 +278,101 @@ def _refresh_players(client, store, team_competitions=None):
     print(f"Recorded {starts_recorded} starter/bench records.")
 
 
-def _refresh_injuries(client, store, leagues):
-    """Fetch injury lists for the given leagues. ESPN's lists are
-    often empty even when players are known to be out, so an empty
-    result means "no data", not "everyone is fit"."""
-    from .espn import parse_injuries
+def _refresh_injuries(store):
+    """Refresh injury data only (used by refresh and by the
+    standalone refresh-injuries command).
 
-    refreshed_at = datetime.now(timezone.utc).isoformat()
-    for league in sorted(set(leagues)):
-        try:
-            injuries = parse_injuries(client.league_injuries(league))
-        except Exception:
-            injuries = []
-        store.upsert_injuries(injuries, league, updated=refreshed_at)
-        if injuries:
-            print(f"  {league}: {len(injuries)} injured players recorded.")
-
-
-def _refresh_api_football_injuries(store):
-    """UCL injuries from API-Football (needs the API_FOOTBALL_KEY
-    environment variable). One request for the whole league.
-    Skipped when no key is set. A plan refusal is reported, not
-    hidden: free API-Football keys do not cover the current season,
-    so the refresh says so instead of pretending there are no
-    injuries. A failed fetch keeps the previous data."""
+    Order: API-Football's `?date=` probe first — the only clean
+    UCL-wide source, if its free-plan loophole works — then
+    FotMob for every club, then FPL for the Premier League
+    clubs (it has exact return dates and chance-of-playing
+    percentages). ESPN's injury endpoints return empty lists
+    even for teams with known injuries, so they are not called.
+    The /sidelined return-date enrichment stays off while on
+    the free plan. A source that fails leaves the previous data
+    in place and is logged; the refresh never crashes over it."""
     import os
 
-    from .api_football import ApiFootballClient, ApiFootballPlanError
-    from .injuries import refresh_api_football_injuries
+    from .api_football import ApiFootballClient, ApiFootballError
+    from .fotmob import FotMobClient, FotMobError
+    from .fpl import FplClient
+    from .injuries import (
+        probe_api_football_date,
+        refresh_api_football_injuries,
+        refresh_fotmob_injuries,
+        refresh_fpl_injuries,
+    )
 
-    if not os.environ.get("API_FOOTBALL_KEY"):
+    if os.environ.get("API_FOOTBALL_KEY"):
+        client = ApiFootballClient()
+        probe = None
+        try:
+            probe = probe_api_football_date(store, client)
+        except ApiFootballError as exc:
+            print(f"  API-Football date probe failed ({exc}); "
+                  "trying the season-scoped call.")
+        if probe is not None:
+            if probe["probe"] == "ok":
+                print(f"  API-Football injuries (?date= probe): "
+                      f"{probe['matched']} players "
+                      f"({probe['out']} out, {probe['doubt']} doubtful).")
+                # The clean source worked for every club — nothing
+                # else is needed.
+                return
+            if probe["probe"] == "plan_error":
+                print("  API-Football ?date= probe refused by the free "
+                      "plan; using FotMob instead.")
+            else:
+                print("  API-Football ?date= probe returned no injuries; "
+                      "using FotMob instead.")
+            try:
+                summary = refresh_api_football_injuries(
+                    store, client, enrich_return_dates=False
+                )
+            except ApiFootballError as exc:
+                print(f"  API-Football: {exc} — no injury data "
+                      "from this source.")
+            else:
+                print(f"  API-Football injuries (season-scoped): "
+                      f"{summary['matched']} players "
+                      f"({summary['out']} out, "
+                      f"{summary['doubt']} doubtful).")
+                return
+    else:
         print("  API-Football: no key set — injury data skipped "
               "(set API_FOOTBALL_KEY to enable it).")
-        return
     try:
-        client = ApiFootballClient()
-        summary = refresh_api_football_injuries(store, client)
-    except ApiFootballPlanError as exc:
-        store.set_meta("injuries_api_football_error", str(exc))
-        print(f"  API-Football: {exc} — no injury data from this source.")
-        return
-    except Exception as exc:
-        store.set_meta("injuries_api_football_error", str(exc))
-        print(f"  API-Football: injury fetch failed ({exc}) — "
+        summary = refresh_fotmob_injuries(store, FotMobClient())
+    except FotMobError as exc:
+        print(f"  FotMob: injury fetch failed ({exc}) — "
               "keeping previous data.")
-        return
-    store.set_meta("injuries_api_football_error", "")
-    print(f"  API-Football: {summary['matched']} injured/doubtful "
-          f"players ({summary['out']} out, {summary['doubt']} doubtful).")
-    if summary["unmatched"]:
-        names = ", ".join(u["name"] for u in summary["unmatched"][:5])
-        print(f"    Unmatched (not in the cache): {names}")
-
-
-def _refresh_fpl_injuries(store):
-    """Premier League injuries from the FPL bootstrap data
-    (keyless, one request). Covers Premier League clubs only."""
-    from .fpl import FplClient
-    from .injuries import refresh_fpl_injuries
-
+        summary = None
+    if summary is not None:
+        if summary.get("suspicious_empty"):
+            print("  FotMob listed no unavailable players at all — "
+                  "keeping the previous injury data.")
+        else:
+            print(f"  FotMob injuries: {summary['matched']} players "
+                  f"({summary['out']} out, {summary['doubt']} doubtful) "
+                  f"across {summary['covered_teams']} clubs.")
+            if summary["unmatched"]:
+                names = ", ".join(
+                    u["name"] for u in summary["unmatched"][:5]
+                )
+                print(f"    Unmatched (not in the cache): {names}")
+            if summary["failed_teams"]:
+                print("    FotMob clubs that failed: "
+                      + ", ".join(summary["failed_teams"]))
     try:
-        client = FplClient()
-        summary = refresh_fpl_injuries(store, client)
+        fpl_summary = refresh_fpl_injuries(store, FplClient())
     except Exception as exc:
-        print(f"  FPL: injury fetch failed ({exc}) — keeping previous data.")
-        return
-    print(f"  FPL: {summary['matched']} injured/doubtful Premier League "
-          f"players ({summary['out']} out, {summary['doubt']} doubtful).")
+        print(f"  FPL: injury fetch failed ({exc}) — "
+              "keeping previous data.")
+        fpl_summary = None
+    if fpl_summary is not None:
+        print(f"  FPL: {fpl_summary['matched']} injured/doubtful "
+              f"Premier League players ({fpl_summary['out']} out, "
+              f"{fpl_summary['doubt']} doubtful).")
 
 
 def _refresh_domestic(client, store, ucl_teams):
@@ -436,13 +464,7 @@ def cmd_refresh(args):
             comps.extend(team_to_cups.get(team["espn_id"], []))
             if comps:
                 team_competitions[team["espn_id"]] = comps
-        _refresh_injuries(
-            client, store,
-            [UCL] + list(team_to_league.values())
-            + [c for cups in team_to_cups.values() for c in cups],
-        )
-        _refresh_api_football_injuries(store)
-        _refresh_fpl_injuries(store)
+        _refresh_injuries(store)
         store.set_meta(
             "last_refresh", datetime.now(timezone.utc).isoformat()
         )
@@ -453,6 +475,21 @@ def cmd_refresh(args):
             store.set_meta(
                 "last_full_refresh", datetime.now(timezone.utc).isoformat()
             )
+        print(f"Cache: {store.db_path}")
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_refresh_injuries(args):
+    """Injuries only, without re-fetching teams, matches or
+    players — injuries change slowly, so this is the daily job."""
+    store = Store()
+    try:
+        _refresh_injuries(store)
+        store.set_meta(
+            "last_injuries_refresh", datetime.now(timezone.utc).isoformat()
+        )
         print(f"Cache: {store.db_path}")
     finally:
         store.close()
@@ -1183,6 +1220,11 @@ def build_parser():
     refresh.add_argument("--full", action="store_true",
                          help="Also re-fetch player stats (slower).")
     refresh.set_defaults(func=cmd_refresh)
+
+    refresh_injuries = sub.add_parser(
+        "refresh-injuries",
+        help="Refresh injury data only (API-Football probe, FotMob, FPL).")
+    refresh_injuries.set_defaults(func=cmd_refresh_injuries)
 
     table = sub.add_parser("table", help="Show the UCL league-phase table.")
     table.set_defaults(func=cmd_table)

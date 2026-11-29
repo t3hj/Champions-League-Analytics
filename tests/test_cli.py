@@ -1,13 +1,18 @@
 """Tests for the CLI report builders (offline, in-memory cache)."""
 
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.cli import (
+    _refresh_injuries,
+    build_parser,
+    cmd_refresh_injuries,
     format_fixtures,
     format_player_report,
     format_team_report,
@@ -285,6 +290,164 @@ class TestProjectFormat(unittest.TestCase):
 
         self.assertNotIn("[DOUBT]", format_project(self.store, limit=10))
         self.assertNotIn("[DOUBT]", format_watch(self.store, limit=10))
+
+
+class TestRefreshInjuriesCommand(unittest.TestCase):
+    """The injuries refresh wires API-Football (probe), FotMob and
+    FPL together and never calls ESPN's injury endpoints (they
+    return empty lists). Clients are mocked; the refresh functions
+    themselves run for real."""
+
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.tmp.close()
+        self.store = Store(self.tmp.name)
+        from test_injuries import _seed as injuries_seed
+
+        injuries_seed(self.store)
+
+        fotmob = Mock()
+        fotmob.league_teams.return_value = [
+            {"fotmob_id": 9823, "name": "Bayern München"},
+            {"fotmob_id": 9825, "name": "Arsenal"},
+        ]
+        fotmob.unavailable.side_effect = lambda team_id: {
+            9823: [
+                {
+                    "fotmob_player_id": 194165, "name": "Harry Kane",
+                    "injury_id": 30, "expected_return": "Late January 2027",
+                    "type": "injury",
+                },
+                {
+                    "fotmob_player_id": 1029063, "name": "Michael Olise",
+                    "injury_id": 21, "expected_return": "About 1-2 weeks",
+                    "type": "injury",
+                },
+                {
+                    "fotmob_player_id": 751202,
+                    "name": "Alphonso Davies",
+                    "injury_id": 115, "expected_return": "Doubtful",
+                    "type": "injury",
+                },
+            ],
+            9825: [],
+        }[team_id]
+        fotmob.player_data.side_effect = lambda player_id: {
+            194165: {
+                "injury_name": "Ankle injury",
+                "expected_return": "Late January 2027",
+                "last_updated": "2026-11-20",
+            },
+        }.get(player_id) or {
+            "injury_name": None, "expected_return": None,
+            "last_updated": None,
+        }
+        self.fotmob = fotmob
+
+        from test_injuries import FPL_INJURIES
+
+        fpl = Mock()
+        fpl.injuries.return_value = FPL_INJURIES
+        self.fpl = fpl
+
+        from test_injuries import AF_INJURIES
+
+        self.af_injuries = AF_INJURIES
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def _patches(self, af_client):
+        return (
+            patch("ucl.api_football.ApiFootballClient",
+                  return_value=af_client),
+            patch("ucl.fotmob.FotMobClient", return_value=self.fotmob),
+            patch("ucl.fpl.FplClient", return_value=self.fpl),
+        )
+
+    def _run(self, af_client):
+        af_patch, fotmob_patch, fpl_patch = self._patches(af_client)
+        with af_patch, fotmob_patch, fpl_patch:
+            _refresh_injuries(self.store)
+
+    def test_no_key_runs_fotmob_and_fpl_not_api_football(self):
+        af_client = Mock()
+        with patch.dict(os.environ):
+            os.environ.pop("API_FOOTBALL_KEY", None)
+            self._run(af_client)
+        af_client.date_injuries.assert_not_called()
+        kane = self.store.injuries_for_player("k1")[0]
+        self.assertEqual(kane["source"], "fotmob")
+        self.assertEqual(kane["status"], "OUT")
+        davies = self.store.injuries_for_player("k3")[0]
+        self.assertEqual(davies["status"], "DOUBT")
+        saka = self.store.injuries_for_player("a1")[0]
+        self.assertEqual(saka["source"], "fpl")
+        self.assertEqual(saka["status"], "OUT")
+        self.assertEqual(saka["return_date"], "2026-12-20")
+        coverage = self.store.injury_coverage()
+        self.assertEqual(
+            coverage["league:uefa.champions"]["source"], "fotmob"
+        )
+        self.assertEqual(coverage["team:359"]["source"], "fpl")
+
+    def test_probe_ok_skips_fotmob_and_fpl(self):
+        af_client = Mock()
+        af_client.date_injuries.return_value = self.af_injuries
+        with patch.dict(os.environ, {"API_FOOTBALL_KEY": "test-key"}):
+            self._run(af_client)
+        self.fotmob.league_teams.assert_not_called()
+        self.fpl.injuries.assert_not_called()
+        kane = self.store.injuries_for_player("k1")[0]
+        self.assertEqual(kane["source"], "api-football")
+        self.assertEqual(kane["status"], "OUT")
+        self.assertEqual(
+            self.store.get_meta("injuries_api_football_date_probe"), "ok"
+        )
+
+    def test_probe_plan_error_falls_through_to_fotmob_and_fpl(self):
+        from ucl.api_football import ApiFootballPlanError
+
+        af_client = Mock()
+        af_client.date_injuries.side_effect = ApiFootballPlanError(
+            "Free plans do not have access to this season"
+        )
+        af_client.league_injuries.side_effect = ApiFootballPlanError(
+            "Free plans do not have access to this season"
+        )
+        with patch.dict(os.environ, {"API_FOOTBALL_KEY": "test-key"}):
+            self._run(af_client)
+        self.assertEqual(
+            self.store.get_meta("injuries_api_football_date_probe"),
+            "plan_error",
+        )
+        kane = self.store.injuries_for_player("k1")[0]
+        self.assertEqual(kane["source"], "fotmob")
+        self.assertEqual(kane["status"], "OUT")
+        saka = self.store.injuries_for_player("a1")[0]
+        self.assertEqual(saka["source"], "fpl")
+
+    def test_fotmob_down_still_runs_fpl_and_never_crashes(self):
+        from ucl.fotmob import FotMobError
+
+        self.fotmob.league_teams.side_effect = FotMobError("down")
+        af_client = Mock()
+        with patch.dict(os.environ):
+            os.environ.pop("API_FOOTBALL_KEY", None)
+            self._run(af_client)
+        saka = self.store.injuries_for_player("a1")[0]
+        self.assertEqual(saka["source"], "fpl")
+        self.assertEqual(saka["status"], "OUT")
+        # No league coverage: uninjured players are NO DATA, not
+        # AVAILABLE.
+        self.assertNotIn(
+            "league:uefa.champions", self.store.injury_coverage()
+        )
+
+    def test_refresh_injuries_command_is_registered(self):
+        args = build_parser().parse_args(["refresh-injuries"])
+        self.assertIs(args.func, cmd_refresh_injuries)
 
 
 if __name__ == "__main__":
