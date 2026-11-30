@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .form import form_string
 from .elimination import team_status, zone_label
+from .points import CLEAN_SHEET_POINTS
 
 UCL = "uefa.champions"
 
@@ -13,10 +14,119 @@ UCL = "uefa.champions"
 def build_payload(store):
     from .picks import watch_list
     from .project import rank_players
+    from .scout import discipline, fixture_difficulty, injury_flag
     from .xi import FORMATIONS, alternates, best_xi, gameweek_clusters
 
     clusters = gameweek_clusters(store, count=4)
     current = clusters[0] if clusters else None
+
+    # Dates of this matchday's Tue/Wed pair, for the per-day
+    # captain picks on the dashboard. UCL matchdays are Tue/Wed
+    # pairs; the earliest fixture date is Tuesday.
+    if current is not None:
+        dates = sorted(
+            {
+                (f.get("date") or "")[:10]
+                for f in current["fixtures"]
+                if f.get("date")
+            }
+        )
+        matchday_dates = {
+            "tue": dates[0] if dates else None,
+            "wed": dates[1] if len(dates) > 1 else None,
+        }
+    else:
+        matchday_dates = {"tue": None, "wed": None}
+
+    # Next three fixtures per team, rated by opponent strength
+    # and home/away (score 0.5–3.5, lower is easier), for the
+    # fixture-difficulty strip and sort on the dashboard.
+    abbr = {
+        str(row["espn_id"]): (row["abbreviation"] or "")
+        for row in store.conn.execute(
+            "SELECT espn_id, abbreviation FROM teams"
+        )
+    }
+    fixtures_map = {}
+    for row in store.standings(UCL):
+        fixtures = fixture_difficulty(store, row["espn_id"], count=3)
+        for fx in fixtures:
+            fx["opponent_abbr"] = abbr.get(
+                str(fx.get("opponent_id")), ""
+            ) or (fx.get("opponent") or "")[:3].upper()
+        fixtures_map[row.get("name") or "?"] = fixtures
+
+    # Players ruled out by injury, joined to the player pool so
+    # the dashboard can say why a name is missing instead of
+    # silently dropping it. Ordered by goals + assists this
+    # season, so the names a manager would actually miss (Kane,
+    # Olise) come first, and capped at 15 — the rest are in the
+    # store and the dashboard never shows more than a short list.
+    ruled = []
+    for (espn_id,) in store.conn.execute(
+        "SELECT DISTINCT espn_id FROM injuries WHERE UPPER(status) = 'OUT'"
+    ):
+        flag = injury_flag(store, str(espn_id))
+        if flag is None or flag["status"] != "OUT":
+            continue
+        player = store.conn.execute(
+            "SELECT * FROM players WHERE espn_id = ?", (str(espn_id),)
+        ).fetchone()
+        if player is None:
+            continue
+        team = store.get_team(player["team_id"])
+        stats = store.player_stats(str(espn_id)) or {}
+        relevance = int(stats.get("goals") or 0) + int(
+            stats.get("assists") or 0
+        )
+        ruled.append(
+            (
+                relevance,
+                {
+                    "player": player["name"],
+                    "team": team["name"] if team else "?",
+                    "detail": flag["detail"],
+                    "source": flag["source"],
+                },
+            )
+        )
+    ruled.sort(key=lambda t: (-t[0], t[1]["player"]))
+    ruled_out = [entry for _, entry in ruled[:15]]
+
+    def _enrich(entry):
+        """Extra fields for a pool/projection entry: the fixture
+        date (for the Tue/Wed split), the next-fixture difficulty
+        score, the expected-points breakdown, discipline flags and,
+        for goalkeepers and defenders, the clean-sheet
+        probability."""
+        fixture = entry.get("fixture") or {}
+        breakdown = entry.get("breakdown") or {}
+        pos = (entry["player"].get("position") or "").upper()
+        next_fx = (fixtures_map.get(entry["team_name"]) or [None])[0]
+        cs_prob = None
+        if pos in ("G", "D") and "clean sheet" in breakdown:
+            value = CLEAN_SHEET_POINTS.get(pos, 0)
+            if value:
+                cs_prob = round(breakdown["clean sheet"] / value, 2)
+        disc = discipline(store, entry["player"]["espn_id"])
+        return {
+            "fixture_date": (fixture.get("date") or "")[:10] or None,
+            "fixture_rating": next_fx["score"] if next_fx else None,
+            "breakdown": {
+                k: breakdown[k]
+                for k in (
+                    "appearance", "goals", "assists", "clean sheet", "saves",
+                )
+                if k in breakdown
+            },
+            "discipline": {
+                "yellows": disc.get("yellow_cards", 0),
+                "reds": disc.get("red_cards", 0),
+                "risk": disc.get("risk"),
+                "suspended": bool(disc.get("suspended")),
+            },
+            "clean_sheet_prob": cs_prob,
+        }
 
     payload = {
         "generated_at": store.get_meta("last_refresh"),
@@ -37,6 +147,19 @@ def build_payload(store):
         "xi_by_formation": {},
         "upcoming_xi": [],
         "alternates": {},
+        # When the injury data was last refreshed (store meta
+        # last_injuries_refresh). The dashboard shows it so a stale
+        # or missing injury feed is visible, and the workflow guard
+        # asserts it is recent before publishing.
+        "injuries_updated": store.get_meta("last_injuries_refresh"),
+        # Players ruled out by injury (name, team, detail, source).
+        "ruled_out": ruled_out,
+        # Next three fixtures per team, for the dashboard's
+        # fixture-difficulty strip and sort.
+        "fixtures": fixtures_map,
+        # Dates of this matchday's Tue/Wed pair, for the per-day
+        # captain picks.
+        "matchday_dates": matchday_dates,
         # Fantasy prices are not published by UEFA through any API,
         # so the dashboard shows no price or value column.
         "prices_available": False,
@@ -66,6 +189,7 @@ def build_payload(store):
                     "fixture": fixture_text,
                     "injury_status": entry.get("injury_status"),
                     "injury_detail": entry.get("injury_detail"),
+                    **_enrich(entry),
                 }
             )
     for row in store.standings(UCL):
@@ -119,6 +243,7 @@ def build_payload(store):
                 "fixture": fixture_text,
                 "expected_points": round(entry["expected_points"], 2),
                 "injury_status": entry.get("injury_status"),
+                **_enrich(entry),
             }
         )
 
@@ -129,6 +254,7 @@ def build_payload(store):
             "formation": xi["formation"],
             "label": xi["label"],
             "captain": xi["captain"],
+            "captains": xi.get("captains"),
             "total_points": xi["total_points"],
             "total_points_no_captain": xi["total_points_no_captain"],
             "players": [

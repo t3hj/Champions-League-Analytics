@@ -60,6 +60,85 @@ class TestExport(unittest.TestCase):
         self.assertEqual(payload["watch"][0]["injury_status"], "DOUBT")
         self.assertIsNone(payload["projections"][1]["injury_status"])
 
+    def test_injuries_updated_and_ruled_out(self):
+        self.store.set_meta(
+            "last_injuries_refresh", "2026-11-29T00:17:06Z"
+        )
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "OUT",
+              "detail": "Ankle injury", "injury_type": "Ankle injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        payload = build_payload(self.store)
+        self.assertEqual(
+            payload["injuries_updated"], "2026-11-29T00:17:06Z"
+        )
+        ruled = payload["ruled_out"]
+        self.assertEqual(len(ruled), 1)
+        self.assertEqual(ruled[0]["player"], "Kylian Mbappé")
+        self.assertEqual(ruled[0]["team"], "Real Madrid")
+        self.assertIn("Ankle injury", ruled[0]["detail"])
+        self.assertEqual(ruled[0]["source"], "api-football")
+        # And he is absent from the pool — never present-and-null.
+        names = [p["player"] for p in payload["players"]]
+        self.assertNotIn("Kylian Mbappé", names)
+
+    def test_ruled_out_ordered_by_relevance(self):
+        # Two players out: the scorer (6 goals) must come before
+        # the bench player (0 goals), not alphabetically.
+        self.store.upsert_injuries(
+            [
+                {"athlete_id": "231388", "status": "OUT",
+                 "detail": "Ankle injury", "injury_type": "Ankle injury"},
+                {"athlete_id": "999", "status": "OUT",
+                 "detail": "Knee injury", "injury_type": "Knee injury"},
+            ],
+            "uefa.champions",
+            source="api-football",
+        )
+        payload = build_payload(self.store)
+        ruled = payload["ruled_out"]
+        self.assertEqual(len(ruled), 2)
+        self.assertEqual(ruled[0]["player"], "Kylian Mbappé")
+        self.assertEqual(ruled[1]["player"], "Bench Warmer")
+
+    def test_fixtures_and_matchday_dates(self):
+        # The seeded matchday is a single fixture, Tue 9 Dec 2026.
+        payload = build_payload(self.store)
+        self.assertEqual(
+            payload["matchday_dates"],
+            {"tue": "2026-12-09", "wed": None},
+        )
+        self.assertEqual(len(payload["fixtures"]), 3)
+        real = payload["fixtures"]["Real Madrid"]
+        self.assertEqual(len(real), 1)
+        self.assertEqual(real[0]["opponent"], "Barcelona")
+        self.assertEqual(real[0]["opponent_abbr"], "BAR")
+        self.assertIn(real[0]["rating"], ("EASY", "MEDIUM", "HARD"))
+        self.assertIsInstance(real[0]["score"], float)
+
+    def test_player_enrichment(self):
+        payload = build_payload(self.store)
+        self.assertEqual(len(payload["players"]), 2)
+        for player in payload["players"]:
+            self.assertEqual(player["fixture_date"], "2026-12-09")
+            self.assertIsInstance(player["fixture_rating"], float)
+            self.assertIn("appearance", player["breakdown"])
+            self.assertIn("goals", player["breakdown"])
+            self.assertIn("assists", player["breakdown"])
+            self.assertIn("clean sheet", player["breakdown"])
+            self.assertEqual(
+                set(player["discipline"]),
+                {"yellows", "reds", "risk", "suspended"},
+            )
+            self.assertFalse(player["discipline"]["suspended"])
+        # Both seeded players are outfielders, so no clean-sheet
+        # probability column for them.
+        mbappe = payload["players"][0]
+        self.assertEqual(mbappe["player"], "Kylian Mbappé")
+        self.assertIsNone(mbappe["clean_sheet_prob"])
+
     def test_projections_exclude_out_players(self):
         self.store.upsert_injuries(
             [{"athlete_id": "231388", "status": "OUT",
@@ -112,6 +191,38 @@ class TestExportXi(unittest.TestCase):
         self.assertEqual(len(upcoming["formations"]), 6)
         self.assertIn("F", upcoming["alternates"])
         self.assertEqual(len(payload["alternates"]["F"]), 5)
+
+    def test_xi_captains_in_payload(self):
+        payload = build_payload(self.store)
+        caps = payload["xi"]["captains"]
+        self.assertIsNotNone(caps["tue"])
+        self.assertIsNotNone(caps["wed"])
+        xi_names = [s["player"] for s in payload["xi"]["players"]]
+        self.assertIn(caps["tue"]["player"], xi_names)
+        self.assertIn(caps["wed"]["player"], xi_names)
+
+    def test_matchday_dates_and_fixtures(self):
+        payload = build_payload(self.store)
+        self.assertEqual(
+            payload["matchday_dates"],
+            {"tue": "2026-12-08", "wed": "2026-12-09"},
+        )
+        self.assertEqual(len(payload["fixtures"]), 4)
+        for fixtures in payload["fixtures"].values():
+            self.assertEqual(len(fixtures), 2)
+            for fx in fixtures:
+                self.assertIn(fx["rating"], ("EASY", "MEDIUM", "HARD"))
+                self.assertTrue(fx["opponent_abbr"])
+
+    def test_player_clean_sheet_probability(self):
+        payload = build_payload(self.store)
+        keepers = [p for p in payload["players"] if p["position"] == "G"]
+        self.assertGreater(len(keepers), 0)
+        for keeper in keepers:
+            self.assertIsInstance(keeper["clean_sheet_prob"], float)
+            self.assertGreaterEqual(keeper["clean_sheet_prob"], 0)
+            self.assertLessEqual(keeper["clean_sheet_prob"], 1)
+            self.assertIn("clean sheet", keeper["breakdown"])
 
     def test_matchday_and_players_payload(self):
         payload = build_payload(self.store)
