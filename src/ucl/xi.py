@@ -183,6 +183,33 @@ def _pick_reason(store, entry):
     return "; ".join(parts) if parts else "steady starter"
 
 
+def _captains_by_day(cluster, chosen):
+    """Best captain per day from the chosen XI: {"tue": {"player",
+    "expected_points"} | None, "wed": ...}. UCL matchdays are
+    Tue/Wed pairs, so the cluster's earliest fixture date is
+    Tuesday and any later date is Wednesday. A day with no XI
+    player is None — the captain must be in the XI, and picking
+    the best player per day matters because the captain can be
+    switched after Tuesday's games."""
+    dates = sorted(
+        {(f.get("date") or "")[:10] for f in cluster["fixtures"] if f.get("date")}
+    )
+    first = dates[0] if dates else None
+    best = {"tue": None, "wed": None}
+    for choice in chosen:
+        fixture = choice["entry"].get("fixture")
+        if fixture is None:
+            continue
+        day = "tue" if (fixture.get("date") or "")[:10] == first else "wed"
+        current = best[day]
+        if current is None or choice["expected_points"] > current["expected_points"]:
+            best[day] = {
+                "player": choice["entry"]["player"]["name"],
+                "expected_points": choice["expected_points"],
+            }
+    return best
+
+
 def best_xi(store, formation="4-3-3", gameweek=0):
     """Best XI for a gameweek (0 = next). Returns a dict with the
     formation, gameweek label, 11 players with slot coordinates,
@@ -292,12 +319,14 @@ def best_xi(store, formation="4-3-3", gameweek=0):
                 "label": cluster["label"],
                 "players": [],
                 "captain": None,
+                "captains": {"tue": None, "wed": None},
                 "total_points": 0,
                 "total_points_no_captain": 0,
                 "short": True,
             }
         best = (sum(c["expected_points"] for c in chosen), chosen)
     chosen = best[1]
+    captains = _captains_by_day(cluster, chosen)
 
     chosen.sort(key=lambda c: c["expected_points"], reverse=True)
     captain_entry = chosen[0]["entry"]
@@ -335,6 +364,7 @@ def best_xi(store, formation="4-3-3", gameweek=0):
         "label": cluster["label"],
         "players": players,
         "captain": captain_entry["player"]["name"],
+        "captains": captains,
         "total_points": total,
         "total_points_no_captain": total_no_captain,
         "short": False,

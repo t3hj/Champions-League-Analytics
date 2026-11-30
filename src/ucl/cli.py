@@ -751,6 +751,16 @@ def format_xi(store, formation="4-3-3", gameweek=0):
         f"Captain: {xi['captain']} (C)",
         "",
     ]
+    caps = xi.get("captains") or {}
+    for day, label in (("tue", "Tue"), ("wed", "Wed")):
+        cap = caps.get(day)
+        if cap:
+            lines.append(
+                f"Best {label} captain: {cap['player']} "
+                f"({cap['expected_points']:.2f} pts)"
+            )
+    if any(caps.get(day) for day in ("tue", "wed")):
+        lines.append("")
     labels = {"G": "GK", "D": "DEF", "M": "MID", "F": "FWD"}
     for pos in ("G", "D", "M", "F"):
         slots = [s for s in xi["players"] if s["position"] == pos]

@@ -174,6 +174,38 @@ class TestGameweeks(unittest.TestCase):
             self.assertIn("y", slot)
             self.assertTrue(slot["reason"])
 
+    def test_best_xi_tue_wed_captains(self):
+        # Matchday 6 is split Tue 8 Dec (Barcelona v PSV) and Wed
+        # 9 Dec (Arsenal v Real Madrid); each day's captain must be
+        # the highest-projected XI player playing that day.
+        xi = best_xi(self.store, formation="4-3-3", gameweek=0)
+        caps = xi["captains"]
+        self.assertIsNotNone(caps["tue"])
+        self.assertIsNotNone(caps["wed"])
+        names = [s["player"]["name"] for s in xi["players"]]
+        self.assertIn(caps["tue"]["player"], names)
+        self.assertIn(caps["wed"]["player"], names)
+        by_name = {s["player"]["name"]: s for s in xi["players"]}
+        tue_teams = {"Barcelona", "PSV Eindhoven"}
+        wed_teams = {"Arsenal", "Real Madrid"}
+        self.assertIn(
+            by_name[caps["tue"]["player"]]["team_name"], tue_teams
+        )
+        self.assertIn(
+            by_name[caps["wed"]["player"]]["team_name"], wed_teams
+        )
+        for day, teams in (("tue", tue_teams), ("wed", wed_teams)):
+            day_players = [
+                s for s in xi["players"] if s["team_name"] in teams
+            ]
+            top = max(day_players, key=lambda s: s["expected_points"])
+            self.assertEqual(caps[day]["player"], top["player"]["name"])
+            self.assertAlmostEqual(
+                caps[day]["expected_points"],
+                top["expected_points"],
+                places=2,
+            )
+
     def test_best_xi_other_formations(self):
         for formation in ("4-4-2", "3-5-2", "4-2-3-1", "3-4-3", "5-3-2"):
             xi = best_xi(self.store, formation=formation, gameweek=0)
