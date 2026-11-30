@@ -84,6 +84,7 @@ def build_payload(store):
                 relevance,
                 {
                     "player": player["name"],
+                    "position": player["position"],
                     "team": team["name"] if team else "?",
                     "detail": flag["detail"],
                     "source": flag["source"],

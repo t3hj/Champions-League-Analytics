@@ -77,6 +77,7 @@ class TestExport(unittest.TestCase):
         ruled = payload["ruled_out"]
         self.assertEqual(len(ruled), 1)
         self.assertEqual(ruled[0]["player"], "Kylian Mbappé")
+        self.assertEqual(ruled[0]["position"], "F")
         self.assertEqual(ruled[0]["team"], "Real Madrid")
         self.assertIn("Ankle injury", ruled[0]["detail"])
         self.assertEqual(ruled[0]["source"], "api-football")
