@@ -22,6 +22,20 @@ numbers can be argued with.
 
 from .points import CLEAN_SHEET_POINTS, GOAL_POINTS
 
+# UEFA Fantasy lists three players at a different position from the
+# ESPN pool: Lamine Yamal, Raphinha and Désiré Doué are forwards in
+# ESPN's data but midfielders in the UEFA Fantasy game (checked
+# against the UEFA team page). The override is applied in
+# rank_players so the pool, the CLI XI and the export all agree
+# with the game — it fixes transfer suggestions and like-for-like
+# checks for these three, and prices their goals at the midfielder
+# rate (5 points).
+UEFA_POSITION_OVERRIDES = {
+    "Lamine Yamal": "M",
+    "Raphinha": "M",
+    "Désiré Doué": "M",
+}
+
 
 def _clamp(value, low, high):
     return max(low, min(high, value))
@@ -208,6 +222,9 @@ def rank_players(store, limit=20, fixture_by_team=None):
     players = store.conn.execute("SELECT * FROM players").fetchall()
     for row in players:
         player = dict(row)
+        override = UEFA_POSITION_OVERRIDES.get(player.get("name"))
+        if override:
+            player["position"] = override
         if str(player.get("team_id")) in out:
             continue
         flag = injury_flag(store, player["espn_id"])

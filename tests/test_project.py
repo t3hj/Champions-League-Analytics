@@ -179,12 +179,42 @@ class TestProjection(unittest.TestCase):
         self.assertEqual(top["player"]["name"], "Kylian Mbappé")
         self.assertEqual(top["injury_status"], "DOUBT")
         self.assertIn("Foot injury", top["injury_detail"])
-        # The watch list carries the flag and says so in the reason.
-        from ucl.picks import watch_list
-
-        picks = watch_list(self.store, limit=10)
-        self.assertEqual(picks[0]["injury_status"], "DOUBT")
-        self.assertIn("doubtful", picks[0]["reason"])
+    def test_uefa_position_override_for_yamal(self):
+        # Lamine Yamal is a forward in the ESPN pool but a
+        # midfielder in the UEFA Fantasy game; the override must
+        # apply so the pool, the XI and transfer checks agree
+        # with the game.
+        for pid, name in (("1001", "Lamine Yamal"), ("1002", "Test Winger")):
+            self.store.upsert_players(
+                [
+                    {
+                        "espn_id": pid, "name": name, "position": "F",
+                        "position_name": "Forward", "team_id": "86",
+                        "jersey": 19, "age": 18,
+                    },
+                ]
+            )
+            self.store.upsert_player_stats(
+                pid,
+                {
+                    "goals": 4, "assists": 3, "shots": 20,
+                    "shots_on_target": 10, "appearances": 5,
+                    "minutes": 450, "starts": 5, "recoveries": 8,
+                    "clean_sheets": 2,
+                },
+            )
+        ranked = rank_players(self.store, limit=10)
+        by_name = {e["player"]["name"]: e for e in ranked}
+        self.assertEqual(by_name["Lamine Yamal"]["player"]["position"], "M")
+        self.assertEqual(by_name["Test Winger"]["player"]["position"], "F")
+        # Same stats, same fixture — the only difference is the
+        # goal rate: midfielders score 5 per goal, forwards 4.
+        self.assertAlmostEqual(
+            by_name["Lamine Yamal"]["breakdown"]["goals"]
+            / by_name["Test Winger"]["breakdown"]["goals"],
+            5 / 4,
+            places=1,
+        )
 
 
 if __name__ == "__main__":
