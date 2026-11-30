@@ -184,6 +184,7 @@
   .badge.out { background: rgba(148,163,196,0.18); color: #aab6cf; }
   .badge.doubt { background: var(--amber-soft); color: #fbbf24; }
   .badge.inj-out { background: var(--red-soft); color: #f87171; }
+  .badge.disc { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
 
   /* ---------- Swap panel ---------- */
   .swap-panel { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 16px; background: rgba(255,255,255,0.02); }
@@ -468,6 +469,7 @@
       <section class="card" aria-label="Players to watch">
         <div class="sec-head"><div><h2>Players to watch</h2><p class="hint">This week, by expected points.</p></div></div>
         <ol class="ranked" id="watch"></ol>
+        <div id="ruled-out"></div>
       </section>
 
       <section class="card" aria-label="Projected points">
@@ -520,6 +522,42 @@ function injuryBadge(entry) {
 function injuryDetail(entry) {
   if (!entry || !entry.injury_detail) return "";
   return " <span class='inj-detail'>" + esc(entry.injury_detail) + "</span>";
+}
+
+// Extra per-player lines for pool and projection rows. Every field
+// is optional — older exports lack them, so each line is hidden
+// when its data is absent rather than breaking the page.
+function breakdownLine(p) {
+  var bd = p.breakdown;
+  if (!bd) return "";
+  var parts = [];
+  if (bd.appearance != null) parts.push("App " + bd.appearance);
+  if (bd.goals != null) parts.push("Goals " + bd.goals);
+  if (bd.assists != null) parts.push("Ast " + bd.assists);
+  if (bd["clean sheet"] != null) parts.push("CS " + bd["clean sheet"]);
+  if (bd.saves != null) parts.push("Saves " + bd.saves);
+  if (!parts.length) return "";
+  return "<br><span class='psub'>Expected points: " + esc(parts.join(" · ")) + "</span>";
+}
+function disciplineFlag(p) {
+  var d = p.discipline;
+  if (!d || (!d.suspended && d.yellows < 2)) return "";
+  var label = d.suspended ? "SUSPENDED" : "BAN RISK";
+  var title = d.risk || "";
+  return " <span class='badge disc' title='" + esc(title) + "'>" + label + "</span>";
+}
+function csChip(p) {
+  if (p.clean_sheet_prob == null) return "";
+  return " · CS " + Math.round(p.clean_sheet_prob * 100) + "%";
+}
+function fixtureStrip(p) {
+  var fx = DATA.fixtures && DATA.fixtures[p.team];
+  if (!fx || !fx.length) return "";
+  var parts = fx.map(function (f) {
+    var code = f.opponent_abbr || f.opponent;
+    return code + " (" + (f.home ? "H" : "A") + ") " + String(f.rating).toLowerCase();
+  });
+  return "<br><span class='psub'>Next 3: " + esc(parts.join(" · ")) + "</span>";
 }
 
 function recomputeTotals() {
@@ -689,7 +727,7 @@ function formPills(form) {
    Fantasy prices, so none are enforced or invented. */
 var FKEY = "uclFantasy.v1";
 var FSTATE = null;
-var FSEARCH = { q: "", pos: "ALL" };
+var FSEARCH = { q: "", pos: "ALL", sort: "points" };
 var POOL = {};   // player name -> entry from DATA.players
 
 var F_SQUAD_COUNTS = { G: 2, D: 5, M: 5, F: 3 };
@@ -785,7 +823,24 @@ function fantasySearchResults() {
     if (!q) return true;
     return p.player.toLowerCase().indexOf(q) !== -1 || p.team.toLowerCase().indexOf(q) !== -1;
   });
-  out.sort(function (a, b) { return b.expected_points - a.expected_points; });
+  if (FSEARCH.sort === "fixtures") {
+    // Easiest next three fixtures first (average difficulty
+    // score, lower is easier); players with no fixture data go
+    // last, ties broken by expected points.
+    out.sort(function (a, b) {
+      function avg(p) {
+        var fx = DATA.fixtures && DATA.fixtures[p.team];
+        if (!fx || !fx.length) return Infinity;
+        var sum = 0;
+        fx.forEach(function (f) { sum += f.score; });
+        return sum / fx.length;
+      }
+      var diff = avg(a) - avg(b);
+      return diff !== 0 ? diff : b.expected_points - a.expected_points;
+    });
+  } else {
+    out.sort(function (a, b) { return b.expected_points - a.expected_points; });
+  }
   return out.slice(0, 12);
 }
 
@@ -796,14 +851,18 @@ function renderFantasy() {
   var squad = FSTATE.squad;
   var errors = fantasySquadErrors(squad);
   var html = "";
-  // Squad builder: search + position filter + results.
+  // Squad builder: search + position filter + sort + results.
   html += "<div class='fantasy-search'>" +
     "<input type='search' id='fantasy-q' placeholder='Search players or clubs…' value='" + esc(FSEARCH.q) + "'>" +
     "<div class='pos-filter' id='fantasy-pos'>" +
     ["ALL", "G", "D", "M", "F"].map(function (pos) {
       return "<button data-pos='" + pos + "'" + (FSEARCH.pos === pos ? " class='active'" : "") + ">" +
         (pos === "ALL" ? "All" : pos === "G" ? "GK" : pos === "D" ? "DEF" : pos === "M" ? "MID" : "FWD") + "</button>";
-    }).join("") + "</div></div>";
+    }).join("") + "</div>" +
+    "<div class='pos-filter' id='fantasy-sort'>" +
+    "<button data-sort='points'" + (FSEARCH.sort === "points" ? " class='active'" : "") + ">Points</button>" +
+    "<button data-sort='fixtures'" + (FSEARCH.sort === "fixtures" ? " class='active'" : "") + ">Fixtures</button>" +
+    "</div></div>";
   html += "<div class='fantasy-err' id='fantasy-err'></div>";
   var results = fantasySearchResults();
   html += "<ul class='player-list'>";
@@ -816,8 +875,9 @@ function renderFantasy() {
     var clubFull = squad.filter(function (s) { return s.team === p.team; }).length >= F_MAX_PER_CLUB;
     var disabled = inSquad || posFull || clubFull || squad.length >= 15;
     var why = inSquad ? "In squad" : posFull ? "Position full" : clubFull ? "Club full" : squad.length >= 15 ? "Squad full" : "Add";
-    html += "<li><span><span class='pname'>" + esc(p.player) + "</span>" + injuryBadge(p) +
-      "<br><span class='psub'>" + esc(p.team) + " · " + esc(p.position) + " · " + esc(p.fixture) + "</span>" + injuryDetail(p) +
+    html += "<li><span><span class='pname'>" + esc(p.player) + "</span>" + injuryBadge(p) + disciplineFlag(p) +
+      "<br><span class='psub'>" + esc(p.team) + " · " + esc(p.position) + " · " + esc(p.fixture) + csChip(p) + "</span>" + injuryDetail(p) +
+      fixtureStrip(p) + breakdownLine(p) +
       "</span><span class='ppts'>" + p.expected_points.toFixed(2) + " pts</span>" +
       "<button class='add-btn' data-player='" + esc(p.player) + "'" + (disabled ? " disabled" : "") + ">" + why + "</button></li>";
   });
@@ -832,7 +892,8 @@ function renderFantasy() {
     if (!group.length) html += "<li class='squad-empty'>None yet</li>";
     group.forEach(function (s) {
       var pts = fantasyPoolPoints(s.name);
-      html += "<li><span><span class='sname'>" + esc(s.name) + "</span><br><span class='steam'>" + esc(s.team) + "</span></span>" +
+      var entry = POOL[s.name];
+      html += "<li><span><span class='sname'>" + esc(s.name) + "</span>" + injuryBadge(entry) + injuryDetail(entry) + "<br><span class='steam'>" + esc(s.team) + "</span></span>" +
         "<span class='spts'>" + (pts === null ? "—" : pts.toFixed(2)) + "</span>" +
         "<button class='rm' data-player='" + esc(s.name) + "' title='Remove'>✕</button></li>";
     });
@@ -858,6 +919,9 @@ function renderFantasy() {
   q.addEventListener("input", function () { FSEARCH.q = q.value; renderFantasy(); var q2 = document.getElementById("fantasy-q"); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); });
   document.querySelectorAll("#fantasy-pos button").forEach(function (btn) {
     btn.addEventListener("click", function () { FSEARCH.pos = btn.getAttribute("data-pos"); renderFantasy(); });
+  });
+  document.querySelectorAll("#fantasy-sort button").forEach(function (btn) {
+    btn.addEventListener("click", function () { FSEARCH.sort = btn.getAttribute("data-sort"); renderFantasy(); });
   });
   body.querySelectorAll(".add-btn[data-player]").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -942,13 +1006,32 @@ function fantasyTransferCost(rec) {
   return Math.max(0, rec.transfers.length - rec.freeAvailable) * F_EXTRA_COST;
 }
 
+// A squad player is available for the XI unless the pool flags
+// them OUT or DOUBT. No pool entry means no injury information,
+// which is not a reason to drop a player — they stay available.
+function fantasyAvailable(name) {
+  var entry = POOL[name];
+  if (!entry) return true;
+  return entry.injury_status !== "OUT" && entry.injury_status !== "DOUBT";
+}
+
 function fantasyAutoXi(rec) {
   var counts = F_FORMATIONS[rec.formation];
   var xi = [];
   ["G", "D", "M", "F"].forEach(function (pos) {
     var group = FSTATE.squad.filter(function (s) { return s.position === pos; });
     group.sort(function (a, b) { return (fantasyPoolPoints(b.name) || 0) - (fantasyPoolPoints(a.name) || 0); });
-    group.slice(0, counts[pos]).forEach(function (s) { xi.push(s.name); });
+    // Fit players first; if a slot cannot be filled with fit
+    // players, fall back to the best doubtful ones (never OUT)
+    // rather than leaving a hole in the XI.
+    var picked = group.filter(function (s) { return fantasyAvailable(s.name); }).slice(0, counts[pos]);
+    if (picked.length < counts[pos]) {
+      var doubtful = group.filter(function (s) {
+        return !fantasyAvailable(s.name) && POOL[s.name] && POOL[s.name].injury_status === "DOUBT";
+      });
+      picked = picked.concat(doubtful.slice(0, counts[pos] - picked.length));
+    }
+    picked.forEach(function (s) { xi.push(s.name); });
   });
   return xi;
 }
@@ -967,9 +1050,18 @@ function fantasyEnsureXi(rec) {
   if (!rec.captainTue || rec.xi.indexOf(rec.captainTue) === -1) {
     var best = null, bestPts = -1;
     rec.xi.forEach(function (n) {
+      if (!fantasyAvailable(n)) return;
       var pts = fantasyPoolPoints(n) || 0;
       if (pts > bestPts) { bestPts = pts; best = n; }
     });
+    if (!best) {
+      // Every starter is flagged — fall back to the highest
+      // projected starter rather than leaving no captain.
+      rec.xi.forEach(function (n) {
+        var pts = fantasyPoolPoints(n) || 0;
+        if (pts > bestPts) { bestPts = pts; best = n; }
+      });
+    }
     rec.captainTue = best;
   }
   if (rec.captainWed && rec.xi.indexOf(rec.captainWed) === -1) rec.captainWed = null;
@@ -1076,6 +1168,38 @@ function fantasySuggestions(rec) {
   return out.slice(0, 5);
 }
 
+// Best captain per day from his XI first, falling back to the
+// squad for a day no XI player plays. Needs matchday_dates and
+// per-player fixture_date from the export; returns null when the
+// data is absent (older exports), so the line is hidden.
+function fantasyBestCaptains(rec) {
+  if (!DATA.matchday_dates || !DATA.matchday_dates.tue) return null;
+  var tue = DATA.matchday_dates.tue, wed = DATA.matchday_dates.wed;
+  function dayOf(name) {
+    var entry = POOL[name];
+    if (!entry || !entry.fixture_date) return null;
+    if (entry.fixture_date === tue) return "tue";
+    if (wed && entry.fixture_date === wed) return "wed";
+    return null;
+  }
+  var best = { tue: null, wed: null };
+  function consider(names, onlyDays) {
+    names.forEach(function (n) {
+      var day = dayOf(n);
+      if (!day) return;
+      if (onlyDays && onlyDays.indexOf(day) === -1) return;
+      var pts = fantasyPoolPoints(n) || 0;
+      if (!best[day] || pts > best[day].pts) best[day] = { name: n, pts: pts };
+    });
+  }
+  consider(rec.xi);
+  var missing = ["tue", "wed"].filter(function (d) { return !best[d]; });
+  if (missing.length) {
+    consider(FSTATE.squad.map(function (s) { return s.name; }), missing);
+  }
+  return best;
+}
+
 function renderFantasyMatchday() {
   var wrap = document.getElementById("fantasy-md");
   if (!wrap) return;
@@ -1128,8 +1252,9 @@ function renderFantasyMatchday() {
     if (!s) return;
     var pts = fantasyPoolPoints(name);
     var benchSame = bench.filter(function (b) { return b.position === s.position; });
+    var entry = POOL[name];
     html += "<li><span class='xpos'>" + esc(s.position) + "</span>" +
-      "<span><span class='xname'>" + esc(name) + "</span>" +
+      "<span><span class='xname'>" + esc(name) + "</span>" + injuryBadge(entry) + injuryDetail(entry) +
       (name === rec.captainTue ? " <span class='cap-tag'>C · Tue</span>" : "") +
       (name === rec.captainWed ? " <span class='cap-tag wed'>C · Wed</span>" : "") +
       "<br><span class='xsub'>" + esc(s.team) + "</span></span>" +
@@ -1138,7 +1263,9 @@ function renderFantasyMatchday() {
       html += "<select data-swap-out='" + esc(name) + "'><option value=''>Swap with bench…</option>" +
         benchSame.map(function (b) {
           var bpts = fantasyPoolPoints(b.name);
-          return "<option value='" + esc(b.name) + "'>" + esc(b.name) + " (" + (bpts === null ? "—" : bpts.toFixed(2)) + ")</option>";
+          var bEntry = POOL[b.name];
+          var bStatus = bEntry && bEntry.injury_status ? " · " + bEntry.injury_status : "";
+          return "<option value='" + esc(b.name) + "'>" + esc(b.name) + " (" + (bpts === null ? "—" : bpts.toFixed(2)) + ")" + bStatus + "</option>";
         }).join("") + "</select>";
     }
     html += "</li>";
@@ -1149,15 +1276,24 @@ function renderFantasyMatchday() {
   }
 
   // Captains.
+  function capOption(n, selected) {
+    var entry = POOL[n];
+    var status = entry && entry.injury_status ? " · " + entry.injury_status : "";
+    return "<option value='" + esc(n) + "'" + (selected ? " selected" : "") + ">" + esc(n) + status + "</option>";
+  }
   html += "<div class='cap-row'><label>Tuesday captain</label><select id='cap-tue'>" +
-    rec.xi.map(function (n) {
-      return "<option value='" + esc(n) + "'" + (n === rec.captainTue ? " selected" : "") + ">" + esc(n) + "</option>";
-    }).join("") + "</select>" +
+    rec.xi.map(function (n) { return capOption(n, n === rec.captainTue); }).join("") + "</select>" +
     "<label>Wednesday captain</label><select id='cap-wed'><option value=''>Same as Tuesday</option>" +
-    rec.xi.map(function (n) {
-      return "<option value='" + esc(n) + "'" + (n === rec.captainWed ? " selected" : "") + ">" + esc(n) + "</option>";
-    }).join("") + "</select></div>" +
+    rec.xi.map(function (n) { return capOption(n, n === rec.captainWed); }).join("") + "</select></div>" +
     "<p class='hint'>Switching captain to Wednesday means only the Wednesday captain's points are doubled — the Tuesday captain scores normally.</p>";
+  var bestCaps = fantasyBestCaptains(rec);
+  if (bestCaps) {
+    html += "<p class='hint'>Best captain by day — Tue: " +
+      (bestCaps.tue ? esc(bestCaps.tue.name) + " (" + bestCaps.tue.pts.toFixed(2) + " pts)" : "—") +
+      " · Wed: " +
+      (bestCaps.wed ? esc(bestCaps.wed.name) + " (" + bestCaps.wed.pts.toFixed(2) + " pts)" : "—") +
+      ".</p>";
+  }
 
   // Transfers.
   html += "<h3 style='margin-top:18px'>Transfers</h3>" +
@@ -1327,6 +1463,9 @@ fetch("data.json")
     gen.textContent = data.generated_at
       ? "Data as of " + new Date(data.generated_at).toLocaleString()
       : "No data yet.";
+    if (data.injuries_updated) {
+      gen.textContent += " · Injury data as of " + new Date(data.injuries_updated).toLocaleString();
+    }
 
     // Hero stats
     if (data.xi) {
@@ -1356,6 +1495,19 @@ fetch("data.json")
     // is used as the starting state when it exists — that is the
     // manual sync step; a missing file is normal and ignored.
     (DATA.players || []).forEach(function (p) { POOL[p.player] = p; });
+    // Ruled-out players are excluded from the pool by design, but
+    // the squad/XI lookups still need their injury flag — add them
+    // as stubs with no points, so badges render, auto-XI skips
+    // them, and undo-transfer can still restore their position.
+    (DATA.ruled_out || []).forEach(function (r) {
+      if (!POOL[r.player]) {
+        POOL[r.player] = {
+          player: r.player, position: r.position, team: r.team,
+          expected_points: null, injury_status: "OUT",
+          injury_detail: r.detail,
+        };
+      }
+    });
     FSTATE = fantasyLoad();
     var fresh = FSTATE.squad.length === 0 &&
       Object.keys(FSTATE.matchdays).length === 0 &&
@@ -1413,12 +1565,24 @@ fetch("data.json")
       watch.appendChild(li);
     });
 
+    // Ruled out by injury — the names a manager would miss, with
+    // the reason they are absent from the projections. Hidden when
+    // the export carries no ruled-out list (older exports).
+    var ruledBox = document.getElementById("ruled-out");
+    if (ruledBox && data.ruled_out && data.ruled_out.length) {
+      ruledBox.innerHTML = "<p class='hint' style='margin-top:12px'><strong>Ruled out:</strong> " +
+        data.ruled_out.map(function (r) {
+          return esc(r.player) + " (" + esc(r.team) + ") — " + esc(r.detail);
+        }).join("<br>") + "</p>";
+    }
+
     var proj = document.getElementById("projections");
     data.projections.forEach(function (p) {
       var li = document.createElement("li");
       li.innerHTML = "<span class='rank'>" + (proj.children.length + 1) + "</span>" +
-        "<span class='body'><span class='name'>" + esc(p.player) + "</span>" + injuryBadge(p) +
-        "<br><span class='sub'>" + esc(p.team) + " · " + esc(p.position) + " · " + esc(p.fixture) + "</span>" + injuryDetail(p) +
+        "<span class='body'><span class='name'>" + esc(p.player) + "</span>" + injuryBadge(p) + disciplineFlag(p) +
+        "<br><span class='sub'>" + esc(p.team) + " · " + esc(p.position) + " · " + esc(p.fixture) + csChip(p) + "</span>" + injuryDetail(p) +
+        fixtureStrip(p) + breakdownLine(p) +
         "</span>" +
         "<span class='pts'>" + p.expected_points.toFixed(2) + "<small>pts</small></span>";
       proj.appendChild(li);
