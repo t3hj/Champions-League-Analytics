@@ -67,6 +67,23 @@ jobs:
         run: |
           python run.py refresh --full
           python run.py export
+      - name: Guard against a bad injury export
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime, timedelta, timezone
+          d = json.load(open('docs/data.json'))
+          updated = d.get('injuries_updated')
+          assert updated, 'injuries_updated missing — injury data did not land in the export'
+          age = datetime.now(timezone.utc) - datetime.fromisoformat(updated)
+          assert age < timedelta(hours=48), f'injuries_updated is {age} old — injury refresh is stale'
+          ruled = d.get('ruled_out') or []
+          assert ruled, 'ruled_out is empty — injury data did not land in the export'
+          in_pool = {p['player'] for p in d['players']}
+          for r in ruled:
+              assert r['player'] not in in_pool, f"{r['player']} is ruled out but still in the pool"
+          print(f"injury guard ok: {len(ruled)} ruled out, injuries as of {updated}")
+          PY
       - name: Commit updated dashboard data
         run: |
           git config user.name "Tehj Patel"
@@ -105,6 +122,23 @@ jobs:
           python run.py refresh-injuries
           python run.py export
           python -c "import json; d = json.load(open('docs/data.json')); assert len(d['table']) == 36 and d['xi'], 'dashboard data looks empty'"
+      - name: Guard against a bad injury export
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime, timedelta, timezone
+          d = json.load(open('docs/data.json'))
+          updated = d.get('injuries_updated')
+          assert updated, 'injuries_updated missing — injury data did not land in the export'
+          age = datetime.now(timezone.utc) - datetime.fromisoformat(updated)
+          assert age < timedelta(hours=48), f'injuries_updated is {age} old — injury refresh is stale'
+          ruled = d.get('ruled_out') or []
+          assert ruled, 'ruled_out is empty — injury data did not land in the export'
+          in_pool = {p['player'] for p in d['players']}
+          for r in ruled:
+              assert r['player'] not in in_pool, f"{r['player']} is ruled out but still in the pool"
+          print(f"injury guard ok: {len(ruled)} ruled out, injuries as of {updated}")
+          PY
       - name: Commit updated dashboard data
         run: |
           git config user.name "Tehj Patel"
