@@ -17,11 +17,6 @@ An evolving football analytics platform that builds data-driven Champions League
 
 Python · Data Analysis · APIs · JavaScript · Football Analytics
 
-## Planned
-
-- Player attacking output analysis (done — see `scout`)
-- Opponent evaluation (done — see fixture difficulty in `scout` and `team`)
-
 ## Usage
 
 ### Setup
