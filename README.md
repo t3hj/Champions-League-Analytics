@@ -1,8 +1,10 @@
 # Champions League Analytics
 
+[Try the live dashboard](https://t3hj.github.io/Champions-League-Analytics/)
+
 An evolving football analytics platform that builds data-driven Champions League squads, analyses player attacking output and evaluates upcoming opponents throughout the competition.
 
-**Status:** Currently building.
+**Status:** Live — dashboard self-updates Wednesdays and Sundays at 07:00 UTC.
 
 ## What it does
 
@@ -14,11 +16,6 @@ An evolving football analytics platform that builds data-driven Champions League
 ## Tech stack
 
 Python · Data Analysis · APIs · JavaScript · Football Analytics
-
-## Planned
-
-- Player attacking output analysis (done — see `scout`)
-- Opponent evaluation (done — see fixture difficulty in `scout` and `team`)
 
 ## Usage
 
