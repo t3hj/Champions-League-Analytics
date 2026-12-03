@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ucl.cli import (
     _refresh_injuries,
     build_parser,
+    cmd_refresh,
     cmd_refresh_injuries,
     format_fixtures,
     format_player_report,
@@ -448,6 +449,43 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
     def test_refresh_injuries_command_is_registered(self):
         args = build_parser().parse_args(["refresh-injuries"])
         self.assertIs(args.func, cmd_refresh_injuries)
+
+    def test_full_refresh_stamps_last_injuries_refresh(self):
+        """The full refresh refreshes injuries too, so it stamps
+        last_injuries_refresh. The export and the workflow guard
+        read that timestamp; without it a full refresh from a cold
+        cache publishes an export with no injury timestamp and the
+        guard refuses it (3 Dec 2026: the refresh job failed at the
+        guard for exactly this reason)."""
+        from datetime import datetime, timezone
+
+        probe = Store(self.tmp.name + ".probe")
+        args = Mock()
+        args.full = False
+        try:
+            with (
+                patch("ucl.cli.EspnClient", return_value=Mock()),
+                patch("ucl.cli.Store", return_value=probe),
+                patch("ucl.cli._refresh_league", return_value=([], [], [])),
+                patch("ucl.cli._refresh_domestic", return_value={}),
+                patch("ucl.cli._refresh_cups", return_value={}),
+                patch("ucl.cli._refresh_injuries") as refresh_injuries,
+            ):
+                self.assertEqual(cmd_refresh(args), 0)
+            refresh_injuries.assert_called_once_with(probe)
+            check = Store(self.tmp.name + ".probe")
+            try:
+                stamped = check.get_meta("last_injuries_refresh")
+            finally:
+                check.close()
+            self.assertTrue(stamped)
+            age = datetime.now(timezone.utc) - datetime.fromisoformat(
+                stamped
+            )
+            self.assertLess(age.total_seconds(), 60)
+        finally:
+            probe.close()
+            Path(self.tmp.name + ".probe").unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
