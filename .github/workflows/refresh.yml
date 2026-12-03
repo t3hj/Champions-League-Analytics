@@ -112,17 +112,23 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Refresh injuries and export dashboard
+        id: refresh
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
           if [ ! -s data/ucl.db ]; then
             echo "No cache yet (first run) — skipping; the full refresh will populate it."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           python run.py refresh-injuries
           python run.py export
           python -c "import json; d = json.load(open('docs/data.json')); assert len(d['table']) == 36 and d['xi'], 'dashboard data looks empty'"
       - name: Guard against a bad injury export
+        # A skipped refresh exports nothing, so there is no fresh
+        # export to guard: the checked-out data.json predates the
+        # injury fields and would fail the guard for no reason.
+        if: steps.refresh.outputs.skipped != 'true'
         run: |
           python - <<'PY'
           import json
@@ -140,6 +146,7 @@ jobs:
           print(f"injury guard ok: {len(ruled)} ruled out, injuries as of {updated}")
           PY
       - name: Commit updated dashboard data
+        if: steps.refresh.outputs.skipped != 'true'
         run: |
           git config user.name "Tehj Patel"
           git config user.email "tehjpatel@gmail.com"

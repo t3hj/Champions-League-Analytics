@@ -465,6 +465,14 @@ def cmd_refresh(args):
             if comps:
                 team_competitions[team["espn_id"]] = comps
         _refresh_injuries(store)
+        # The full refresh refreshes injuries too, so it stamps
+        # the injury timestamp as well: the export and the workflow
+        # guard read last_injuries_refresh, and a full refresh from
+        # a cold cache would otherwise publish an export with no
+        # injury timestamp and fail the guard.
+        store.set_meta(
+            "last_injuries_refresh", datetime.now(timezone.utc).isoformat()
+        )
         store.set_meta(
             "last_refresh", datetime.now(timezone.utc).isoformat()
         )
