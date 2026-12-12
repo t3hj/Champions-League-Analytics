@@ -1,0 +1,92 @@
+"""Tests for form helpers."""
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ucl.form import form_string, head_to_head, last_results
+
+
+def _match(date, home_id, away_id, home_score, away_score, state="post"):
+    return {
+        "espn_id": f"{date}-{home_id}-{away_id}",
+        "league": "ucl",
+        "date": date,
+        "home_id": home_id,
+        "home_name": f"Team {home_id}",
+        "home_score": home_score,
+        "away_id": away_id,
+        "away_name": f"Team {away_id}",
+        "away_score": away_score,
+        "state": state,
+    }
+
+
+class TestLastResults(unittest.TestCase):
+    def setUp(self):
+        # Deliberately out of date order.
+        self.matches = [
+            _match("2026-11-25", "1", "2", 2, 0),   # team 1 win
+            _match("2026-09-16", "3", "1", 1, 1),   # draw
+            _match("2026-10-21", "1", "3", 0, 2),   # team 1 loss
+            _match("2026-12-09", "2", "1", 1, 3),   # team 1 win
+        ]
+
+    def test_oldest_first(self):
+        self.assertEqual(last_results(self.matches, "1"), ["D", "L", "W", "W"])
+
+    def test_count_limits_to_most_recent(self):
+        self.assertEqual(last_results(self.matches, "1", count=2), ["W", "W"])
+
+    def test_unfinished_matches_ignored(self):
+        matches = self.matches + [_match("2026-12-16", "1", "2", None, None, state="pre")]
+        self.assertEqual(last_results(matches, "1"), ["D", "L", "W", "W"])
+
+    def test_team_with_no_matches(self):
+        self.assertEqual(last_results(self.matches, "99"), [])
+
+
+class TestFormString(unittest.TestCase):
+    def test_joined_results(self):
+        matches = [
+            _match("2026-09-16", "1", "2", 1, 0),
+            _match("2026-09-30", "2", "1", 2, 2),
+            _match("2026-10-21", "1", "2", 0, 1),
+        ]
+        self.assertEqual(form_string(matches, "1"), "WDL")
+
+    def test_no_results_shows_dash(self):
+        self.assertEqual(form_string([], "1"), "-")
+
+
+class TestHeadToHead(unittest.TestCase):
+    def setUp(self):
+        self.matches = [
+            _match("2026-11-25", "2", "1", 1, 1),
+            _match("2026-09-16", "1", "2", 3, 1),
+            _match("2026-10-21", "1", "3", 2, 0),          # different pairing
+            _match("2026-12-09", "1", "2", None, None, state="pre"),  # not played
+        ]
+
+    def test_meetings_oldest_first_with_winners(self):
+        meetings = head_to_head(self.matches, "1", "2")
+        self.assertEqual(len(meetings), 2)
+        self.assertEqual(meetings[0]["date"], "2026-09-16")
+        self.assertEqual(meetings[0]["winner_id"], "1")
+        self.assertEqual(meetings[1]["date"], "2026-11-25")
+        self.assertIsNone(meetings[1]["winner_id"])
+
+    def test_order_of_teams_does_not_matter(self):
+        self.assertEqual(
+            head_to_head(self.matches, "2", "1"),
+            head_to_head(self.matches, "1", "2"),
+        )
+
+    def test_no_meetings(self):
+        self.assertEqual(head_to_head(self.matches, "1", "99"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
