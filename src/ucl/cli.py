@@ -290,7 +290,10 @@ def _refresh_injuries(store):
     even for teams with known injuries, so they are not called.
     The /sidelined return-date enrichment stays off while on
     the free plan. A source that fails leaves the previous data
-    in place and is logged; the refresh never crashes over it."""
+    in place and is logged; the refresh never crashes over it.
+    Returns True only when a source actually stored matched
+    injury rows, so callers stamp last_injuries_refresh honestly
+    instead of claiming fresh injury data that never landed."""
     import os
 
     from .api_football import ApiFootballClient, ApiFootballError
@@ -318,7 +321,7 @@ def _refresh_injuries(store):
                       f"({probe['out']} out, {probe['doubt']} doubtful).")
                 # The clean source worked for every club — nothing
                 # else is needed.
-                return
+                return probe["matched"] > 0
             if probe["probe"] == "plan_error":
                 print("  API-Football ?date= probe refused by the free "
                       "plan; using FotMob instead.")
@@ -337,10 +340,11 @@ def _refresh_injuries(store):
                       f"{summary['matched']} players "
                       f"({summary['out']} out, "
                       f"{summary['doubt']} doubtful).")
-                return
+                return summary["matched"] > 0
     else:
         print("  API-Football: no key set — injury data skipped "
               "(set API_FOOTBALL_KEY to enable it).")
+    landed = False
     try:
         summary = refresh_fotmob_injuries(store, FotMobClient())
     except FotMobError as exc:
@@ -363,6 +367,7 @@ def _refresh_injuries(store):
             if summary["failed_teams"]:
                 print("    FotMob clubs that failed: "
                       + ", ".join(summary["failed_teams"]))
+            landed = summary["matched"] > 0
     try:
         fpl_summary = refresh_fpl_injuries(store, FplClient())
     except Exception as exc:
@@ -373,6 +378,13 @@ def _refresh_injuries(store):
         print(f"  FPL: {fpl_summary['matched']} injured/doubtful "
               f"Premier League players ({fpl_summary['out']} out, "
               f"{fpl_summary['doubt']} doubtful).")
+        landed = landed or fpl_summary["matched"] > 0
+    if not landed:
+        print("  Warning: no injury source stored any matched "
+              "players — keeping the previous injury data and its "
+              "timestamp. (On a cold cache this usually means the "
+              "players have not been fetched yet.)")
+    return landed
 
 
 def _refresh_domestic(client, store, ucl_teams):
@@ -464,25 +476,32 @@ def cmd_refresh(args):
             comps.extend(team_to_cups.get(team["espn_id"], []))
             if comps:
                 team_competitions[team["espn_id"]] = comps
-        _refresh_injuries(store)
-        # The full refresh refreshes injuries too, so it stamps
-        # the injury timestamp as well: the export and the workflow
-        # guard read last_injuries_refresh, and a full refresh from
-        # a cold cache would otherwise publish an export with no
-        # injury timestamp and fail the guard.
-        store.set_meta(
-            "last_injuries_refresh", datetime.now(timezone.utc).isoformat()
-        )
-        store.set_meta(
-            "last_refresh", datetime.now(timezone.utc).isoformat()
-        )
         print(f"Refreshed {len(teams)} UCL teams, {len(entries)} standings rows, "
               f"{len(matches)} matches.")
         if args.full:
+            # Players before injuries: injury records are matched
+            # onto cached players by name, so on a cold cache
+            # (a fresh Actions runner with no restored database)
+            # refreshing injuries first matches nobody, stores
+            # nothing, and the publish guard then blocks the whole
+            # dashboard update. That ordering froze the published
+            # data at 29 Nov 2026 even after the timestamp fix.
             _refresh_players(client, store, team_competitions)
+        if _refresh_injuries(store):
+            # Stamp only when injury rows actually landed. The
+            # export and the dashboard show this timestamp, so a
+            # failed injury feed must keep its old, honest age
+            # rather than looking fresh.
             store.set_meta(
-                "last_full_refresh", datetime.now(timezone.utc).isoformat()
+                "last_injuries_refresh",
+                datetime.now(timezone.utc).isoformat(),
             )
+        # Stamp completion last, after every step above has run,
+        # so generated_at never claims a refresh that then failed.
+        now = datetime.now(timezone.utc).isoformat()
+        store.set_meta("last_refresh", now)
+        if args.full:
+            store.set_meta("last_full_refresh", now)
         print(f"Cache: {store.db_path}")
     finally:
         store.close()
@@ -494,10 +513,11 @@ def cmd_refresh_injuries(args):
     players — injuries change slowly, so this is the daily job."""
     store = Store()
     try:
-        _refresh_injuries(store)
-        store.set_meta(
-            "last_injuries_refresh", datetime.now(timezone.utc).isoformat()
-        )
+        if _refresh_injuries(store):
+            store.set_meta(
+                "last_injuries_refresh",
+                datetime.now(timezone.utc).isoformat(),
+            )
         print(f"Cache: {store.db_path}")
     finally:
         store.close()
