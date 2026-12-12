@@ -26,10 +26,11 @@ Two honest caveats, recorded here so they are not forgotten:
   "Late January 2027" on 20 Nov; the club said about three months).
 """
 
-import time
 import unicodedata
 
 import requests
+
+from .http_retry import fetch_json
 
 BASE = "https://www.fotmob.com/api/data"
 
@@ -220,28 +221,22 @@ def map_teams(fotmob_teams, espn_names):
 class FotMobClient:
     """Thin HTTP wrapper around FotMob's keyless JSON endpoints."""
 
-    def __init__(self, session=None, retries=2, timeout=20):
+    def __init__(self, session=None, retries=3, timeout=20):
         self.session = session or requests.Session()
         self.session.headers.update({"User-Agent": USER_AGENT})
         self.retries = retries
         self.timeout = timeout
 
     def _get(self, path, params=None):
-        last_error = None
-        for attempt in range(self.retries + 1):
-            try:
-                response = self.session.get(
-                    f"{BASE}{path}", params=params or {}, timeout=self.timeout
-                )
-                response.raise_for_status()
-                return response.json()
-            except (requests.RequestException, ValueError) as exc:
-                last_error = exc
-                time.sleep(1 + attempt)
-        raise FotMobError(
-            f"FotMob request failed after {self.retries + 1} tries: "
-            f"{path}"
-        ) from last_error
+        try:
+            return fetch_json(
+                self.session, f"{BASE}{path}", params=params or {},
+                timeout=self.timeout, retries=self.retries,
+            )
+        except (requests.RequestException, ValueError) as exc:
+            raise FotMobError(
+                f"FotMob request failed: {path} ({exc})"
+            ) from exc
 
     def league_teams(self, league=UCL_LEAGUE_ID):
         """All clubs in a league, in one request."""

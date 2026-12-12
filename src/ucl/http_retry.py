@@ -1,0 +1,82 @@
+"""Shared HTTP GET with retries for the data-source clients.
+
+Every source (ESPN, FotMob, FPL, API-Football) is an unofficial
+or free-tier API that occasionally rate-limits or drops a
+request. Retrying a transient failure with backoff is what
+keeps one blip from failing a whole scheduled refresh, while a
+permanent refusal (401, 403, 404) should fail fast instead of
+being retried into the same wall.
+"""
+
+import random
+from time import sleep
+
+import requests
+
+# Statuses worth retrying: rate limiting and server errors.
+_RETRYABLE_STATUSES = {408, 425, 429, 500, 502, 503, 504}
+_MAX_BACKOFF_SECONDS = 30
+
+
+def _retry_after_seconds(response):
+    headers = getattr(response, "headers", None) or {}
+    try:
+        value = headers.get("Retry-After")
+    except AttributeError:
+        return None
+    if value is None:
+        return None
+    try:
+        return min(float(value), _MAX_BACKOFF_SECONDS)
+    except (TypeError, ValueError):
+        return None
+
+
+def _backoff_seconds(attempt, response=None):
+    retry_after = _retry_after_seconds(response) if response else None
+    if retry_after is not None:
+        return retry_after
+    # 1s, 2s, 4s, ... capped, plus a little jitter so parallel
+    # workers do not all retry in the same instant.
+    return min(2 ** attempt, _MAX_BACKOFF_SECONDS) + random.uniform(0, 0.5)
+
+
+def fetch_json(session, url, params=None, timeout=20, retries=3):
+    """GET url and return the parsed JSON body.
+
+    Retries transient failures (connection errors, timeouts,
+    429/5xx, unparseable bodies) with exponential backoff,
+    honouring Retry-After. Other HTTP errors raise immediately.
+    The last error is re-raised when retries run out, so callers
+    wrap it in their own error type.
+    """
+    last_error = None
+    for attempt in range(retries + 1):
+        response = None
+        try:
+            if params is None:
+                response = session.get(url, timeout=timeout)
+            else:
+                response = session.get(url, params=params, timeout=timeout)
+            status = getattr(response, "status_code", None)
+            if isinstance(status, int) and status >= 400:
+                if status not in _RETRYABLE_STATUSES:
+                    response.raise_for_status()
+                raise requests.HTTPError(
+                    f"{status} for {url}", response=response
+                )
+            response.raise_for_status()
+            return response.json()
+        except (requests.RequestException, ValueError) as exc:
+            last_error = exc
+            status = getattr(response, "status_code", None)
+            if (
+                isinstance(status, int)
+                and 400 <= status < 500
+                and status not in _RETRYABLE_STATUSES
+            ):
+                raise
+            if attempt >= retries:
+                break
+            sleep(_backoff_seconds(attempt, response))
+    raise last_error

@@ -9,9 +9,9 @@ undocumented, so responses are parsed defensively: missing fields fall
 back to None instead of raising.
 """
 
-import time
-
 import requests
+
+from .http_retry import fetch_json
 
 SITE_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
 # Standings only work on the /apis/v2/ path, not /apis/site/v2/.
@@ -320,23 +320,22 @@ def parse_key_events(summary):
 class EspnClient:
     """Thin HTTP wrapper around ESPN's public soccer API."""
 
-    def __init__(self, session=None, retries=2, timeout=20):
+    def __init__(self, session=None, retries=3, timeout=20):
         self.session = session or requests.Session()
         self.session.headers.update({"User-Agent": USER_AGENT})
         self.retries = retries
         self.timeout = timeout
 
     def _get(self, url):
-        last_error = None
-        for attempt in range(self.retries + 1):
-            try:
-                response = self.session.get(url, timeout=self.timeout)
-                response.raise_for_status()
-                return response.json()
-            except (requests.RequestException, ValueError) as exc:
-                last_error = exc
-                time.sleep(1 + attempt)
-        raise RuntimeError(f"ESPN request failed after {self.retries + 1} tries: {url}") from last_error
+        try:
+            return fetch_json(
+                self.session, url,
+                timeout=self.timeout, retries=self.retries,
+            )
+        except (requests.RequestException, ValueError) as exc:
+            raise RuntimeError(
+                f"ESPN request failed: {url} ({exc})"
+            ) from exc
 
     # -- league-level -------------------------------------------------
     def scoreboard(self, league, date=None):

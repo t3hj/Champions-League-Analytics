@@ -30,9 +30,10 @@ is closed and the app falls back to FotMob/FPL.
 """
 
 import os
-import time
 
 import requests
+
+from .http_retry import fetch_json
 
 BASE = "https://v3.football.api-sports.io"
 
@@ -156,7 +157,7 @@ def parse_sidelined_response(raw, player_id=None):
 class ApiFootballClient:
     """Thin HTTP wrapper around API-Football v3."""
 
-    def __init__(self, api_key=None, session=None, retries=2, timeout=20):
+    def __init__(self, api_key=None, session=None, retries=3, timeout=20):
         key = api_key or os.environ.get("API_FOOTBALL_KEY")
         if not key:
             raise ValueError(
@@ -173,21 +174,15 @@ class ApiFootballClient:
         self.timeout = timeout
 
     def _get(self, path, params=None):
-        last_error = None
-        for attempt in range(self.retries + 1):
-            try:
-                response = self.session.get(
-                    f"{BASE}{path}", params=params or {}, timeout=self.timeout
-                )
-                response.raise_for_status()
-                return response.json()
-            except (requests.RequestException, ValueError) as exc:
-                last_error = exc
-                time.sleep(1 + attempt)
-        raise ApiFootballError(
-            f"API-Football request failed after {self.retries + 1} tries: "
-            f"{path}"
-        ) from last_error
+        try:
+            return fetch_json(
+                self.session, f"{BASE}{path}", params=params or {},
+                timeout=self.timeout, retries=self.retries,
+            )
+        except (requests.RequestException, ValueError) as exc:
+            raise ApiFootballError(
+                f"API-Football request failed: {path} ({exc})"
+            ) from exc
 
     def league_injuries(self, league=UCL_LEAGUE_ID, season=SEASON):
         """All currently injured/doubtful players in a league, in
