@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.cli import (
+    _fetch_many,
     _refresh_injuries,
     build_parser,
     cmd_refresh,
@@ -501,6 +502,16 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
             probe.close()
             Path(self.tmp.name + ".probe").unlink(missing_ok=True)
 
+    def test_fetch_many_tolerates_failures(self):
+        def fetch(item):
+            if item == 2:
+                raise RuntimeError("flaky")
+            return item * 10
+
+        self.assertEqual(
+            _fetch_many("thing", fetch, [1, 2, 3]), [10, None, 30]
+        )
+
     def test_failed_injury_refresh_keeps_old_timestamp(self):
         """When no injury source lands, last_injuries_refresh keeps
         its old value so the dashboard shows the injury data's real
@@ -519,12 +530,18 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
                 patch("ucl.cli._refresh_injuries", return_value=False),
             ):
                 self.assertEqual(cmd_refresh(args), 0)
-            self.assertEqual(
-                probe.get_meta("last_injuries_refresh"),
-                "2026-11-30T00:00:00+00:00",
-            )
-            # The main refresh still completed and says so.
-            self.assertTrue(probe.get_meta("last_refresh"))
+            # cmd_refresh closes the store it was given; reopen
+            # the same file to read the stamps back.
+            check = Store(self.tmp.name + ".probe2")
+            try:
+                self.assertEqual(
+                    check.get_meta("last_injuries_refresh"),
+                    "2026-11-30T00:00:00+00:00",
+                )
+                # The main refresh still completed and says so.
+                self.assertTrue(check.get_meta("last_refresh"))
+            finally:
+                check.close()
         finally:
             probe.close()
             Path(self.tmp.name + ".probe2").unlink(missing_ok=True)
