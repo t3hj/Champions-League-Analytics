@@ -485,6 +485,24 @@ class TestRefreshFpl(unittest.TestCase):
         self.assertNotIn("team:132", coverage)
         self.assertNotIn("league:uefa.champions", coverage)
 
+    def test_matching_nobody_keeps_previous_rows(self):
+        # Cold cache / moved names: FPL lists injured players but
+        # none match. The previous rows must survive — storing the
+        # empty result used to wipe them.
+        refresh_fpl_injuries(self.store, self.client)
+        self.client.injuries.return_value = [
+            {"name": "Nobody Here", "web_name": "Here",
+             "team_name": "Arsenal", "status": "OUT",
+             "injury_type": "Knee injury", "return_date": None,
+             "detail": "Knee injury"},
+        ]
+        summary = refresh_fpl_injuries(self.store, self.client)
+        self.assertEqual(summary["matched"], 0)
+        self.assertTrue(summary["kept_previous"])
+        rows = self.store.injuries_for_player("a1")
+        self.assertEqual(rows[0]["status"], "OUT")
+        self.assertEqual(rows[0]["source"], "fpl")
+
 
 if __name__ == "__main__":
     unittest.main()

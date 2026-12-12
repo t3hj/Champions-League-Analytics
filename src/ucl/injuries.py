@@ -210,6 +210,20 @@ def probe_api_football_date(store, client, date=None):
             "doubt": 0,
         }
     rows, unmatched, _enriched = _af_rows(store, injuries)
+    if not rows:
+        # The feed listed players but none matched the cache
+        # (cold cache, or names moved): storing the empty result
+        # would wipe the previous rows. Keep them instead.
+        store.set_meta("injuries_api_football_date_probe", "unmatched")
+        return {
+            "source": "api-football",
+            "via": "date-probe",
+            "probe": "unmatched",
+            "matched": 0,
+            "unmatched": unmatched,
+            "out": 0,
+            "doubt": 0,
+        }
     store.upsert_injuries(rows, UCL, source="api-football", updated=updated)
     store.set_injury_coverage(f"league:{UCL}", "api-football", updated)
     store.set_meta("injuries_api_football_date_probe", "ok")
@@ -238,6 +252,18 @@ def refresh_api_football_injuries(store, client, enrich_return_dates=True):
     rows, unmatched, enriched = _af_rows(
         store, injuries, enrich_return_dates, client
     )
+    if injuries and not rows:
+        # Listed players, matched none: keep the previous rows
+        # rather than wiping them with an empty result.
+        return {
+            "source": "api-football",
+            "matched": 0,
+            "unmatched": unmatched,
+            "out": 0,
+            "doubt": 0,
+            "return_dates": enriched,
+            "kept_previous": True,
+        }
     store.upsert_injuries(rows, UCL, source="api-football", updated=updated)
     store.set_injury_coverage(
         f"league:{UCL}", "api-football", updated
@@ -358,6 +384,22 @@ def refresh_fotmob_injuries(store, client, enrich_names=True,
                 if info:
                     details[player_id] = info
 
+    if not matched:
+        # Clubs listed unavailable players but none matched the
+        # cache: keep the previous rows and coverage.
+        return {
+            "source": "fotmob",
+            "matched": 0,
+            "unmatched": unmatched,
+            "out": 0,
+            "doubt": 0,
+            "covered_teams": 0,
+            "enriched": 0,
+            "failed_teams": failed_teams,
+            "unmapped_teams": unmapped,
+            "suspicious_empty": False,
+            "kept_previous": True,
+        }
     rows = []
     for espn_id, entry in matched:
         info = details.get(entry["fotmob_player_id"]) or {}
@@ -426,6 +468,20 @@ def refresh_fpl_injuries(store, client):
                 "return_date": injury.get("return_date"),
             }
         )
+    if injuries and not rows:
+        # FPL listed injured players but none matched the cache
+        # (the cold-cache case): storing the empty result would
+        # wipe the previous FPL rows. Keep them, claim no fresh
+        # coverage, and let the caller report that nothing landed.
+        return {
+            "source": "fpl",
+            "matched": 0,
+            "unmatched": unmatched,
+            "out": 0,
+            "doubt": 0,
+            "covered_teams": 0,
+            "kept_previous": True,
+        }
     store.upsert_injuries(rows, UCL, source="fpl", updated=updated)
     for team_id in sorted(covered_teams):
         store.set_injury_coverage(f"team:{team_id}", "fpl", updated)

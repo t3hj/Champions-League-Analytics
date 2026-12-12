@@ -340,7 +340,10 @@ def _refresh_injuries(store):
                       f"{summary['matched']} players "
                       f"({summary['out']} out, "
                       f"{summary['doubt']} doubtful).")
-                return summary["matched"] > 0
+                if summary["matched"] > 0:
+                    return True
+                print("  API-Football matched nobody — "
+                      "trying FotMob and FPL.")
     else:
         print("  API-Football: no key set — injury data skipped "
               "(set API_FOOTBALL_KEY to enable it).")
