@@ -21,10 +21,11 @@ FPL element fields used:
 """
 
 import re
-import time
 from datetime import date
 
 import requests
+
+from .http_retry import fetch_json
 
 BOOTSTRAP_URL = "https://fantasy.premierleague.com/api/bootstrap-static/"
 
@@ -139,7 +140,7 @@ def parse_bootstrap(raw, today=None):
 class FplClient:
     """Thin HTTP wrapper around the FPL bootstrap endpoint."""
 
-    def __init__(self, session=None, retries=2, timeout=20):
+    def __init__(self, session=None, retries=3, timeout=20):
         self.session = session or requests.Session()
         self.session.headers.update({"User-Agent": USER_AGENT})
         self.retries = retries
@@ -147,18 +148,15 @@ class FplClient:
 
     def bootstrap(self):
         """The full bootstrap payload (players, teams, gameweeks)."""
-        last_error = None
-        for attempt in range(self.retries + 1):
-            try:
-                response = self.session.get(BOOTSTRAP_URL, timeout=self.timeout)
-                response.raise_for_status()
-                return response.json()
-            except (requests.RequestException, ValueError) as exc:
-                last_error = exc
-                time.sleep(1 + attempt)
-        raise RuntimeError(
-            f"FPL request failed after {self.retries + 1} tries: {BOOTSTRAP_URL}"
-        ) from last_error
+        try:
+            return fetch_json(
+                self.session, BOOTSTRAP_URL,
+                timeout=self.timeout, retries=self.retries,
+            )
+        except (requests.RequestException, ValueError) as exc:
+            raise RuntimeError(
+                f"FPL request failed: {BOOTSTRAP_URL} ({exc})"
+            ) from exc
 
     def injuries(self):
         """Injury records for Premier League players (see

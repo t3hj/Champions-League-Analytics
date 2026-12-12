@@ -2,6 +2,9 @@
 the static GitHub Pages dashboard (docs/data.json)."""
 
 import json
+import os
+import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .form import form_string
@@ -9,6 +12,11 @@ from .elimination import team_status, zone_label
 from .points import CLEAN_SHEET_POINTS
 
 UCL = "uefa.champions"
+
+
+class ExportError(RuntimeError):
+    """The new export looks broken and must not replace the
+    published dashboard data."""
 
 
 def build_payload(store):
@@ -131,6 +139,10 @@ def build_payload(store):
 
     payload = {
         "generated_at": store.get_meta("last_refresh"),
+        # When this file was written, as opposed to when the data
+        # was fetched (generated_at). The dashboard ages the data
+        # from generated_at and warns when it is stale.
+        "exported_at": datetime.now(timezone.utc).isoformat(),
         "matchday": current["matchday"] if current else None,
         "matchday_label": current["label"] if current else None,
         "table": [],
@@ -153,6 +165,11 @@ def build_payload(store):
         # or missing injury feed is visible, and the workflow guard
         # asserts it is recent before publishing.
         "injuries_updated": store.get_meta("last_injuries_refresh"),
+        # Per-source injury coverage ages. injuries_updated alone
+        # can look fresh (FPL landed) while the non-Premier-League
+        # source has been dead for weeks (FotMob 401) — the
+        # dashboard warns from this instead of hiding it.
+        "injury_coverage": store.injury_coverage(),
         # Players ruled out by injury (name, team, detail, source).
         "ruled_out": ruled_out,
         # Next three fixtures per team, for the dashboard's
@@ -296,10 +313,75 @@ def build_payload(store):
     return payload
 
 
+def _payload_problems(payload, existing):
+    """Why this payload must not replace the published data.
+
+    Partial data is fine — a missing injury feed or a short
+    watch list still publishes. What must never publish is an
+    export that lost the substance the dashboard already had:
+    no table, no player pool, no XI, or data older than what is
+    already live. That is how a broken refresh would otherwise
+    overwrite good data with an empty dashboard.
+    """
+    problems = []
+    table = payload.get("table") or []
+    players = payload.get("players") or []
+    if not table:
+        problems.append("table is empty")
+    if existing:
+        if len(table) < len(existing.get("table") or []):
+            problems.append(
+                f"table shrank from {len(existing.get('table') or [])} "
+                f"to {len(table)} teams"
+            )
+        if (existing.get("players") or []) and not players:
+            problems.append("player pool is empty")
+        if existing.get("xi") and not payload.get("xi"):
+            problems.append("best XI is missing")
+        new_at = payload.get("generated_at")
+        old_at = existing.get("generated_at")
+        if old_at and (not new_at or new_at < old_at):
+            problems.append(
+                f"data is older than the published export "
+                f"({new_at or 'no timestamp'} < {old_at})"
+            )
+    elif not players:
+        problems.append("player pool is empty")
+    return problems
+
+
 def export_payload(store, output_path):
     payload = build_payload(store)
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(output_path, "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, indent=2, ensure_ascii=False)
+    existing = None
+    if output_path.exists():
+        try:
+            existing = json.loads(
+                output_path.read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            existing = None
+    problems = _payload_problems(payload, existing)
+    if problems:
+        raise ExportError(
+            "refusing to overwrite "
+            f"{output_path} with a broken export: "
+            + "; ".join(problems)
+        )
+    # Write to a temp file in the same directory and rename, so
+    # a crash mid-write never leaves a truncated data.json live.
+    fd, tmp_name = tempfile.mkstemp(
+        dir=output_path.parent, suffix=".tmp"
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, indent=2, ensure_ascii=False)
+        os.replace(tmp_name, output_path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
     return output_path, payload

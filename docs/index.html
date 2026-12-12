@@ -93,6 +93,14 @@
   }
   .sec-head .hint { color: var(--muted); font-size: 0.85rem; margin: 4px 0 0; }
   .meta { color: var(--muted); font-size: 0.86rem; }
+  .stale-banner {
+    display: none; margin-top: 14px; padding: 12px 14px;
+    border: 1px solid var(--amber); border-radius: 12px;
+    background: var(--amber-soft); color: var(--text);
+    font-size: 0.9rem;
+  }
+  .stale-banner.show { display: block; }
+  .stale-banner strong { color: var(--amber); }
 
   /* ---------- Controls ---------- */
   .tabs, .formations { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; }
@@ -407,6 +415,7 @@
       <div class="stat"><div class="k">Table leader</div><div class="v" id="stat-leader">—</div><div class="s" id="stat-leader-sub">after the latest matchday</div></div>
     </div>
     <p class="meta" id="generated">Loading…</p>
+    <div class="stale-banner" id="stale-banner" role="alert"></div>
   </header>
 
   <main>
@@ -1466,6 +1475,47 @@ fetch("data.json")
     if (data.injuries_updated) {
       gen.textContent += " · Injury data as of " + new Date(data.injuries_updated).toLocaleString();
     }
+    // Honest staleness: the full refresh runs Wednesdays and
+    // Sundays, so data older than five days means a refresh has
+    // been missed or has failed. Say so plainly instead of
+    // presenting old projections as current. Injury data is
+    // refreshed daily, so three days without it is also stale.
+    (function () {
+      var dayMs = 24 * 60 * 60 * 1000;
+      var warnings = [];
+      var generated = data.generated_at ? new Date(data.generated_at) : null;
+      if (!generated || isNaN(generated)) {
+        warnings.push("This dashboard has no refresh timestamp, so the age of the data below is unknown.");
+      } else {
+        var ageDays = Math.floor((Date.now() - generated.getTime()) / dayMs);
+        if (ageDays >= 5) {
+          warnings.push("This data is " + ageDays + " days old (last refreshed " +
+            generated.toLocaleDateString() + "). The automatic refresh may have failed — treat the table, projections and XI below as out of date.");
+        }
+      }
+      var injuries = data.injuries_updated ? new Date(data.injuries_updated) : null;
+      if (!injuries || isNaN(injuries)) {
+        warnings.push("Injury data is missing, so ruled-out players may still appear below.");
+      } else if (Date.now() - injuries.getTime() >= 3 * dayMs) {
+        warnings.push("Injury data is " + Math.floor((Date.now() - injuries.getTime()) / dayMs) +
+          " days old, so availability below may be out of date.");
+      }
+      // One source can be fresh while another is dead (FPL vs
+      // FotMob): warn when any coverage scope is stale.
+      var coverage = data.injury_coverage || {};
+      var staleSources = Object.keys(coverage).filter(function (scope) {
+        var at = new Date(coverage[scope].updated);
+        return isNaN(at) || Date.now() - at.getTime() >= 3 * dayMs;
+      });
+      if (staleSources.length && warnings.length === 0) {
+        warnings.push("Some injury data has not refreshed for over three days, so availability for those clubs may be out of date.");
+      }
+      if (warnings.length) {
+        var banner = document.getElementById("stale-banner");
+        banner.innerHTML = "<strong>Stale data:</strong> " + warnings.map(esc).join(" ");
+        banner.classList.add("show");
+      }
+    })();
 
     // Hero stats
     if (data.xi) {
