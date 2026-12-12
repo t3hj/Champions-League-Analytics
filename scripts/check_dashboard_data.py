@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Publish guard for docs/data.json, run by the refresh workflow.
+
+Fails (exit 1) when the export is broken or stale: wrong table
+size, empty player pool, missing XI, a ruled-out player still in
+the pool, or generated_at older than --max-age-hours. Those mean
+publishing would replace good dashboard data with bad data.
+
+Injury problems only warn. FotMob returning 401 must not freeze
+the whole dashboard again: fresh ESPN data with stale injury
+data (which the dashboard now banners as stale) beats no update
+at all. The old guard failed the publish when ruled_out was
+empty, which is exactly what a cold cache produced, so the
+dashboard stayed frozen at 29 Nov 2026 while every run failed.
+
+    python scripts/check_dashboard_data.py [--max-age-hours 48]
+"""
+
+import argparse
+import json
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+
+def _parse_time(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
+    """Return (problems, warnings) for an exported payload."""
+    now = now or datetime.now(timezone.utc)
+    problems = []
+    warnings = []
+
+    table = data.get("table") or []
+    if len(table) != 36:
+        problems.append(f"table has {len(table)} teams, expected 36")
+    players = data.get("players") or []
+    if not players:
+        problems.append("player pool is empty")
+    if not data.get("xi"):
+        problems.append("best XI is missing")
+
+    generated_at = _parse_time(data.get("generated_at"))
+    if generated_at is None:
+        problems.append("generated_at is missing or unparseable")
+    elif now - generated_at > timedelta(hours=max_age_hours):
+        problems.append(
+            f"generated_at {data.get('generated_at')} is more than "
+            f"{max_age_hours}h old — the refresh did not land"
+        )
+
+    in_pool = {p.get("player") for p in players}
+    for ruled in data.get("ruled_out") or []:
+        if ruled.get("player") in in_pool:
+            problems.append(
+                f"{ruled.get('player')} is ruled out but still "
+                "in the pool"
+            )
+
+    injuries_at = _parse_time(data.get("injuries_updated"))
+    if injuries_at is None:
+        warnings.append(
+            "injuries_updated is missing — injury data did not land"
+        )
+    elif now - injuries_at > timedelta(hours=injuries_max_age_hours):
+        warnings.append(
+            f"injury data is from {data.get('injuries_updated')}, "
+            f"more than {injuries_max_age_hours}h old"
+        )
+    if not (data.get("ruled_out") or []):
+        warnings.append(
+            "ruled_out is empty — no injury source matched any "
+            "players (cold cache, or every injury feed is down)"
+        )
+    return problems, warnings
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "path", nargs="?", default="docs/data.json",
+        help="export to check (default: docs/data.json)",
+    )
+    parser.add_argument("--max-age-hours", type=float, default=48)
+    parser.add_argument(
+        "--injuries-max-age-hours", type=float, default=72
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        data = json.loads(Path(args.path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"dashboard guard FAILED: cannot read {args.path}: {exc}")
+        return 1
+    problems, warnings = check(
+        data,
+        max_age_hours=args.max_age_hours,
+        injuries_max_age_hours=args.injuries_max_age_hours,
+    )
+    for warning in warnings:
+        print(f"dashboard guard warning: {warning}")
+    if problems:
+        for problem in problems:
+            print(f"dashboard guard FAILED: {problem}")
+        return 1
+    print(
+        "dashboard guard ok: "
+        f"{len(data.get('table') or [])} teams, "
+        f"{len(data.get('players') or [])} players, "
+        f"{len(data.get('ruled_out') or [])} ruled out, "
+        f"data as of {data.get('generated_at')}, "
+        f"injuries as of {data.get('injuries_updated')}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
