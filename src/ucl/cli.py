@@ -968,13 +968,17 @@ def format_watch(store, limit=10):
 
 
 def cmd_export(args):
-    from .export import export_payload
+    from .export import ExportError, export_payload
 
     store = Store()
     try:
         repo_root = Path(__file__).resolve().parents[2]
         output = Path(args.output) if args.output else repo_root / "docs" / "data.json"
-        path, payload = export_payload(store, output)
+        try:
+            path, payload = export_payload(store, output)
+        except ExportError as exc:
+            print(f"Export refused: {exc}")
+            return 1
         print(f"Wrote {path} ({len(payload['table'])} teams, "
               f"{len(payload['watch'])} watch, "
               f"{len(payload['projections'])} projections)")

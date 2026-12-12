@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from test_project import _seed
-from ucl.export import build_payload, export_payload
+from ucl.export import ExportError, build_payload, export_payload
 from ucl.store import Store
 
 
@@ -45,6 +45,19 @@ class TestExport(unittest.TestCase):
             loaded = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(loaded["table"][0]["team"], "Real Madrid")
             self.assertEqual(len(loaded["watch"]), 2)
+
+    def test_broken_export_does_not_overwrite_good_data(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output = Path(tmpdir) / "data.json"
+            export_payload(self.store, output)
+            good = output.read_text(encoding="utf-8")
+            empty = Store(str(Path(tmpdir) / "empty.db"))
+            try:
+                with self.assertRaises(ExportError):
+                    export_payload(empty, output)
+            finally:
+                empty.close()
+            self.assertEqual(output.read_text(encoding="utf-8"), good)
 
     def test_projections_flag_doubt_players(self):
         self.store.upsert_injuries(
