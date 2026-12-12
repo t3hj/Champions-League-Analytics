@@ -10,7 +10,11 @@ from .models import Match
 def last_results(matches, team_id, count=5):
     """List of 'W'/'D'/'L' for the team's most recent finished matches,
     oldest first."""
-    finished = [m for m in matches if Match(**m).finished]
+    finished = [
+        m for m in matches
+        if Match(**m).finished
+        and str(team_id) in (str(Match(**m).home_id), str(Match(**m).away_id))
+    ]
     finished.sort(key=lambda m: m.get("date") or "")
     return [
         Match(**m).result_for(team_id)
