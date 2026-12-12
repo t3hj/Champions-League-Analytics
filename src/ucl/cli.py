@@ -44,6 +44,52 @@ def _upcoming_matchday_dates(days_ahead=75):
     return dates
 
 
+def _fetch_many(label, fetch, items, max_workers=12):
+    """Fetch every item in parallel, tolerating failures.
+
+    Returns a list aligned with items, with None where a fetch
+    failed. One flaky schedule or scoreboard must not crash the
+    whole refresh and freeze the dashboard: partial data beats
+    no publish, and the cached rows for the failed items stay.
+    """
+    items = list(items)
+    if not items:
+        return []
+
+    def _one(item):
+        try:
+            return fetch(item)
+        except Exception:
+            return None
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        results = list(pool.map(_one, items))
+    failed = sum(1 for r in results if r is None)
+    if failed:
+        print(
+            f"  Warning: {failed}/{len(items)} {label} fetches "
+            "failed; keeping cached data for those."
+        )
+    return results
+
+
+def _collect_matches(payloads, league, matches, seen):
+    """Parse events from schedule/scoreboard payloads (skipping
+    failed fetches and unparseable events) into matches."""
+    for payload in payloads:
+        if not payload:
+            continue
+        for raw_event in payload.get("events", []):
+            try:
+                match = parse_event(raw_event, league)
+            except Exception:
+                continue
+            if match["espn_id"] not in seen:
+                seen.add(match["espn_id"])
+                matches.append(match)
+    return matches
+
+
 def _refresh_league(client, store, league, fetch_schedules=True,
                     seasons=(SEASON,)):
     """Fetch a league's teams, standings and (for UCL) every team's
@@ -52,53 +98,59 @@ def _refresh_league(client, store, league, fetch_schedules=True,
     Schedules are fetched for the current season plus the given past
     seasons, so head-to-head history covers more than the current
     campaign. Standings are always the current season only."""
-    teams_raw = client.teams(league)
-    league_teams = [
-        parse_team(t["team"])
-        for t in teams_raw["sports"][0]["leagues"][0]["teams"]
-    ]
-    store.upsert_teams(league_teams, league)
+    try:
+        teams_raw = client.teams(league)
+        league_teams = [
+            parse_team(t["team"])
+            for t in teams_raw["sports"][0]["leagues"][0]["teams"]
+        ]
+    except Exception as exc:
+        league_teams = store.teams(league)
+        if not league_teams:
+            raise
+        print(f"  Warning: could not fetch {league} teams ({exc}); "
+              "using the cached teams.")
+    else:
+        if league_teams:
+            store.upsert_teams(league_teams, league)
 
-    standings_raw = client.standings(league)
-    entries = []
-    for group in standings_raw.get("children", []):
-        for entry in group.get("standings", {}).get("entries", []):
-            entries.append(parse_standings_entry(entry))
-    store.upsert_standings(entries, league)
+    try:
+        standings_raw = client.standings(league)
+        entries = []
+        for group in standings_raw.get("children", []):
+            for entry in group.get("standings", {}).get("entries", []):
+                entries.append(parse_standings_entry(entry))
+    except Exception as exc:
+        entries = []
+        print(f"  Warning: could not fetch {league} standings "
+              f"({exc}); keeping the cached table.")
+    if entries:
+        store.upsert_standings(entries, league)
+    else:
+        entries = store.standings(league)
 
     matches = []
     seen = set()
     if fetch_schedules:
         for season in seasons:
-            with ThreadPoolExecutor(max_workers=12) as pool:
-                schedules = list(
-                    pool.map(
-                        lambda t: client.team_schedule(league, t["espn_id"], season=season),
-                        league_teams,
-                    )
-                )
-            for schedule in schedules:
-                for raw_event in schedule.get("events", []):
-                    match = parse_event(raw_event, league)
-                    if match["espn_id"] not in seen:
-                        seen.add(match["espn_id"])
-                        matches.append(match)
+            schedules = _fetch_many(
+                f"{league} schedule",
+                lambda t, season=season: client.team_schedule(
+                    league, t["espn_id"], season=season
+                ),
+                league_teams,
+            )
+            _collect_matches(schedules, league, matches, seen)
         # Fixtures: the schedule endpoint only returns played matches,
         # so sweep the scoreboard over upcoming matchdays.
-        with ThreadPoolExecutor(max_workers=12) as pool:
-            boards = list(
-                pool.map(
-                    lambda d: client.scoreboard(league, date=d),
-                    _upcoming_matchday_dates(),
-                )
-            )
-        for board in boards:
-            for raw_event in board.get("events", []):
-                match = parse_event(raw_event, league)
-                if match["espn_id"] not in seen:
-                    seen.add(match["espn_id"])
-                    matches.append(match)
-        store.upsert_matches(matches)
+        boards = _fetch_many(
+            f"{league} scoreboard",
+            lambda d: client.scoreboard(league, date=d),
+            _upcoming_matchday_dates(),
+        )
+        _collect_matches(boards, league, matches, seen)
+        if matches:
+            store.upsert_matches(matches)
 
     return league_teams, entries, matches
 
@@ -132,21 +184,16 @@ def _refresh_cups(client, store, ucl_teams):
         for team in club_teams:
             team_to_cups.setdefault(team["espn_id"], []).append(league)
             wanted.append((team, league))
-    with ThreadPoolExecutor(max_workers=12) as pool:
-        schedules = list(
-            pool.map(
-                lambda item: client.team_schedule(item[1], item[0]["espn_id"]),
-                wanted,
-            )
-        )
+    schedules = _fetch_many(
+        "club schedule",
+        lambda item: client.team_schedule(item[1], item[0]["espn_id"]),
+        wanted,
+    )
     matches, seen = [], set()
     for (team, league), schedule in zip(wanted, schedules):
-        for raw_event in schedule.get("events", []):
-            match = parse_event(raw_event, league)
-            if match["espn_id"] not in seen:
-                seen.add(match["espn_id"])
-                matches.append(match)
-    store.upsert_matches(matches)
+        _collect_matches([schedule], league, matches, seen)
+    if matches:
+        store.upsert_matches(matches)
     print(
         f"Cup competitions: {len(wanted)} club entries, "
         f"{len(matches)} cup matches."
@@ -192,15 +239,29 @@ def _refresh_players(client, store, team_competitions=None):
     from .espn import parse_roster_starts
 
     team_competitions = team_competitions or {}
-    page = client.athletes_page(UCL, page=1, page_size=1000)
+    try:
+        page = client.athletes_page(UCL, page=1, page_size=1000)
+    except Exception as exc:
+        print(f"  Warning: could not list athletes ({exc}); "
+              "keeping the cached players.")
+        return
     total = page.get("count", 0)
     pages = page.get("pageCount", 1)
     athlete_ids = parse_athlete_ids(page)
-    for page_no in range(2, pages + 1):
-        athlete_ids.extend(
-            parse_athlete_ids(client.athletes_page(UCL, page=page_no, page_size=1000))
-        )
+    for extra_page in _fetch_many(
+        "athlete list page",
+        lambda page_no: client.athletes_page(
+            UCL, page=page_no, page_size=1000
+        ),
+        range(2, pages + 1),
+    ):
+        if extra_page:
+            athlete_ids.extend(parse_athlete_ids(extra_page))
     print(f"Found {len(athlete_ids)} athletes (of {total} listed).")
+    if not athlete_ids:
+        print("  Warning: no athletes listed; keeping the cached "
+              "players.")
+        return
 
     players, stats_map = [], {}
     done = 0
@@ -214,9 +275,13 @@ def _refresh_players(client, store, team_competitions=None):
             player, stats = result
             players.append(player)
             stats_map[player["espn_id"]] = stats
-    store.upsert_players(players)
+    if players:
+        store.upsert_players(players)
     for espn_id, stats in stats_map.items():
-        store.upsert_player_stats(espn_id, stats)
+        # An empty stats dict means that fetch failed; storing it
+        # would wipe the player's previously cached stats.
+        if stats:
+            store.upsert_player_stats(espn_id, stats)
     print(f"Stored {len(players)} players with season stats.")
 
     # Season stats in the player's other competitions (domestic
@@ -251,13 +316,16 @@ def _refresh_players(client, store, team_competitions=None):
         ).fetchall()
     ]
     print(f"Reading goal involvement from {len(finished_matches)} finished matches...")
-    with ThreadPoolExecutor(max_workers=12) as pool:
-        summaries = list(
-            pool.map(
-                lambda m: (m, client.match_summary(UCL, m["espn_id"])),
-                finished_matches,
-            )
-        )
+    fetched = _fetch_many(
+        "match summary",
+        lambda m: client.match_summary(UCL, m["espn_id"]),
+        finished_matches,
+    )
+    summaries = [
+        (match, summary)
+        for match, summary in zip(finished_matches, fetched)
+        if summary
+    ]
     events_recorded = 0
     starts_recorded = 0
     for match, summary in summaries:
@@ -290,7 +358,10 @@ def _refresh_injuries(store):
     even for teams with known injuries, so they are not called.
     The /sidelined return-date enrichment stays off while on
     the free plan. A source that fails leaves the previous data
-    in place and is logged; the refresh never crashes over it."""
+    in place and is logged; the refresh never crashes over it.
+    Returns True only when a source actually stored matched
+    injury rows, so callers stamp last_injuries_refresh honestly
+    instead of claiming fresh injury data that never landed."""
     import os
 
     from .api_football import ApiFootballClient, ApiFootballError
@@ -318,7 +389,7 @@ def _refresh_injuries(store):
                       f"({probe['out']} out, {probe['doubt']} doubtful).")
                 # The clean source worked for every club — nothing
                 # else is needed.
-                return
+                return probe["matched"] > 0
             if probe["probe"] == "plan_error":
                 print("  API-Football ?date= probe refused by the free "
                       "plan; using FotMob instead.")
@@ -337,10 +408,14 @@ def _refresh_injuries(store):
                       f"{summary['matched']} players "
                       f"({summary['out']} out, "
                       f"{summary['doubt']} doubtful).")
-                return
+                if summary["matched"] > 0:
+                    return True
+                print("  API-Football matched nobody — "
+                      "trying FotMob and FPL.")
     else:
         print("  API-Football: no key set — injury data skipped "
               "(set API_FOOTBALL_KEY to enable it).")
+    landed = False
     try:
         summary = refresh_fotmob_injuries(store, FotMobClient())
     except FotMobError as exc:
@@ -363,6 +438,7 @@ def _refresh_injuries(store):
             if summary["failed_teams"]:
                 print("    FotMob clubs that failed: "
                       + ", ".join(summary["failed_teams"]))
+            landed = summary["matched"] > 0
     try:
         fpl_summary = refresh_fpl_injuries(store, FplClient())
     except Exception as exc:
@@ -373,6 +449,13 @@ def _refresh_injuries(store):
         print(f"  FPL: {fpl_summary['matched']} injured/doubtful "
               f"Premier League players ({fpl_summary['out']} out, "
               f"{fpl_summary['doubt']} doubtful).")
+        landed = landed or fpl_summary["matched"] > 0
+    if not landed:
+        print("  Warning: no injury source stored any matched "
+              "players — keeping the previous injury data and its "
+              "timestamp. (On a cold cache this usually means the "
+              "players have not been fetched yet.)")
+    return landed
 
 
 def _refresh_domestic(client, store, ucl_teams):
@@ -420,21 +503,16 @@ def _refresh_domestic(client, store, ucl_teams):
         for team in ucl_teams
         if team["espn_id"] in team_to_league
     ]
-    with ThreadPoolExecutor(max_workers=12) as pool:
-        schedules = list(
-            pool.map(
-                lambda item: client.team_schedule(item[1], item[0]["espn_id"]),
-                wanted,
-            )
-        )
+    schedules = _fetch_many(
+        "club schedule",
+        lambda item: client.team_schedule(item[1], item[0]["espn_id"]),
+        wanted,
+    )
     matches, seen = [], set()
     for (team, league), schedule in zip(wanted, schedules):
-        for raw_event in schedule.get("events", []):
-            match = parse_event(raw_event, league)
-            if match["espn_id"] not in seen:
-                seen.add(match["espn_id"])
-                matches.append(match)
-    store.upsert_matches(matches)
+        _collect_matches([schedule], league, matches, seen)
+    if matches:
+        store.upsert_matches(matches)
     missing = [t["name"] for t in ucl_teams if t["espn_id"] not in team_to_league]
     print(
         f"Domestic leagues: {len(wanted)} UCL clubs mapped, "
@@ -464,25 +542,32 @@ def cmd_refresh(args):
             comps.extend(team_to_cups.get(team["espn_id"], []))
             if comps:
                 team_competitions[team["espn_id"]] = comps
-        _refresh_injuries(store)
-        # The full refresh refreshes injuries too, so it stamps
-        # the injury timestamp as well: the export and the workflow
-        # guard read last_injuries_refresh, and a full refresh from
-        # a cold cache would otherwise publish an export with no
-        # injury timestamp and fail the guard.
-        store.set_meta(
-            "last_injuries_refresh", datetime.now(timezone.utc).isoformat()
-        )
-        store.set_meta(
-            "last_refresh", datetime.now(timezone.utc).isoformat()
-        )
         print(f"Refreshed {len(teams)} UCL teams, {len(entries)} standings rows, "
               f"{len(matches)} matches.")
         if args.full:
+            # Players before injuries: injury records are matched
+            # onto cached players by name, so on a cold cache
+            # (a fresh Actions runner with no restored database)
+            # refreshing injuries first matches nobody, stores
+            # nothing, and the publish guard then blocks the whole
+            # dashboard update. That ordering froze the published
+            # data at 29 Nov 2026 even after the timestamp fix.
             _refresh_players(client, store, team_competitions)
+        if _refresh_injuries(store):
+            # Stamp only when injury rows actually landed. The
+            # export and the dashboard show this timestamp, so a
+            # failed injury feed must keep its old, honest age
+            # rather than looking fresh.
             store.set_meta(
-                "last_full_refresh", datetime.now(timezone.utc).isoformat()
+                "last_injuries_refresh",
+                datetime.now(timezone.utc).isoformat(),
             )
+        # Stamp completion last, after every step above has run,
+        # so generated_at never claims a refresh that then failed.
+        now = datetime.now(timezone.utc).isoformat()
+        store.set_meta("last_refresh", now)
+        if args.full:
+            store.set_meta("last_full_refresh", now)
         print(f"Cache: {store.db_path}")
     finally:
         store.close()
@@ -494,10 +579,11 @@ def cmd_refresh_injuries(args):
     players — injuries change slowly, so this is the daily job."""
     store = Store()
     try:
-        _refresh_injuries(store)
-        store.set_meta(
-            "last_injuries_refresh", datetime.now(timezone.utc).isoformat()
-        )
+        if _refresh_injuries(store):
+            store.set_meta(
+                "last_injuries_refresh",
+                datetime.now(timezone.utc).isoformat(),
+            )
         print(f"Cache: {store.db_path}")
     finally:
         store.close()
@@ -882,13 +968,17 @@ def format_watch(store, limit=10):
 
 
 def cmd_export(args):
-    from .export import export_payload
+    from .export import ExportError, export_payload
 
     store = Store()
     try:
         repo_root = Path(__file__).resolve().parents[2]
         output = Path(args.output) if args.output else repo_root / "docs" / "data.json"
-        path, payload = export_payload(store, output)
+        try:
+            path, payload = export_payload(store, output)
+        except ExportError as exc:
+            print(f"Export refused: {exc}")
+            return 1
         print(f"Wrote {path} ({len(payload['table'])} teams, "
               f"{len(payload['watch'])} watch, "
               f"{len(payload['projections'])} projections)")

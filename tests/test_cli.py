@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.cli import (
+    _fetch_many,
     _refresh_injuries,
     build_parser,
     cmd_refresh,
@@ -461,7 +462,8 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
 
         probe = Store(self.tmp.name + ".probe")
         args = Mock()
-        args.full = False
+        args.full = True
+        order = []
         try:
             with (
                 patch("ucl.cli.EspnClient", return_value=Mock()),
@@ -469,10 +471,23 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
                 patch("ucl.cli._refresh_league", return_value=([], [], [])),
                 patch("ucl.cli._refresh_domestic", return_value={}),
                 patch("ucl.cli._refresh_cups", return_value={}),
-                patch("ucl.cli._refresh_injuries") as refresh_injuries,
+                patch(
+                    "ucl.cli._refresh_players",
+                    side_effect=lambda *a: order.append("players"),
+                ),
+                patch(
+                    "ucl.cli._refresh_injuries",
+                    side_effect=lambda store: (
+                        order.append("injuries") or True
+                    ),
+                ) as refresh_injuries,
             ):
                 self.assertEqual(cmd_refresh(args), 0)
             refresh_injuries.assert_called_once_with(probe)
+            # Players first: injury records match onto cached
+            # players, so a cold cache must fetch players before
+            # injuries or nobody matches and nothing is stored.
+            self.assertEqual(order, ["players", "injuries"])
             check = Store(self.tmp.name + ".probe")
             try:
                 stamped = check.get_meta("last_injuries_refresh")
@@ -486,6 +501,50 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
         finally:
             probe.close()
             Path(self.tmp.name + ".probe").unlink(missing_ok=True)
+
+    def test_fetch_many_tolerates_failures(self):
+        def fetch(item):
+            if item == 2:
+                raise RuntimeError("flaky")
+            return item * 10
+
+        self.assertEqual(
+            _fetch_many("thing", fetch, [1, 2, 3]), [10, None, 30]
+        )
+
+    def test_failed_injury_refresh_keeps_old_timestamp(self):
+        """When no injury source lands, last_injuries_refresh keeps
+        its old value so the dashboard shows the injury data's real
+        age instead of a fresh-looking stamp."""
+        probe = Store(self.tmp.name + ".probe2")
+        probe.set_meta("last_injuries_refresh", "2026-11-30T00:00:00+00:00")
+        args = Mock()
+        args.full = False
+        try:
+            with (
+                patch("ucl.cli.EspnClient", return_value=Mock()),
+                patch("ucl.cli.Store", return_value=probe),
+                patch("ucl.cli._refresh_league", return_value=([], [], [])),
+                patch("ucl.cli._refresh_domestic", return_value={}),
+                patch("ucl.cli._refresh_cups", return_value={}),
+                patch("ucl.cli._refresh_injuries", return_value=False),
+            ):
+                self.assertEqual(cmd_refresh(args), 0)
+            # cmd_refresh closes the store it was given; reopen
+            # the same file to read the stamps back.
+            check = Store(self.tmp.name + ".probe2")
+            try:
+                self.assertEqual(
+                    check.get_meta("last_injuries_refresh"),
+                    "2026-11-30T00:00:00+00:00",
+                )
+                # The main refresh still completed and says so.
+                self.assertTrue(check.get_meta("last_refresh"))
+            finally:
+                check.close()
+        finally:
+            probe.close()
+            Path(self.tmp.name + ".probe2").unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
