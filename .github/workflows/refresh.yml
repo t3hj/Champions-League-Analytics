@@ -11,15 +11,27 @@
 #   via `ucl refresh-injuries` — injuries change slowly and the
 #   full refresh is slow, so they get their own daily job.
 #   Wednesdays and Sundays are covered by the full refresh, which
-#   refreshes injuries too.
+#   refreshes injuries too. If the cache is missing (evicted, or
+#   the first run ever) this job runs the full refresh instead of
+#   skipping, so it can always heal itself.
 #
 # Both jobs are headless: no prompts, and the SQLite cache stays
 # gitignored — only docs/data.json is committed back to main.
 # A full refresh takes roughly 20-25 minutes (ESPN rate limits the
-# per-player fetches), so the refresh job has a generous timeout.
-# The injuries job is fast (~2 minutes) but needs the cache, which
-# it restores from actions/cache — if the cache is missing (first
-# run), it skips rather than exporting an empty dashboard.
+# per-player fetches), so both jobs have a generous timeout.
+#
+# The cache is restored and saved as separate steps, and the save
+# runs even when a later step fails. With the combined cache
+# action a failed run could leave no cache behind, so the next
+# run started cold again — and a cold full refresh used to match
+# no injury records (players are fetched after injuries), fail
+# the publish guard, and freeze the dashboard. Saving always
+# breaks that loop.
+#
+# Publishing is guarded by scripts/check_dashboard_data.py: broken
+# or stale exports fail the run, but injury gaps only warn. Fresh
+# ESPN data with stale injury data (bannered as stale on the
+# dashboard) beats no update at all.
 
 name: Refresh dashboard data
 
@@ -48,10 +60,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Restore cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: data/ucl.db
-          key: ucl-db-${{ github.run_number }}
+          key: ucl-db-${{ github.run_id }}
           restore-keys: |
             ucl-db-
       - name: Install dependencies
@@ -61,29 +73,23 @@ jobs:
           # Injury data from API-Football (free key, stored as a
           # repo secret). The refresh first probes /injuries?date=
           # — if that works the key is the primary source; if not,
-          # FotMob covers all 36 clubs and FPL covers the Premier
-          # League clubs. Empty until the secret is added.
+          # FPL covers the Premier League clubs. (FotMob's API
+          # returns 401 now, so it contributes nothing until that
+          # changes.) Empty until the secret is added.
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
           python run.py refresh --full
           python run.py export
-      - name: Guard against a bad injury export
-        run: |
-          python - <<'PY'
-          import json
-          from datetime import datetime, timedelta, timezone
-          d = json.load(open('docs/data.json'))
-          updated = d.get('injuries_updated')
-          assert updated, 'injuries_updated missing — injury data did not land in the export'
-          age = datetime.now(timezone.utc) - datetime.fromisoformat(updated)
-          assert age < timedelta(hours=48), f'injuries_updated is {age} old — injury refresh is stale'
-          ruled = d.get('ruled_out') or []
-          assert ruled, 'ruled_out is empty — injury data did not land in the export'
-          in_pool = {p['player'] for p in d['players']}
-          for r in ruled:
-              assert r['player'] not in in_pool, f"{r['player']} is ruled out but still in the pool"
-          print(f"injury guard ok: {len(ruled)} ruled out, injuries as of {updated}")
-          PY
+      - name: Save cache
+        # Always save, even if the guard or commit below fails,
+        # so the next run does not start cold again.
+        if: always() && hashFiles('data/ucl.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/ucl.db
+          key: ucl-db-${{ github.run_id }}
+      - name: Guard against a broken or stale export
+        run: python scripts/check_dashboard_data.py --max-age-hours 48
       - name: Commit updated dashboard data
         run: |
           git config user.name "Tehj Patel"
@@ -96,57 +102,43 @@ jobs:
     # Injuries only, on the days the full refresh does not run.
     if: github.event.schedule == '0 7 * * 1,2,4,5,6'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Restore cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: data/ucl.db
-          key: ucl-db-${{ github.run_number }}
+          key: ucl-db-${{ github.run_id }}
           restore-keys: |
             ucl-db-
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Refresh injuries and export dashboard
-        id: refresh
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
           if [ ! -s data/ucl.db ]; then
-            echo "No cache yet (first run) — skipping; the full refresh will populate it."
-            echo "skipped=true" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "No cache yet — running the full refresh so this job heals itself instead of skipping."
+            python run.py refresh --full
+          else
+            python run.py refresh-injuries
           fi
-          python run.py refresh-injuries
           python run.py export
-          python -c "import json; d = json.load(open('docs/data.json')); assert len(d['table']) == 36 and d['xi'], 'dashboard data looks empty'"
-      - name: Guard against a bad injury export
-        # A skipped refresh exports nothing, so there is no fresh
-        # export to guard: the checked-out data.json predates the
-        # injury fields and would fail the guard for no reason.
-        if: steps.refresh.outputs.skipped != 'true'
-        run: |
-          python - <<'PY'
-          import json
-          from datetime import datetime, timedelta, timezone
-          d = json.load(open('docs/data.json'))
-          updated = d.get('injuries_updated')
-          assert updated, 'injuries_updated missing — injury data did not land in the export'
-          age = datetime.now(timezone.utc) - datetime.fromisoformat(updated)
-          assert age < timedelta(hours=48), f'injuries_updated is {age} old — injury refresh is stale'
-          ruled = d.get('ruled_out') or []
-          assert ruled, 'ruled_out is empty — injury data did not land in the export'
-          in_pool = {p['player'] for p in d['players']}
-          for r in ruled:
-              assert r['player'] not in in_pool, f"{r['player']} is ruled out but still in the pool"
-          print(f"injury guard ok: {len(ruled)} ruled out, injuries as of {updated}")
-          PY
+      - name: Save cache
+        if: always() && hashFiles('data/ucl.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/ucl.db
+          key: ucl-db-${{ github.run_id }}
+      - name: Guard against a broken or stale export
+        # generated_at is the last full refresh (Wed/Sun), so on
+        # this job it can legitimately be a few days old.
+        run: python scripts/check_dashboard_data.py --max-age-hours 120
       - name: Commit updated dashboard data
-        if: steps.refresh.outputs.skipped != 'true'
         run: |
           git config user.name "Tehj Patel"
           git config user.email "tehjpatel@gmail.com"
