@@ -165,6 +165,11 @@ def build_payload(store):
         # or missing injury feed is visible, and the workflow guard
         # asserts it is recent before publishing.
         "injuries_updated": store.get_meta("last_injuries_refresh"),
+        # Per-source injury coverage ages. injuries_updated alone
+        # can look fresh (FPL landed) while the non-Premier-League
+        # source has been dead for weeks (FotMob 401) — the
+        # dashboard warns from this instead of hiding it.
+        "injury_coverage": store.injury_coverage(),
         # Players ruled out by injury (name, team, detail, source).
         "ruled_out": ruled_out,
         # Next three fixtures per team, for the dashboard's

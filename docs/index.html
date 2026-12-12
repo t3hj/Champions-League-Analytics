@@ -1500,6 +1500,16 @@ fetch("data.json")
         warnings.push("Injury data is " + Math.floor((Date.now() - injuries.getTime()) / dayMs) +
           " days old, so availability below may be out of date.");
       }
+      // One source can be fresh while another is dead (FPL vs
+      // FotMob): warn when any coverage scope is stale.
+      var coverage = data.injury_coverage || {};
+      var staleSources = Object.keys(coverage).filter(function (scope) {
+        var at = new Date(coverage[scope].updated);
+        return isNaN(at) || Date.now() - at.getTime() >= 3 * dayMs;
+      });
+      if (staleSources.length && warnings.length === 0) {
+        warnings.push("Some injury data has not refreshed for over three days, so availability for those clubs may be out of date.");
+      }
       if (warnings.length) {
         var banner = document.getElementById("stale-banner");
         banner.innerHTML = "<strong>Stale data:</strong> " + warnings.map(esc).join(" ");
