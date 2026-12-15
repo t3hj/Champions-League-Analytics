@@ -102,12 +102,33 @@ def discipline(store, espn_id):
     elif yellows == 2:
         risk = "2 yellows — one away from a one-match ban"
     elif yellows > 0:
-        next_ban = min(b for b in SUSPENSION_YELLOWS if b > yellows)
+        upcoming = [b for b in SUSPENSION_YELLOWS if b > yellows]
+        next_ban = min(upcoming) if upcoming else yellows + 2
         risk = f"{yellows} yellows — {next_ban - yellows} away from a ban"
     else:
         risk = "no yellows yet"
 
     suspended = False
+    # Yellow-card ban: threshold reached in the team's latest
+    # finished UCL match means the ban is due next match. If a
+    # match has been played since, the ban was served.
+    if yellows in SUSPENSION_YELLOWS:
+        yellow_events = store.player_events(
+            espn_id, event_type="yellow", since=store.season_start(UCL))
+        player_row = store.conn.execute(
+            "SELECT team_id FROM players WHERE espn_id = ?",
+            (str(espn_id),),
+        ).fetchone()
+        if yellow_events and player_row and player_row["team_id"]:
+            team_matches = store.matches_for_team(
+                player_row["team_id"], league=UCL, finished_only=True,
+                since=store.season_start(UCL))
+            if team_matches:
+                latest = max(m["date"] or "" for m in team_matches)
+                last_yellow = max(e["date"] or "" for e in yellow_events)
+                if last_yellow and last_yellow >= latest[:10]:
+                    suspended = True
+                    risk = f"{yellows} yellows — suspended for the next match"
     red_events = store.player_events(espn_id, event_type="red")
     if red_events:
         # A red in the team's most recent finished UCL match means
@@ -170,6 +191,28 @@ def injury_flag(store, espn_id):
                 if detail
                 else f"expected return {pretty}"
             )
+        # Stale OUT records must not exclude a player forever:
+        # a passed return date, or a record untouched for over
+        # two weeks, downgrades OUT to DOUBT (never to fit).
+        if status == "OUT":
+            from datetime import datetime, timezone
+            stale = False
+            if return_date:
+                try:
+                    stale = datetime.fromisoformat(return_date).date() < datetime.now(timezone.utc).date()
+                except ValueError:
+                    pass
+            updated = row.get("updated")
+            if updated and not stale:
+                try:
+                    age = datetime.now(timezone.utc) - datetime.fromisoformat(
+                        updated.replace("Z", "+00:00"))
+                    stale = age.days > 14
+                except ValueError:
+                    pass
+            if stale:
+                status = "DOUBT"
+                detail = (detail + " (stale injury record — status unconfirmed)").strip()
         return {
             "status": status,
             "injury_type": row.get("injury_type"),

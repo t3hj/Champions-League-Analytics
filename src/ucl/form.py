@@ -16,6 +16,8 @@ def last_results(matches, team_id, count=5):
         and str(team_id) in (str(Match(**m).home_id), str(Match(**m).away_id))
     ]
     finished.sort(key=lambda m: m.get("date") or "")
+    if count <= 0:
+        return []
     return [
         Match(**m).result_for(team_id)
         for m in finished[-count:]
