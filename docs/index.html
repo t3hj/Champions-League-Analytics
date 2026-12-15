@@ -408,10 +408,10 @@
   <header class="hero">
     <div class="eyebrow"><span class="dot"></span> UEFA Champions League · 2026/27 <span class="badge po" id="md-pill">League phase</span></div>
     <h1>Champions League <span class="grad">Analytics</span></h1>
-    <p class="lede">Best projected XI, live league table and the players to watch — built on UCL Fantasy scoring, refreshed automatically after matchdays.</p>
+    <p class="lede">Best projected XI, league table and the players to watch — built on UCL Fantasy scoring, refreshed automatically after matchdays.</p>
     <div class="hero-stats">
-      <div class="stat"><div class="k">Best XI · this GW</div><div class="v" id="stat-xi">—</div><div class="s" id="stat-xi-sub">projected points</div></div>
-      <div class="stat"><div class="k">Top projection</div><div class="v" id="stat-top">—</div><div class="s" id="stat-top-sub">next gameweek</div></div>
+      <div class="stat"><div class="k" id="stat-xi-k">Best XI</div><div class="v" id="stat-xi">—</div><div class="s" id="stat-xi-sub">projected points</div></div>
+      <div class="stat"><div class="k">Top projection</div><div class="v" id="stat-top">—</div><div class="s" id="stat-top-sub">projected points</div></div>
       <div class="stat"><div class="k">Table leader</div><div class="v" id="stat-leader">—</div><div class="s" id="stat-leader-sub">after the latest matchday</div></div>
     </div>
     <p class="meta" id="generated">Loading…</p>
@@ -456,7 +456,7 @@
       <div class="sec-head">
         <div>
           <h2>League table</h2>
-          <p class="hint">Ranks 1–8 go straight to the round of 16, 9–24 to the knockout play-offs, 25–36 are out after Matchday 8.</p>
+          <p class="hint">Current zones after the latest matchday: ranks 1–8 are in the round-of-16 places, 9–24 in the play-off places, 25–36 in the elimination zone. Nothing is decided until Matchday 8.</p>
         </div>
       </div>
       <div class="table-wrap">
@@ -468,21 +468,21 @@
         </table>
       </div>
       <div class="legend">
-        <span><i class="g"></i> Round of 16 (1–8)</span>
-        <span><i class="b"></i> Knockout play-offs (9–24)</span>
+        <span><i class="g"></i> Round-of-16 places (1–8)</span>
+        <span><i class="b"></i> Play-off places (9–24)</span>
         <span><i class="r"></i> Elimination zone (25–36)</span>
       </div>
     </section>
 
     <div class="grid-2">
       <section class="card" aria-label="Players to watch">
-        <div class="sec-head"><div><h2>Players to watch</h2><p class="hint">This week, by expected points.</p></div></div>
+        <div class="sec-head"><div><h2>Players to watch</h2><p class="hint" id="watch-hint">By expected points.</p></div></div>
         <ol class="ranked" id="watch"></ol>
         <div id="ruled-out"></div>
       </section>
 
       <section class="card" aria-label="Projected points">
-        <div class="sec-head"><div><h2>Projected points</h2><p class="hint">Next gameweek, top 20.</p></div></div>
+        <div class="sec-head"><div><h2>Projected points</h2><p class="hint" id="proj-hint">Top 20 by expected points.</p></div></div>
         <ol class="ranked" id="projections"></ol>
       </section>
     </div>
@@ -501,7 +501,19 @@ var workingXi = null;   // current XI on the pitch (may include swaps)
 var selectedSlot = null;
 
 function esc(s) {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function normText(s) {
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+function bestFormation(gw) {
+  var best = null, bestTotal = -Infinity;
+  (DATA.formations || []).forEach(function (f) {
+    var xi = xiFor(gw, f);
+    if (xi && xi.total_points > bestTotal) { bestTotal = xi.total_points; best = f; }
+  });
+  return best || formation;
 }
 
 function xiFor(gw, form) {
@@ -566,7 +578,7 @@ function fixtureStrip(p) {
     var code = f.opponent_abbr || f.opponent;
     return code + " (" + (f.home ? "H" : "A") + ") " + String(f.rating).toLowerCase();
   });
-  return "<br><span class='psub'>Next 3: " + esc(parts.join(" · ")) + "</span>";
+  return "<br><span class='psub'>Next " + parts.length + ": " + esc(parts.join(" · ")) + "</span>";
 }
 
 function recomputeTotals() {
@@ -624,8 +636,21 @@ function showSwap(index) {
     el.classList.toggle("selected", i === index);
   });
   selectedSlot = index;
-  var alts = (alternatesFor(gwIndex)[slot.position] || []).filter(function (a) {
-    return !workingXi.players.some(function (p) { return p.player === a.player; });
+  var alts = (alternatesFor(gwIndex)[slot.position] || []).slice();
+  if (gwIndex === 0 && DATA.players) {
+    var seen = {};
+    alts.forEach(function (a) { seen[a.player] = true; });
+    DATA.players.filter(function (a) {
+      return a.position === slot.position && !seen[a.player] &&
+        a.expected_points != null && !(a.discipline && a.discipline.suspended);
+    }).sort(function (a, b) { return b.expected_points - a.expected_points; })
+      .slice(0, 15).forEach(function (a) { alts.push(a); });
+    alts.sort(function (a, b) { return b.expected_points - a.expected_points; });
+    alts = alts.slice(0, 15);
+  }
+  alts = alts.filter(function (a) {
+    return a.expected_points != null &&
+      !workingXi.players.some(function (p) { return p.player === a.player; });
   });
   var html = "<div class='swap-panel'><h3>Swap " + esc(slot.player) + " (" + esc(slot.team) + ") — " + esc(slot.position) + "</h3>";
   if (!alts.length) {
@@ -641,6 +666,7 @@ function showSwap(index) {
   }
   html += "<p class='swap-note' id='swap-note'></p><button class='reset-xi' id='reset-xi'>Reset XI</button></div>";
   panel.innerHTML = html;
+  panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
   panel.querySelectorAll("button[data-player]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var name = btn.getAttribute("data-player");
@@ -682,13 +708,13 @@ function loadXi() {
 function renderTabs() {
   var tabs = document.getElementById("gw-tabs");
   tabs.innerHTML = "";
-  var labels = ["This GW"];
+  var labels = [DATA.matchday_label || "This matchday"];
   (DATA.upcoming_xi || []).forEach(function (up) { labels.push(up.label); });
   labels.forEach(function (label, i) {
     var btn = document.createElement("button");
     btn.textContent = label;
     btn.className = "gw-tab" + (i === gwIndex ? " active" : "");
-    btn.addEventListener("click", function () { gwIndex = i; renderTabs(); loadXi(); });
+    btn.addEventListener("click", function () { gwIndex = i; formation = bestFormation(i); renderTabs(); renderFormations(); loadXi(); });
     tabs.appendChild(btn);
   });
 }
@@ -698,7 +724,8 @@ function renderFormations() {
   wrap.querySelectorAll("button").forEach(function (b) { b.remove(); });
   (DATA.formations || ["4-3-3"]).forEach(function (f) {
     var btn = document.createElement("button");
-    btn.textContent = f;
+    var fxi = xiFor(gwIndex, f);
+    btn.textContent = fxi ? f + " · " + Math.round(fxi.total_points) : f;
     btn.setAttribute("data-formation", f);
     btn.className = f === formation ? "active" : "";
     btn.addEventListener("click", function () { formation = f; renderFormations(); loadXi(); });
@@ -826,11 +853,11 @@ function fantasyRemovePlayer(name) {
 }
 
 function fantasySearchResults() {
-  var q = FSEARCH.q.trim().toLowerCase();
+  var q = normText(FSEARCH.q.trim());
   var out = (DATA.players || []).filter(function (p) {
     if (FSEARCH.pos !== "ALL" && p.position !== FSEARCH.pos) return false;
     if (!q) return true;
-    return p.player.toLowerCase().indexOf(q) !== -1 || p.team.toLowerCase().indexOf(q) !== -1;
+    return normText(p.player).indexOf(q) !== -1 || normText(p.team).indexOf(q) !== -1;
   });
   if (FSEARCH.sort === "fixtures") {
     // Easiest next three fixtures first (average difficulty
@@ -1021,7 +1048,8 @@ function fantasyTransferCost(rec) {
 function fantasyAvailable(name) {
   var entry = POOL[name];
   if (!entry) return true;
-  return entry.injury_status !== "OUT" && entry.injury_status !== "DOUBT";
+  return entry.injury_status !== "OUT" && entry.injury_status !== "DOUBT" &&
+    !(entry.discipline && entry.discipline.suspended);
 }
 
 function fantasyAutoXi(rec) {
@@ -1464,8 +1492,8 @@ function renderFantasyMatchday() {
   });
 }
 
-fetch("data.json")
-  .then(function (r) { return r.json(); })
+fetch("data.json?v=" + Date.now())
+  .then(function (r) { if (!r.ok) throw new Error("data.json " + r.status); return r.json(); })
   .then(function (data) {
     DATA = data;
     var gen = document.getElementById("generated");
@@ -1507,9 +1535,13 @@ fetch("data.json")
         var at = new Date(coverage[scope].updated);
         return isNaN(at) || Date.now() - at.getTime() >= 3 * dayMs;
       });
-      if (staleSources.length && warnings.length === 0) {
-        warnings.push("Some injury data has not refreshed for over three days, so availability for those clubs may be out of date.");
-      }
+      staleSources.forEach(function (scope) {
+        var at = new Date(coverage[scope].updated);
+        var age = isNaN(at) ? "an unknown age" :
+          Math.floor((Date.now() - at.getTime()) / dayMs) + " days old";
+        warnings.push("Injury source \"" + scope + "\" is " + age +
+          ", so availability for those clubs may be out of date.");
+      });
       if (warnings.length) {
         var banner = document.getElementById("stale-banner");
         banner.innerHTML = "<strong>Stale data:</strong> " + warnings.map(esc).join(" ");
@@ -1518,10 +1550,15 @@ fetch("data.json")
     })();
 
     // Hero stats
-    if (data.xi) {
-      document.getElementById("stat-xi").textContent = data.xi.total_points.toFixed(2) + " pts";
-      document.getElementById("stat-xi-sub").textContent = data.xi.label + " · " + data.xi.formation + " · C: " + data.xi.captain;
-      document.getElementById("md-pill").textContent = data.xi.label;
+    formation = bestFormation(0);
+    var bestXi = xiFor(0, formation) || data.xi;
+    if (bestXi) {
+      document.getElementById("stat-xi-k").textContent = "Best XI · " + (data.matchday_label || bestXi.label);
+      document.getElementById("stat-xi").textContent = bestXi.total_points.toFixed(2) + " pts";
+      document.getElementById("stat-xi-sub").textContent = bestXi.formation + " · C: " + bestXi.captain;
+      document.getElementById("md-pill").textContent = data.matchday_label || bestXi.label;
+      document.getElementById("watch-hint").textContent = (data.matchday_label || "") + ", by expected points.";
+      document.getElementById("proj-hint").textContent = (data.matchday_label || "") + ", top 20.";
     }
     if (data.projections && data.projections.length) {
       var top = data.projections[0];
@@ -1573,10 +1610,14 @@ fetch("data.json")
         }
       }).catch(function () { /* no repo file yet — local state only */ });
     }
-    renderFantasy();
+    try { renderFantasy(); } catch (e) {
+      document.getElementById("fantasy-body").innerHTML =
+        "<p class='loading'>Your saved team could not be shown (" + esc(e.message) + "). The rest of the dashboard is unaffected.</p>";
+    }
 
     var tbody = document.querySelector("#table tbody");
-    data.table.forEach(function (row) {
+    if (!data.table || !data.table.length) tbody.innerHTML = "<tr><td colspan='12'>No table in this export.</td></tr>";
+    (data.table || []).forEach(function (row) {
       var tr = document.createElement("tr");
       var zone = row.status === "R16" ? "zone-r16"
         : row.status === "PO" ? "zone-po"
@@ -1605,7 +1646,8 @@ fetch("data.json")
     });
 
     var watch = document.getElementById("watch");
-    data.watch.forEach(function (p) {
+    if (!data.watch || !data.watch.length) watch.innerHTML = "<li class='loading'>No players to watch in this export.</li>";
+    (data.watch || []).forEach(function (p) {
       var li = document.createElement("li");
       li.innerHTML = "<span class='rank'>" + (watch.children.length + 1) + "</span>" +
         "<span class='body'><span class='name'>" + esc(p.player) + "</span>" + injuryBadge(p) +
@@ -1627,7 +1669,8 @@ fetch("data.json")
     }
 
     var proj = document.getElementById("projections");
-    data.projections.forEach(function (p) {
+    if (!data.projections || !data.projections.length) proj.innerHTML = "<li class='loading'>No projections in this export.</li>";
+    (data.projections || []).forEach(function (p) {
       var li = document.createElement("li");
       li.innerHTML = "<span class='rank'>" + (proj.children.length + 1) + "</span>" +
         "<span class='body'><span class='name'>" + esc(p.player) + "</span>" + injuryBadge(p) + disciplineFlag(p) +
@@ -1638,8 +1681,12 @@ fetch("data.json")
       proj.appendChild(li);
     });
   })
-  .catch(function () {
-    document.getElementById("generated").textContent = "Could not load data.json.";
+  .catch(function (e) {
+    document.getElementById("generated").textContent = "Could not load data.json (" + e.message + ").";
+    document.getElementById("fantasy-body").innerHTML =
+      "<p class='loading'>Team data unavailable — reload to retry.</p>";
+    document.getElementById("xi-total").innerHTML =
+      "<span class='cap'>No XI available — data failed to load. Reload to retry.</span>";
   });
 </script>
 </body>
