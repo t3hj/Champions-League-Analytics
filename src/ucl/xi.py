@@ -174,9 +174,11 @@ def _pick_reason(store, entry):
         difficulty = fixture_difficulty(store, player.get("team_id"), count=1)
         if difficulty:
             parts.append(f"fixture {difficulty[0]['rating'].title()}")
-    risk, _detail = rotation_risk(store, player["espn_id"])
+    risk, risk_detail = rotation_risk(store, player["espn_id"])
     if risk == "HIGH":
-        parts.append("rotation risk")
+        parts.append(f"rotation risk — {risk_detail}")
+    elif risk == "MEDIUM":
+        parts.append(f"some rotation risk — {risk_detail}")
     status, _detail = availability(store, player["espn_id"])
     if status == "DOUBTFUL":
         parts.append("doubtful")

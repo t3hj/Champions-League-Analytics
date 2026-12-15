@@ -38,6 +38,20 @@ def watch_list(store, limit=10):
                 f"{int(stats['shots_on_target'])} shots on target"
             )
         reasons.append(f"{venue} {opponent}")
+        participation = entry.get("participation") or {}
+        if (
+            participation.get("recent_games")
+            and participation.get("recent_starts") is not None
+            and participation["recent_starts"]
+            / participation["recent_games"] <= 0.34
+        ):
+            reasons.append(
+                "rotation risk — started "
+                f"{participation['recent_starts']} of last "
+                f"{participation['recent_games']} UCL games, "
+                f"{participation['minutes']} minutes in "
+                f"{participation['team_games']} team games"
+            )
         if entry.get("injury_status") == "DOUBT":
             detail = entry.get("injury_detail") or "doubtful"
             reasons.append(f"doubtful — {detail}")
