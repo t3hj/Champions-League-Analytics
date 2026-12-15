@@ -29,7 +29,8 @@ def _knockout_ties(store, team_id):
     """Completed knockout ties involving the team, grouped by round
     and opponent. Each tie is a list of finished matches."""
     matches = [
-        m for m in store.matches_for_team(team_id, league=UCL)
+        m for m in store.matches_for_team(
+            team_id, league=UCL, since=store.season_start(UCL))
         if m.get("round") and m["round"] != "League Phase"
         and m.get("state") == "post"
     ]
@@ -95,6 +96,8 @@ def team_status(store, team_id):
     if rank >= 25:
         return "eliminated", f"finished #{rank} in the league phase"
     for (round_name, _pair), tie_matches in _knockout_ties(store, team_id).items():
+        if len(tie_matches) < 2 and "final" not in round_name.lower():
+            continue  # one leg played: tie not decided yet
         loser, detail = _tie_loser(tie_matches, team_id)
         if loser == str(team_id):
             return "eliminated", f"{detail} in the {round_name}"

@@ -100,7 +100,7 @@ def league_averages(store, league="uefa.champions"):
 def team_defence(store, team_id, league="uefa.champions"):
     """A team's UCL defensive record: goals conceded per game and
     clean-sheet rate, from finished cached matches."""
-    matches = store.matches_for_team(team_id, league=league, finished_only=True)
+    matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
     if not matches:
         return {"conceded_per_game": 1.5, "clean_sheet_rate": 0.3}
     conceded = 0
@@ -122,7 +122,7 @@ def team_defence(store, team_id, league="uefa.champions"):
 
 def team_attack(store, team_id, league="uefa.champions"):
     """A team's UCL attacking record: goals scored per game."""
-    matches = store.matches_for_team(team_id, league=league, finished_only=True)
+    matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
     if not matches:
         return {"scored_per_game": 1.5}
     scored = 0

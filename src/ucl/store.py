@@ -310,7 +310,23 @@ class Store:
         )
         self.conn.commit()
 
-    def matches_for_team(self, team_id, league=None, finished_only=False):
+    def season_start(self, league="uefa.champions"):
+        """ISO date the current season started (1 Aug), derived
+        from the latest cached match in the league. The cache
+        holds prior seasons; current-season logic must not mix
+        them in."""
+        row = self.conn.execute(
+            "SELECT MAX(date) FROM matches WHERE league = ?", (league,)
+        ).fetchone()
+        latest = row[0] if row else None
+        if not latest:
+            return None
+        year, month = int(latest[:4]), int(latest[5:7])
+        start_year = year if month >= 7 else year - 1
+        return f"{start_year}-08-01"
+
+    def matches_for_team(self, team_id, league=None, finished_only=False,
+                         since=None):
         query = (
             "SELECT * FROM matches "
             "WHERE (home_id = ? OR away_id = ?) "
@@ -321,6 +337,9 @@ class Store:
             params.append(league)
         if finished_only:
             query += "AND state = 'post' AND home_score IS NOT NULL "
+        if since:
+            query += "AND date >= ? "
+            params.append(since)
         query += "ORDER BY date"
         rows = self.conn.execute(query, params).fetchall()
         return [dict(row) for row in rows]
