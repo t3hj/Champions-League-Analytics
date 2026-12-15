@@ -244,15 +244,15 @@ def fixture_difficulty(store, team_id, count=3):
             opponent_id, is_home = match["home_id"], False
             opponent_name = match["home_name"]
         rank = (standings.get(str(opponent_id)) or {}).get("rank")
+        # Continuous score from opponent rank (1 = hardest in a
+        # 36-team league) instead of three coarse buckets, which
+        # rated rank 9 at home and rank 24 at home identically
+        # "EASY". 0.5 easiest, 3.5 hardest.
         if rank is None:
             base = 2.0
-        elif rank <= 8:
-            base = 3.0
-        elif rank <= 24:
-            base = 2.0
         else:
-            base = 1.0
-        score = base + (0.5 if not is_home else -0.5)
+            base = 3.5 - (max(1, min(36, rank)) - 1) / 35.0 * 3.0
+        score = base + (0.25 if not is_home else -0.25)
         score = max(0.5, min(3.5, score))
         rating = "EASY" if score <= 1.5 else ("MEDIUM" if score <= 2.5 else "HARD")
         fixtures.append(
