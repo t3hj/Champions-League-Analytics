@@ -108,11 +108,13 @@ class TestProjection(unittest.TestCase):
         Path(self.tmp.name).unlink(missing_ok=True)
 
     def test_appearance_probability(self):
-        self.assertAlmostEqual(
-            appearance_probability({"appearances": 5, "starts": 5}), 1.0
+        self.assertGreater(
+            appearance_probability(
+                {"appearances": 5, "starts": 5, "minutes": 450}), 0.85
         )
-        self.assertAlmostEqual(
-            appearance_probability({"appearances": 2, "starts": 0}), 0.55
+        self.assertLess(
+            appearance_probability(
+                {"appearances": 2, "starts": 0, "minutes": 30}), 0.55
         )
         self.assertAlmostEqual(
             appearance_probability({"appearances": 0, "starts": 0}), 0.15
@@ -207,15 +209,31 @@ class TestProjection(unittest.TestCase):
         by_name = {e["player"]["name"]: e for e in ranked}
         self.assertEqual(by_name["Lamine Yamal"]["player"]["position"], "M")
         self.assertEqual(by_name["Test Winger"]["player"]["position"], "F")
-        # Same stats, same fixture — the only difference is the
-        # goal rate: midfielders score 5 per goal, forwards 4.
-        self.assertAlmostEqual(
-            by_name["Lamine Yamal"]["breakdown"]["goals"]
-            / by_name["Test Winger"]["breakdown"]["goals"],
-            5 / 4,
-            places=1,
+        # Same stats, same fixture: the midfielder goal rate (5)
+        # beats the forward rate (4), partly offset by the higher
+        # forward prior in the shrinkage.
+        self.assertGreater(
+            by_name["Lamine Yamal"]["breakdown"]["goals"],
+            by_name["Test Winger"]["breakdown"]["goals"],
         )
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestShrinkageAndAvailability(unittest.TestCase):
+    def test_small_sample_rate_is_shrunk(self):
+        from ucl.project import shrunk_per90
+        # 3 assists in 180 minutes is 1.5/90 raw; shrunk well below.
+        self.assertLess(shrunk_per90(3, 180, "M", "assists"), 0.7)
+        # Proven output over 540 minutes stays high.
+        self.assertGreater(shrunk_per90(6, 540, "F", "goals"), 0.6)
+
+    def test_appearance_probability_uses_minutes(self):
+        regular = appearance_probability(
+            {"appearances": 6, "starts": 6, "minutes": 520})
+        cameo = appearance_probability(
+            {"appearances": 2, "starts": 2, "minutes": 70})
+        self.assertGreater(regular, cameo)
+        self.assertLessEqual(regular, 0.98)

@@ -42,13 +42,45 @@ def _clamp(value, low, high):
 
 
 def appearance_probability(stats):
-    """Probability the player features in the next game, from how
-    often they start when they play."""
+    """Probability the player features in the next game.
+
+    Starts/appearances alone flatters players who only appear when
+    selected: a player with 2 starts in 2 appearances after missing
+    four matchdays is not a certain starter. Minutes per appearance
+    and the appearance count itself therefore both count, with the
+    estimate shrunk towards 0.5 until there is a real sample.
+    """
     apps = float(stats.get("appearances") or 0)
     starts = float(stats.get("starts") or 0)
+    minutes = float(stats.get("minutes") or 0)
     if apps == 0:
         return 0.15
-    return _clamp(0.55 + 0.45 * (starts / apps), 0.15, 1.0)
+    start_rate = starts / apps
+    minutes_rate = _clamp((minutes / apps) / 90.0, 0.0, 1.0)
+    raw = 0.35 + 0.40 * start_rate + 0.25 * minutes_rate
+    weight = apps / (apps + 2.0)  # shrink small samples to 0.5
+    return _clamp(weight * raw + (1 - weight) * 0.5, 0.15, 0.98)
+
+
+# Positional per-90 priors used to shrink small samples. Six
+# matchdays is a tiny sample: 3 assists in 180 minutes is not a
+# 1.5-assists-per-90 player. Rates are pulled towards a typical
+# starter at the position with the weight of PRIOR_90S full games,
+# so proven output over 450+ minutes still dominates.
+PRIOR_90S = 4.0
+POSITION_PRIORS = {
+    "G": {"goals": 0.0, "assists": 0.02, "saves": 3.0},
+    "D": {"goals": 0.08, "assists": 0.10, "saves": 0.0},
+    "M": {"goals": 0.22, "assists": 0.20, "saves": 0.0},
+    "F": {"goals": 0.42, "assists": 0.20, "saves": 0.0},
+}
+
+
+def shrunk_per90(total, minutes, position, key):
+    """Per-90 rate shrunk towards the positional prior."""
+    prior = POSITION_PRIORS.get(position, POSITION_PRIORS["M"])[key]
+    nineties = max(float(minutes or 0), 0.0) / 90.0
+    return (float(total or 0) + prior * PRIOR_90S) / (nineties + PRIOR_90S)
 
 
 def league_averages(store, league="uefa.champions"):
@@ -132,8 +164,9 @@ def clean_sheet_probability(store, team_id, opponent_id, is_home=True):
         0.8,
     )
     # Blend towards the league-average clean-sheet rate so one good or
-    # bad run does not dominate.
-    return _clamp(0.5 * cs_prob + 0.5 * 0.3, 0.05, 0.8)
+    # bad run does not dominate, then apply a modest home edge.
+    blended = 0.5 * cs_prob + 0.5 * 0.3
+    return _clamp(blended * (1.12 if is_home else 0.90), 0.05, 0.8)
 
 
 def expected_points(store, player, stats, fixture=None):
@@ -150,15 +183,22 @@ def expected_points(store, player, stats, fixture=None):
     apps = float(stats.get("appearances") or 0)
 
     prob = appearance_probability(stats)
-    expected_minutes = 90.0 * prob
+    # Expected minutes from the player's own minutes per appearance
+    # (a 20-minute substitute does not become a 90-minute player),
+    # scaled by the chance of featuring at all.
+    minutes_per_app = (minutes / apps) if apps else 0.0
+    expected_minutes = _clamp(prob * max(minutes_per_app, 15.0), 0.0, 90.0)
+    # Probability of reaching 60 minutes (the second appearance
+    # point): starters who usually last the hour, not every player
+    # who features.
+    starts = float(stats.get("starts") or 0)
+    prob_60 = prob * _clamp(minutes_per_app / 75.0, 0.0, 1.0) if apps else 0.0
+    if starts and apps and starts / apps >= 0.8 and minutes_per_app >= 70:
+        prob_60 = max(prob_60, prob * 0.9)
 
-    if minutes >= 90:
-        factor = 90.0 / minutes
-        per90_goals = float(stats.get("goals") or 0) * factor
-        per90_assists = float(stats.get("assists") or 0) * factor
-        per90_saves = float(stats.get("saves") or 0) * factor
-    else:
-        per90_goals = per90_assists = per90_saves = 0.0
+    per90_goals = shrunk_per90(stats.get("goals"), minutes, position, "goals")
+    per90_assists = shrunk_per90(stats.get("assists"), minutes, position, "assists")
+    per90_saves = shrunk_per90(stats.get("saves"), minutes, position, "saves")
 
     if str(fixture["home_id"]) == str(player.get("team_id")):
         opponent_id = fixture["away_id"]
@@ -183,10 +223,13 @@ def expected_points(store, player, stats, fixture=None):
     expected_assists = per90_assists * (expected_minutes / 90.0) * opp_factor * home_factor
 
     cs_prob = clean_sheet_probability(store, player.get("team_id"), opponent_id, is_home)
+    # A clean sheet needs 60 minutes on the pitch, so weight it by
+    # the chance of reaching the hour, not by featuring at all.
+    cs_prob = cs_prob * _clamp(prob_60 / max(prob, 0.01), 0.0, 1.0) * prob
     expected_saves = per90_saves * (expected_minutes / 90.0)
 
     breakdown = {
-        "appearance": round(prob * 2, 2),
+        "appearance": round(prob + prob_60, 2),
         "goals": round(expected_goals * GOAL_POINTS.get(position, 4), 2),
         "assists": round(expected_assists * 3, 2),
         "clean sheet": round(
@@ -215,7 +258,7 @@ def rank_players(store, limit=20, fixture_by_team=None):
     no injury data exists for a player, "injury_status" is None —
     never a claim that they are fit."""
     from .elimination import eliminated_teams
-    from .scout import injury_flag
+    from .scout import discipline, injury_flag
 
     out = eliminated_teams(store)
     ranked = []
@@ -228,7 +271,9 @@ def rank_players(store, limit=20, fixture_by_team=None):
         if str(player.get("team_id")) in out:
             continue
         flag = injury_flag(store, player["espn_id"])
-        if flag is not None and flag["status"] == "OUT":
+        if flag is not None and flag["status"] in ("OUT", "SUSPENDED"):
+            continue
+        if discipline(store, player["espn_id"]).get("suspended"):
             continue
         stats = store.player_stats(player["espn_id"]) or {}
         if not stats.get("appearances"):
@@ -242,6 +287,14 @@ def rank_players(store, limit=20, fixture_by_team=None):
             total, breakdown = expected_points(store, player, stats)
         if total is None:
             continue
+        if flag is not None and flag["status"] == "DOUBT":
+            # A doubt is not a certain starter: discount the whole
+            # projection rather than ranking them at full value.
+            total = round(total * 0.65, 2)
+            breakdown = {
+                k: (round(v * 0.65, 2) if isinstance(v, (int, float)) else v)
+                for k, v in breakdown.items()
+            }
         team = store.get_team(player.get("team_id"))
         fixture = store.get_match(breakdown["fixture_id"])
         ranked.append(
