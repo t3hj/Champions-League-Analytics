@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-15T12:12:56.749711+00:00",
-  "exported_at": "2026-12-15T12:21:52.026015+00:00",
+  "exported_at": "2026-12-15T12:25:06.960792+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -5417,6 +5417,43 @@
         "start_probability": 0.907,
         "appearance_probability": 0.907,
         "expected_minutes": 83.6,
+        "prob_60": 0.907
+      }
+    },
+    {
+      "player": "Ismail Jakobs",
+      "player_id": "268796",
+      "position": "D",
+      "team": "Galatasaray",
+      "expected_points": 3.06,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": "DOUBT",
+      "injury_detail": "expected return Mid December 2026 (stale injury record — status unconfirmed)",
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 0.5,
+      "breakdown": {
+        "appearance": 1.45,
+        "goals": 0.21,
+        "assists": 0.13,
+        "clean sheet": 1.28
+      },
+      "discipline": {
+        "yellows": 2,
+        "reds": 0,
+        "risk": "2 yellows — one away from a one-match ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.32,
+      "participation": {
+        "team_games": 6,
+        "appearances": 6,
+        "starts": 6,
+        "minutes": 527,
+        "recent_starts": 3,
+        "recent_games": 3,
+        "start_probability": 0.907,
+        "appearance_probability": 0.907,
+        "expected_minutes": 82.5,
         "prob_60": 0.907
       }
     },
@@ -17870,6 +17907,43 @@
       }
     },
     {
+      "player": "Nathan Aké",
+      "player_id": "159248",
+      "position": "D",
+      "team": "Fenerbahce",
+      "expected_points": 1.42,
+      "fixture": "vs Villarreal (H)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Hamstring injury — expected return Mid December 2026 (last updated 20 Oct 2026) (stale injury record — status unconfirmed)",
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 2.0,
+      "breakdown": {
+        "appearance": 0.81,
+        "goals": 0.14,
+        "assists": 0.09,
+        "clean sheet": 0.38
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.1,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 291,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 43.4,
+        "prob_60": 0.479
+      }
+    },
+    {
       "player": "Jonathan Tah",
       "player_id": "188052",
       "position": "D",
@@ -19830,80 +19904,6 @@
         "appearance_probability": 0.446,
         "expected_minutes": 23.2,
         "prob_60": 0.214
-      }
-    },
-    {
-      "player": "Mezian Soares",
-      "player_id": "412217",
-      "position": "M",
-      "team": "Lens",
-      "expected_points": 1.19,
-      "fixture": "vs Manchester City (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 2.4,
-      "breakdown": {
-        "appearance": 0.71,
-        "goals": 0.21,
-        "assists": 0.26,
-        "clean sheet": 0.01
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 0,
-        "minutes": 122,
-        "recent_starts": 0,
-        "recent_games": 3,
-        "start_probability": 0.05,
-        "appearance_probability": 0.683,
-        "expected_minutes": 20.9,
-        "prob_60": 0.028
-      }
-    },
-    {
-      "player": "Frank Anguissa",
-      "player_id": "215721",
-      "position": "M",
-      "team": "Napoli",
-      "expected_points": 1.18,
-      "fixture": "at Sabah FK (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 0.8,
-      "breakdown": {
-        "appearance": 0.75,
-        "goals": 0.26,
-        "assists": 0.14,
-        "clean sheet": 0.03
-      },
-      "discipline": {
-        "yellows": 2,
-        "reds": 0,
-        "risk": "2 yellows — one away from a one-match ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 2,
-        "minutes": 169,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.336,
-        "appearance_probability": 0.557,
-        "expected_minutes": 25.5,
-        "prob_60": 0.189
       }
     }
   ],
@@ -23724,32 +23724,56 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-15T12:12:56.675052+00:00",
+  "injuries_updated": "2026-12-15T12:25:04.319963+00:00",
   "injury_coverage": {
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-15T12:12:54.073969+00:00"
+      "updated": "2026-12-15T12:25:02.328748+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-15T12:12:54.073969+00:00"
+      "updated": "2026-12-15T12:25:02.328748+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-15T12:12:54.073969+00:00"
+      "updated": "2026-12-15T12:25:02.328748+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-15T12:12:54.073969+00:00"
+      "updated": "2026-12-15T12:25:02.328748+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-15T12:12:54.073969+00:00"
+      "updated": "2026-12-15T12:25:02.328748+00:00"
     },
     "league:uefa.champions": {
       "source": "fotmob",
       "updated": "2026-11-30T13:55:11.661077+00:00"
     }
+  },
+  "injury_health": {
+    "status": "critical",
+    "sources": [
+      {
+        "source": "fotmob",
+        "scope": "league:uefa.champions",
+        "updated": "2026-11-30T13:55:11.661077+00:00",
+        "age_hours": 358.5,
+        "status": "critical"
+      },
+      {
+        "source": "fpl",
+        "scope": "team:359",
+        "updated": "2026-12-15T12:25:02.328748+00:00",
+        "age_hours": 0.0,
+        "status": "ok"
+      }
+    ],
+    "alerts": [
+      "Injury source fotmob is critical (last landed 2026-11-30T13:55:11.661077+00:00); affected players are downgraded, not trusted as fit.",
+      "No fresh league-wide injury source: non-Premier-League clubs rely on stale records (downgraded to DOUBT once their return window passes or they play again). Unlock: add a free API-Football key as the API_FOOTBALL_KEY repo secret to test its date probe.",
+      "FotMob is bot-blocked; respecting the block and retrying automatically after 2026-12-18T12:25:02.235549+00:00."
+    ]
   },
   "ruled_out": [
     {
@@ -23817,14 +23841,6 @@
       "source": "fotmob"
     },
     {
-      "player": "Roland Sallai",
-      "player_id": "219444",
-      "position": "F",
-      "team": "Galatasaray",
-      "detail": "Thigh injury — expected return Mid December 2026 (last updated 18 Nov 2026)",
-      "source": "fotmob"
-    },
-    {
       "player": "Xavi Espart",
       "player_id": "403582",
       "position": "D",
@@ -23870,6 +23886,14 @@
       "position": "G",
       "team": "Napoli",
       "detail": "Back injury — expected return Early January 2027 (last updated 20 Nov 2026)",
+      "source": "fotmob"
+    },
+    {
+      "player": "Alisson Santos",
+      "player_id": "319697",
+      "position": "F",
+      "team": "Napoli",
+      "detail": "Thigh injury — expected return Mid December 2026 (last updated 17 Oct 2026)",
       "source": "fotmob"
     }
   ],
