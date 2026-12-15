@@ -577,8 +577,20 @@ function breakdownLine(p) {
   if (bd.assists != null) parts.push("Ast " + bd.assists);
   if (bd["clean sheet"] != null) parts.push("CS " + bd["clean sheet"]);
   if (bd.saves != null) parts.push("Saves " + bd.saves);
-  if (!parts.length) return "";
-  return "<br><span class='psub'>Expected points: " + esc(parts.join(" · ")) + "</span>";
+  var line = parts.length ?
+    "<br><span class='psub'>Expected points: " + esc(parts.join(" · ")) + "</span>" : "";
+  var part = p.participation;
+  if (part && part.team_games) {
+    var mins = "Minutes: " + part.minutes + " in " + part.team_games +
+      " team games · " + part.starts + " starts";
+    if (part.recent_games && part.recent_starts != null) {
+      mins += " · started " + part.recent_starts + " of last " +
+        part.recent_games;
+    }
+    mins += " · projected " + part.expected_minutes + " mins";
+    line += "<br><span class='psub'>" + esc(mins) + "</span>";
+  }
+  return line;
 }
 function disciplineFlag(p) {
   var d = p.discipline;

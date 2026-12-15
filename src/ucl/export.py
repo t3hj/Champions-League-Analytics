@@ -139,6 +139,7 @@ def build_payload(store):
                 "suspended": bool(disc.get("suspended")),
             },
             "clean_sheet_prob": cs_prob,
+            "participation": entry.get("participation"),
         }
 
     payload = {
