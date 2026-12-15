@@ -292,6 +292,7 @@ def build_payload(store):
                     "y": slot["y"],
                     "expected_points": slot["expected_points"],
                     "reason": slot["reason"],
+                    "discipline": slot.get("discipline"),
                     "captain": slot["captain"],
                 }
                 for slot in xi["players"]
