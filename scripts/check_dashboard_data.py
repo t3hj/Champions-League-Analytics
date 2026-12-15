@@ -59,6 +59,31 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
             f"{max_age_hours}h old — the refresh did not land"
         )
 
+    # Player IDs must be present and unique — name-keyed data
+    # collides (two Pedrinhos in the live pool).
+    ids = [p.get("player_id") for p in players]
+    if players and any(not i for i in ids):
+        warnings.append("some pool players have no player_id")
+    elif len(ids) != len(set(ids)):
+        problems.append("duplicate player_id values in the pool")
+    # XI sanity: 11 players, captain in XI, total = XI + captain.
+    xi = data.get("xi") or {}
+    xi_players = xi.get("players") or []
+    if xi and len(xi_players) != 11:
+        problems.append(f"best XI has {len(xi_players)} players, expected 11")
+    if xi_players and xi.get("captain") not in {p.get("player") for p in xi_players}:
+        problems.append("best XI captain is not in the XI")
+    # Absurd projections signal a model/data break, not a pick.
+    top = max((p.get("expected_points") or 0) for p in players) if players else 0
+    if top > 14:
+        problems.append(f"top projection {top} pts is implausibly high")
+    elif top > 11:
+        warnings.append(f"top projection {top} pts looks inflated")
+    # Watch must not repeat projections verbatim.
+    watch = [w.get("player") for w in data.get("watch") or []]
+    proj = [w.get("player") for w in (data.get("projections") or [])[:len(watch)]]
+    if watch and watch == proj:
+        warnings.append("watch list duplicates the projections list")
     in_pool = {p.get("player") for p in players}
     for ruled in data.get("ruled_out") or []:
         if ruled.get("player") in in_pool:
