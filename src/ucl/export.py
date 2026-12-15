@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .form import form_string
 from .elimination import team_status, zone_label
+from .injury_health import injury_health
 from .points import CLEAN_SHEET_POINTS
 
 UCL = "uefa.champions"
@@ -175,6 +176,9 @@ def build_payload(store):
         # source has been dead for weeks (FotMob 401) — the
         # dashboard warns from this instead of hiding it.
         "injury_coverage": store.injury_coverage(),
+        # Per-source health + alerts (stale/blocked sources), so
+        # the dashboard and guard surface them without a human.
+"injury_health": injury_health(store),
         # Players ruled out by injury (name, team, detail, source).
         "ruled_out": ruled_out,
         # Next three fixtures per team, for the dashboard's

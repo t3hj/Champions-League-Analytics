@@ -416,12 +416,31 @@ def _refresh_injuries(store):
         print("  API-Football: no key set — injury data skipped "
               "(set API_FOOTBALL_KEY to enable it).")
     landed = False
-    try:
-        summary = refresh_fotmob_injuries(store, FotMobClient())
-    except FotMobError as exc:
-        print(f"  FotMob: injury fetch failed ({exc}) — "
-              "keeping previous data.")
-        summary = None
+    from .injury_health import (
+        clear_fotmob_block, fotmob_cooldown_until, injury_health,
+        is_block_error, record_fotmob_block,
+    )
+    cooldown = fotmob_cooldown_until(store)
+    summary = None
+    if cooldown:
+        # Respect the bot block instead of hammering it daily;
+        # the source is retried automatically once this expires.
+        print(f"::warning::FotMob bot-blocked — in cooldown until "
+              f"{cooldown.isoformat()}, keeping previous data.")
+    else:
+        try:
+            summary = refresh_fotmob_injuries(store, FotMobClient())
+            if summary.get("matched"):
+                clear_fotmob_block(store)
+        except FotMobError as exc:
+            print(f"  FotMob: injury fetch failed ({exc}) — "
+                  "keeping previous data.")
+            if is_block_error(exc):
+                until = record_fotmob_block(store, exc)
+                print(f"::warning::FotMob blocked the request; "
+                      f"cooling down until {until.isoformat()} "
+                      "instead of retrying into the wall.")
+            summary = None
     if summary is not None:
         if summary.get("suspicious_empty"):
             print("  FotMob listed no unavailable players at all — "
@@ -450,6 +469,8 @@ def _refresh_injuries(store):
               f"Premier League players ({fpl_summary['out']} out, "
               f"{fpl_summary['doubt']} doubtful).")
         landed = landed or fpl_summary["matched"] > 0
+    for alert in injury_health(store)["alerts"]:
+        print(f"::warning::{alert}")
     if not landed:
         print("  Warning: no injury source stored any matched "
               "players — keeping the previous injury data and its "
