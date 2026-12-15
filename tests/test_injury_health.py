@@ -1,0 +1,36 @@
+import sys, tempfile, unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from ucl.injury_health import (fotmob_cooldown_until, injury_health,
+    is_block_error, record_fotmob_block)
+from ucl.scout import injury_flag
+from ucl.store import Store
+
+class HealthTests(unittest.TestCase):
+    def setUp(self):
+        self.store = Store(Path(tempfile.mkdtemp()) / "t.db")
+    def tearDown(self): self.store.close()
+    def test_block_cooldown_respected_and_expires(self):
+        now = datetime(2026,12,15,tzinfo=timezone.utc)
+        self.assertTrue(is_block_error(Exception("403 TURNSTILE_SILENT")))
+        record_fotmob_block(self.store, Exception("403"), now=now)
+        self.assertIsNotNone(fotmob_cooldown_until(self.store, now+timedelta(hours=1)))
+        self.assertIsNone(fotmob_cooldown_until(self.store, now+timedelta(hours=73)))
+    def test_stale_league_alerts_despite_fresh_fpl(self):
+        now = datetime(2026,12,15,tzinfo=timezone.utc)
+        self.store.set_injury_coverage("league:uefa.champions","fotmob","2026-11-30T00:00:00+00:00")
+        self.store.set_injury_coverage("team:1","fpl",now.isoformat())
+        h = injury_health(self.store, now=now)
+        self.assertEqual(h["status"],"critical")
+        self.assertTrue(any("API_FOOTBALL_KEY" in a for a in h["alerts"]))
+    def test_played_since_clears_stale_out(self):
+        self.store.conn.execute("INSERT INTO players (espn_id,name,team_id) VALUES ('1','Test Player','9')")
+        self.store.upsert_injuries([{"athlete_id":"1","status":"OUT","detail":"Knee — expected return Late January 2027"}], "uefa.champions", source="fotmob", updated="2026-11-30T00:00:00+00:00")
+        self.assertEqual(injury_flag(self.store,"1")["status"],"OUT")
+        for i,d in enumerate(["2026-12-02","2026-12-09"]):
+            self.store.conn.execute("INSERT INTO player_match_starts (espn_id,match_id,date,starter) VALUES ('1',?,?,1)",(str(i),d))
+        self.store.conn.commit()
+        self.assertIsNone(injury_flag(self.store,"1"))
+
+if __name__=="__main__": unittest.main()
