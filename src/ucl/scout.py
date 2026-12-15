@@ -260,6 +260,25 @@ def injury_flag(store, espn_id):
                     stale = age.total_seconds() > 14 * 86400
                 except ValueError:
                     pass
+            # Self-healing: starts recorded after this injury row
+            # landed supersede it. Two starts clear it; one start
+            # downgrades OUT to DOUBT (never straight to fit).
+            starts_after = 0
+            if updated:
+                try:
+                    updated_date = datetime.fromisoformat(
+                        updated.replace("Z", "+00:00")).date()
+                    starts_after = sum(
+                        1 for s in store.player_starts(espn_id)
+                        if s.get("starter") and s.get("date")
+                        and str(s["date"])[:10] > updated_date.isoformat()
+                    )
+                except (ValueError, AttributeError):
+                    starts_after = 0
+            if starts_after >= 2:
+                continue
+            if starts_after == 1:
+                stale = True
             if stale:
                 status = "DOUBT"
                 detail = (detail + " (stale injury record — status unconfirmed)").strip()
