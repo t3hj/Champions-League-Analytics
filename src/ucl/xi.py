@@ -205,7 +205,9 @@ def _captains_by_day(cluster, chosen):
         if current is None or choice["expected_points"] > current["expected_points"]:
             best[day] = {
                 "player": choice["entry"]["player"]["name"],
+                "player_id": str(choice["entry"]["player"]["espn_id"]),
                 "expected_points": choice["expected_points"],
+                "date": (fixture.get("date") or "")[:10] or None,
             }
     return best
 
@@ -371,7 +373,7 @@ def best_xi(store, formation="4-3-3", gameweek=0):
     }
 
 
-def alternates(store, formation="4-3-3", gameweek=0, per_position=5):
+def alternates(store, formation="4-3-3", gameweek=0, per_position=15):
     """Top alternatives per position for the given gameweek, for
     swapping players on the dashboard. Returns
     {position: [{player, team, expected_points, reason}]}."""
@@ -391,6 +393,7 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=5):
             out[pos].append(
                 {
                     "player": entry["player"]["name"],
+                    "player_id": str(entry["player"]["espn_id"]),
                     "team": entry["team_name"],
                     "expected_points": entry["expected_points"],
                     "reason": _pick_reason(store, entry),

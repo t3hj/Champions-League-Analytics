@@ -122,7 +122,7 @@ class TestExport(unittest.TestCase):
         payload = build_payload(self.store)
         self.assertEqual(
             payload["matchday_dates"],
-            {"tue": "2026-12-09", "wed": None},
+            {"tue": "2026-12-09", "wed": None, "dates": ["2026-12-09"]},
         )
         self.assertEqual(len(payload["fixtures"]), 3)
         real = payload["fixtures"]["Real Madrid"]
@@ -190,7 +190,11 @@ class TestExportXi(unittest.TestCase):
         self.assertFalse(payload["prices_available"])
         xi = payload["xi"]
         self.assertIsNotNone(xi)
-        self.assertEqual(xi["formation"], "4-3-3")
+        # Default XI is the highest-total formation.
+        self.assertEqual(
+            xi["total_points"],
+            max(f["total_points"] for f in payload["xi_by_formation"].values()),
+        )
         self.assertEqual(len(xi["players"]), 11)
         self.assertTrue(xi["captain"])
         self.assertGreater(xi["total_points"], xi["total_points_no_captain"])
@@ -204,7 +208,7 @@ class TestExportXi(unittest.TestCase):
         upcoming = payload["upcoming_xi"][0]
         self.assertEqual(len(upcoming["formations"]), 6)
         self.assertIn("F", upcoming["alternates"])
-        self.assertEqual(len(payload["alternates"]["F"]), 5)
+        self.assertGreaterEqual(len(payload["alternates"]["F"]), 5)
 
     def test_xi_captains_in_payload(self):
         payload = build_payload(self.store)
@@ -219,7 +223,7 @@ class TestExportXi(unittest.TestCase):
         payload = build_payload(self.store)
         self.assertEqual(
             payload["matchday_dates"],
-            {"tue": "2026-12-08", "wed": "2026-12-09"},
+            {"tue": "2026-12-08", "wed": "2026-12-09", "dates": ["2026-12-08", "2026-12-09"]},
         )
         self.assertEqual(len(payload["fixtures"]), 4)
         for fixtures in payload["fixtures"].values():
