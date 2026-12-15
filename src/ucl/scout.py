@@ -223,12 +223,41 @@ def injury_flag(store, espn_id):
                     stale = datetime.fromisoformat(return_date).date() < datetime.now(timezone.utc).date()
                 except ValueError:
                     pass
+            # Fuzzy FotMob returns ("Early December 2026",
+            # "About 1-2 weeks" from its last-updated date) have
+            # no return_date; once that window has passed the
+            # OUT is unconfirmed, not current.
+            future_return = (bool(return_date) and not stale) or "out for season" in detail.lower()
+            if not stale:
+                import re
+                from datetime import date, timedelta
+                months = {m: i + 1 for i, m in enumerate(
+                    ["january","february","march","april","may","june",
+                     "july","august","september","october","november",
+                     "december"])}
+                m = re.search(r"(early|mid|late) ([a-z]+) (\d{4})",
+                              detail.lower())
+                if m and m.group(2) in months:
+                    end_day = {"early": 10, "mid": 20, "late": 28}[m.group(1)]
+                    stale = date(int(m.group(3)), months[m.group(2)],
+                                 end_day) < datetime.now(timezone.utc).date()
+                    future_return = not stale
+                m2 = re.search(r"about (\d+)-(\d+) weeks.*?last updated "
+                               r"(\d{1,2}) ([a-z]{3}) (\d{4})", detail.lower())
+                if m2:
+                    mon = {v[:3]: k for k, v in
+                           ((i + 1, n) for i, n in enumerate(months))}.get(m2.group(4))
+                    if mon:
+                        base = date(int(m2.group(5)), mon, int(m2.group(3)))
+                        stale = base + timedelta(
+                            weeks=int(m2.group(2))) < datetime.now(
+                            timezone.utc).date()
             updated = row.get("updated")
-            if updated and not stale:
+            if updated and not stale and not future_return:
                 try:
                     age = datetime.now(timezone.utc) - datetime.fromisoformat(
                         updated.replace("Z", "+00:00"))
-                    stale = age.days > 14
+                    stale = age.total_seconds() > 14 * 86400
                 except ValueError:
                     pass
             if stale:
