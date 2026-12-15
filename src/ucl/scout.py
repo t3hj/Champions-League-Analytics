@@ -53,38 +53,59 @@ def all_comp_summary(store, espn_id):
 def rotation_risk(store, espn_id):
     """How safe is this player's place in the team?
 
-    Uses starter records from the last UCL games (from match
-    summaries) plus the starts/appearances ratio. Returns
-    (label, detail) where label is LOW, MEDIUM or HIGH.
+    Judged against his team's games, not just the games he
+    featured in: starting 3 of 3 appearances is not a safe place
+    if the team played 6 and he was on the bench for the last
+    two. Uses the last three team games' starter/bench records
+    plus season appearance/start shares. Returns (label, detail)
+    where label is LOW, MEDIUM or HIGH.
     """
-    starts = store.player_starts(espn_id, limit=2)
+    from .project import participation_profile
+
     stats = store.player_stats(espn_id) or {}
     apps = float(stats.get("appearances") or 0)
     starts_total = float(stats.get("starts") or 0)
-    ratio = (starts_total / apps) if apps else 0.0
-
-    if not starts:
-        if apps == 0:
-            return "HIGH", "no UCL appearances yet this season"
-        if ratio >= 0.8:
-            return "LOW", f"starts {starts_total:.0f} of {apps:.0f} UCL games"
-        if ratio >= 0.5:
-            return "MEDIUM", f"starts {starts_total:.0f} of {apps:.0f} UCL games"
-        return "HIGH", f"starts {starts_total:.0f} of {apps:.0f} UCL games"
-
-    started_recent = sum(1 for s in starts if s["starter"])
-    played = len(starts)
-    if started_recent == played and ratio >= 0.7:
+    if apps == 0:
+        return "HIGH", "no UCL appearances yet this season"
+    row = store.conn.execute(
+        "SELECT * FROM players WHERE espn_id = ?", (str(espn_id),)
+    ).fetchone()
+    player = dict(row) if row else {"espn_id": espn_id, "team_id": None}
+    profile = participation_profile(store, player, stats)
+    team_games = profile["team_games"]
+    recent_games = profile["recent_games"]
+    recent_starts = profile["recent_starts"]
+    if not team_games:
+        ratio = starts_total / apps
+        label = "LOW" if ratio >= 0.8 else (
+            "MEDIUM" if ratio >= 0.5 else "HIGH")
+        return label, (
+            f"starts {starts_total:.0f} of {apps:.0f} UCL appearances")
+    app_share = apps / team_games
+    start_share = starts_total / team_games
+    recent_share = (
+        recent_starts / recent_games if recent_games else start_share)
+    if recent_share >= 0.67 and start_share >= 0.6:
         label = "LOW"
-    elif started_recent == 0 and ratio < 0.6:
+    elif (
+        (recent_games >= 2 and recent_starts == 0)
+        or (recent_share <= 0.34 and app_share <= 0.6)
+        or (start_share < 0.35 and recent_share < 0.5)
+    ):
         label = "HIGH"
     else:
         label = "MEDIUM"
-    return (
-        label,
-        f"started {started_recent} of last {played} UCL games; "
-        f"starts {starts_total:.0f} of {apps:.0f} UCL games overall",
+    detail = (
+        f"{apps:.0f} appearances, {starts_total:.0f} starts and "
+        f"{float(stats.get('minutes') or 0):.0f} minutes in "
+        f"{team_games} team games"
     )
+    if recent_games:
+        detail = (
+            f"started {recent_starts} of last {recent_games} UCL "
+            f"games; {detail}"
+        )
+    return label, detail
 
 
 def discipline(store, espn_id):
