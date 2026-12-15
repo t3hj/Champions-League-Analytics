@@ -237,3 +237,107 @@ class TestShrinkageAndAvailability(unittest.TestCase):
             {"appearances": 2, "starts": 2, "minutes": 70})
         self.assertGreater(regular, cameo)
         self.assertLessEqual(regular, 0.98)
+
+
+class TestParticipation(unittest.TestCase):
+    """A player who started every game he featured in, but
+    featured in only half his team's games and was on the bench
+    for the last two, must not project as a near-certain starter
+    (the Phil Foden case: 3 starts / 3 apps / 229 mins, team
+    played 6, bench in the last two)."""
+
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+        _seed(self.store)
+        # Real Madrid have played 6 UCL games this season.
+        self.store.upsert_matches([
+            {
+                "espn_id": f"p{i}", "league": "uefa.champions",
+                "date": date, "home_id": "86",
+                "home_name": "Real Madrid", "home_score": 2,
+                "away_id": "148", "away_name": "PSV Eindhoven",
+                "away_score": 0, "state": "post", "round": "League Phase",
+            }
+            for i, date in enumerate(
+                ("2026-09-01T20:00Z", "2026-10-01T20:00Z",
+                 "2026-11-10T20:00Z", "2026-12-01T20:00Z"), start=1)
+        ])
+        self.store.upsert_players([
+            {"espn_id": "777", "name": "Fringe Star", "position": "M",
+             "position_name": "Midfielder", "team_id": "86",
+             "jersey": 47, "age": 26},
+            {"espn_id": "778", "name": "Ever Present", "position": "M",
+             "position_name": "Midfielder", "team_id": "86",
+             "jersey": 8, "age": 26},
+        ])
+        self.store.upsert_player_stats(
+            "777",
+            {"goals": 3, "assists": 1, "shots_on_target": 4,
+             "appearances": 3, "minutes": 229, "starts": 3},
+        )
+        self.store.upsert_player_stats(
+            "778",
+            {"goals": 3, "assists": 1, "shots_on_target": 4,
+             "appearances": 6, "minutes": 500, "starts": 6},
+        )
+        # Fringe Star: started the first three, bench since —
+        # including the last two. Ever Present started all six.
+        # Seeded team games: m1 (24 Nov), m3 (4 Nov) plus p1-p4;
+        # newest three are p4 (Dec), m1 (24 Nov), p3 (10 Nov).
+        for match_id, date, starter in (
+            ("p1", "2026-09-01T20:00Z", True),
+            ("p2", "2026-10-01T20:00Z", True),
+            ("p3", "2026-11-10T20:00Z", True),
+            ("m1", "2026-11-24T20:00Z", False),
+            ("p4", "2026-12-01T20:00Z", False),
+        ):
+            self.store.record_player_start("777", match_id, date, starter)
+        for match_id, date in (
+            ("p1", "2026-09-01T20:00Z"), ("p2", "2026-10-01T20:00Z"),
+            ("m3", "2026-11-04T20:00Z"), ("p3", "2026-11-01T20:00Z"),
+            ("m1", "2026-11-24T20:00Z"), ("p4", "2026-12-01T20:00Z"),
+        ):
+            self.store.record_player_start("778", match_id, date, True)
+        self.store.commit()
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_fringe_player_not_a_certain_starter(self):
+        from ucl.project import participation_profile
+
+        fringe = participation_profile(
+            self.store,
+            {"espn_id": "777", "team_id": "86"},
+            self.store.player_stats("777"),
+        )
+        regular = participation_profile(
+            self.store,
+            {"espn_id": "778", "team_id": "86"},
+            self.store.player_stats("778"),
+        )
+        self.assertEqual(fringe["team_games"], 6)
+        self.assertEqual(fringe["recent_starts"], 1)
+        self.assertEqual(fringe["recent_games"], 3)
+        self.assertLess(fringe["appearance_probability"], 0.55)
+        self.assertLess(fringe["expected_minutes"], 45)
+        self.assertGreater(regular["appearance_probability"], 0.85)
+        self.assertGreater(regular["expected_minutes"], 70)
+
+        from ucl.scout import rotation_risk
+
+        label, detail = rotation_risk(self.store, "777")
+        self.assertEqual(label, "HIGH")
+        self.assertIn("started 1 of last 3", detail)
+        self.assertIn("229 minutes in 6 team games", detail)
+
+    def test_fringe_player_projects_below_regular(self):
+        ranked = rank_players(self.store, limit=10)
+        by_name = {e["player"]["name"]: e for e in ranked}
+        self.assertLess(
+            by_name["Fringe Star"]["expected_points"],
+            by_name["Ever Present"]["expected_points"],
+        )
+        self.assertLess(by_name["Fringe Star"]["expected_points"], 3.5)
