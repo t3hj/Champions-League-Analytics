@@ -1,10 +1,8 @@
 # Champions League Analytics
 
-[Try the live dashboard](https://t3hj.github.io/Champions-League-Analytics/)
-
 An evolving football analytics platform that builds data-driven Champions League squads, analyses player attacking output and evaluates upcoming opponents throughout the competition.
 
-**Status:** Live — dashboard self-updates Wednesdays and Sundays at 07:00 UTC.
+**Status:** Currently building.
 
 ## What it does
 
@@ -16,6 +14,11 @@ An evolving football analytics platform that builds data-driven Champions League
 ## Tech stack
 
 Python · Data Analysis · APIs · JavaScript · Football Analytics
+
+## Planned
+
+- Player attacking output analysis (done — see `scout`)
+- Opponent evaluation (done — see fixture difficulty in `scout` and `team`)
 
 ## Usage
 
@@ -374,3 +377,23 @@ src/ucl/
 tests/                  Unit tests (offline, seeded cache)
 docs/                   Static dashboard (index.html + data.json)
 ```
+
+## Injury data (self-sufficient, free only)
+
+Sources in order: API-Football date probe (only if a key is set),
+FotMob (unofficial; if bot-blocked the pipeline respects the block,
+cools down 72h and retries automatically — never bypasses it), and
+the official FPL API for Premier League clubs. ESPN injury lists
+are empty and are not trusted. Stale records downgrade OUT to
+DOUBT when their return window passes, and clear after a player
+starts twice since the record landed. Per-source health and alerts
+are exported in `docs/data.json` (`injury_health`) and printed as
+GitHub Actions warnings, so stale non-PL data cannot hide behind a
+fresh FPL timestamp.
+
+Optional unlock (one-time, free): create a free API-Football
+account, then add its key as the `API_FOOTBALL_KEY` secret in this
+repo's Settings → Secrets and variables → Actions. The next run
+probes whether the free plan can see current injuries; if it can,
+it becomes the clean league-wide source automatically. No paid
+plan is ever required.
