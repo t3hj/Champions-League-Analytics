@@ -102,6 +102,8 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
             f"injury data is from {data.get('injuries_updated')}, "
             f"more than {injuries_max_age_hours}h old"
         )
+    for alert in (data.get("injury_health") or {}).get("alerts") or []:
+        warnings.append(alert)
     if not (data.get("ruled_out") or []):
         warnings.append(
             "ruled_out is empty — no injury source matched any "
