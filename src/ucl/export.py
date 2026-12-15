@@ -42,9 +42,12 @@ def build_payload(store):
         matchday_dates = {
             "tue": dates[0] if dates else None,
             "wed": dates[1] if len(dates) > 1 else None,
+            # Actual fixture dates (MD8 is a single Wednesday, so
+            # tue/wed labels alone mislead).
+            "dates": dates,
         }
     else:
-        matchday_dates = {"tue": None, "wed": None}
+        matchday_dates = {"tue": None, "wed": None, "dates": []}
 
     # Next three fixtures per team, rated by opponent strength
     # and home/away (score 0.5–3.5, lower is easier), for the
@@ -92,6 +95,7 @@ def build_payload(store):
                 relevance,
                 {
                     "player": player["name"],
+                    "player_id": str(player["espn_id"]),
                     "position": player["position"],
                     "team": team["name"] if team else "?",
                     "detail": flag["detail"],
@@ -201,6 +205,7 @@ def build_payload(store):
             payload["players"].append(
                 {
                     "player": player["name"],
+                    "player_id": str(player["espn_id"]),
                     "position": player.get("position") or "?",
                     "team": entry["team_name"],
                     "expected_points": round(entry["expected_points"], 2),
@@ -237,6 +242,7 @@ def build_payload(store):
         payload["watch"].append(
             {
                 "player": player["name"],
+                "player_id": str(player["espn_id"]),
                 "position": player.get("position") or "?",
                 "team": pick["team_name"],
                 "expected_points": round(pick["expected_points"], 2),
@@ -256,6 +262,7 @@ def build_payload(store):
         payload["projections"].append(
             {
                 "player": player["name"],
+                "player_id": str(player["espn_id"]),
                 "position": player.get("position") or "?",
                 "team": entry["team_name"],
                 "fixture": fixture_text,
@@ -278,6 +285,7 @@ def build_payload(store):
             "players": [
                 {
                     "player": slot["player"]["name"],
+                    "player_id": str(slot["player"]["espn_id"]),
                     "position": slot["position"],
                     "team": slot["team_name"],
                     "x": slot["x"],
@@ -299,7 +307,11 @@ def build_payload(store):
         if not by_formation:
             continue
         if i == 0:
-            payload["xi"] = by_formation.get("4-3-3")
+            # Default XI is the highest-total formation, not a
+            # hardcoded 4-3-3 that may not be the best.
+            payload["xi"] = max(
+                by_formation.values(), key=lambda x: x["total_points"]
+            )
             payload["xi_by_formation"] = by_formation
             payload["alternates"] = alternates(store, gameweek=0)
         else:

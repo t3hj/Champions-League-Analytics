@@ -5,7 +5,11 @@ from .project import rank_players
 
 
 def watch_list(store, limit=10):
-    ranked = rank_players(store, limit=limit)
+    # Differentials: the best projected players OUTSIDE the
+    # headline top 10, so the watch list adds information instead
+    # of repeating the projections list verbatim.
+    ranked_all = rank_players(store, limit=limit + 10)
+    ranked = ranked_all[10:] if len(ranked_all) > 10 else ranked_all
     picks = []
     for entry in ranked:
         player = entry["player"]
