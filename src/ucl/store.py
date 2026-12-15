@@ -514,6 +514,24 @@ class Store:
                 return 2 if fpl_covered else 1
             return 3
 
+        # A fresh FPL sweep for a Premier League club is complete:
+        # absence from it means available, so a stale FotMob row
+        # must not keep a fit PL player (e.g. Gakpo) ruled out.
+        # Same for a fresh API-Football league sweep.
+        from datetime import datetime, timezone
+        def _fresh(scope):
+            cov = coverage.get(scope) or {}
+            try:
+                age = datetime.now(timezone.utc) - datetime.fromisoformat(
+                    str(cov.get("updated")).replace("Z", "+00:00"))
+                return age.total_seconds() < 3 * 86400
+            except (TypeError, ValueError):
+                return False
+        if _fresh("league:uefa.champions") and coverage.get(
+                "league:uefa.champions", {}).get("source") == "api-football":
+            return [r for r in rows if r.get("source") == "api-football"]
+        if fpl_covered and _fresh(f"team:{player['team_id']}"):
+            return [r for r in rows if r.get("source") == "fpl"]
         rows.sort(key=_rank)
         return rows
 
