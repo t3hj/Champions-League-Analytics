@@ -71,6 +71,22 @@ def team_status(store, team_id):
         return "active", "no standings data"
     rank = row["rank"] or 99
     if not league_phase_complete(store):
+        # Mathematically eliminated: even winning every remaining
+        # game cannot lift the team into the top 24, because at
+        # least 24 teams already hold more points than this team
+        # can reach. (Slovan, 0 pts with 2 games left and 28 teams
+        # on 7+, is the live example.)
+        remaining = max(0, LEAGUE_PHASE_MATCHES - (row["played"] or 0))
+        max_points = (row["points"] or 0) + 3 * remaining
+        ahead = sum(
+            1 for r in rows.values()
+            if str(r["espn_id"]) != str(team_id)
+            and (r["points"] or 0) > max_points
+        )
+        if ahead >= 24:
+            return "eliminated", (
+                f"cannot reach the top 24 (max {max_points} pts)"
+            )
         if rank >= 25:
             return "active", "in the elimination zone"
         if rank <= 8:

@@ -49,7 +49,10 @@ class TestElimination(unittest.TestCase):
         self.assertEqual(team_status(self.store, "1"), ("active", "round of 16 zone"))
         self.assertEqual(team_status(self.store, "12"), ("active", "knockout play-off zone"))
         self.assertEqual(team_status(self.store, "30"), ("active", "in the elimination zone"))
-        self.assertEqual(eliminated_teams(self.store), set())
+        # Bottom teams are already mathematically out in this seed:
+        # team 36 has 1 pt, max 10, with 26 teams already above 10.
+        self.assertEqual(team_status(self.store, "36")[0], "eliminated")
+        self.assertTrue(eliminated_teams(self.store))
         self.assertEqual(zone_label(self.store, "1"), "R16")
         self.assertEqual(zone_label(self.store, "12"), "PO")
         self.assertEqual(zone_label(self.store, "30"), "ZONE")

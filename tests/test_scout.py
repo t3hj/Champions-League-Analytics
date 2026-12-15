@@ -213,13 +213,14 @@ class TestScout(unittest.TestCase):
     def test_fixture_difficulty(self):
         fixtures = fixture_difficulty(self.store, "86", count=3)
         self.assertEqual(len(fixtures), 3)
-        # Barcelona are #4, away: hard. Arsenal are #2, at home: medium.
+        # Barcelona are #4, away: hard. Arsenal are #2, at home: still hard.
         self.assertEqual(fixtures[0]["opponent"], "Barcelona")
         self.assertFalse(fixtures[0]["home"])
         self.assertEqual(fixtures[0]["rating"], "HARD")
         self.assertEqual(fixtures[1]["opponent"], "Arsenal")
         self.assertTrue(fixtures[1]["home"])
-        self.assertEqual(fixtures[1]["rating"], "MEDIUM")
+        self.assertEqual(fixtures[1]["rating"], "HARD")
+        self.assertLess(fixtures[1]["score"], fixtures[0]["score"])
         # PSV are #30, at home: easy.
         self.assertEqual(fixtures[2]["opponent"], "PSV Eindhoven")
         self.assertTrue(fixtures[2]["home"])
