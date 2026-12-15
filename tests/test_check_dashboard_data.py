@@ -17,8 +17,10 @@ def _payload(**overrides):
         "generated_at": (NOW - timedelta(hours=1)).isoformat(),
         "injuries_updated": (NOW - timedelta(hours=1)).isoformat(),
         "table": [{"team": f"Team {i}"} for i in range(36)],
-        "players": [{"player": "Fit Player"}],
-        "xi": {"formation": "4-3-3"},
+        "players": [{"player": "Fit Player", "player_id": "1", "expected_points": 5.0}],
+        "xi": {"formation": "4-3-3", "captain": "Fit Player",
+               "players": [{"player": "Fit Player"}] +
+                          [{"player": f"P{i}"} for i in range(10)]},
         "ruled_out": [{"player": "Injured Player"}],
     }
     payload.update(overrides)
