@@ -227,6 +227,9 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 continue
             if clubs.get(entry.get("team") or "?", 0) >= MAX_PER_CLUB:
                 continue
+            disc = entry.get("discipline") or {}
+            if disc.get("suspended"):
+                continue
             if best is None or entry["expected_points"] > best["expected_points"]:
                 best = entry
         if best is None:
