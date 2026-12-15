@@ -305,6 +305,7 @@ def rank_players(store, limit=20, fixture_by_team=None):
                 "breakdown": breakdown,
                 "fixture": fixture,
                 "stats": stats,
+                "discipline": discipline(store, player["espn_id"]),
                 "injury_status": flag["status"] if flag else None,
                 "injury_detail": flag["detail"] if flag else None,
             }

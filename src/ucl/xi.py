@@ -357,6 +357,7 @@ def best_xi(store, formation="4-3-3", gameweek=0):
                 "y": y,
                 "expected_points": entry["expected_points"],
                 "reason": _pick_reason(store, entry),
+                "discipline": entry.get("discipline"),
                 "captain": entry is captain_entry,
             }
         )
