@@ -62,6 +62,134 @@ def appearance_probability(stats):
     return _clamp(weight * raw + (1 - weight) * 0.5, 0.15, 0.98)
 
 
+def participation_profile(store, player, stats, team_matches=None,
+                          starts_by_match=None, roster_counts=None):
+    """How much the player actually plays, from team context.
+
+    Season appearances alone flatter a player who started every
+    game he featured in but featured in only half his team's
+    games (Phil Foden after MD6: 3 starts, 3 appearances, 229
+    minutes — but Manchester City had played 6, and he was an
+    unused-looking bench option in the last two). The estimate
+    therefore uses shares of *team* games and the last three team
+    games' starter/bench records:
+
+    - start probability blends the season start share with the
+      last-3 start share (shrunk towards the season share);
+    - appearance probability adds the player's substitute-
+      appearance rate on top of the start probability — a player
+      whose appearances all came as starts gets no credit for
+      bench games he did not come on in;
+    - expected minutes blends minutes per team game with the
+      start/appearance probabilities, so missed games count as
+      the zeroes they were.
+
+    Roster records are only trusted for a match whose cached
+    roster looks complete (>= 22 records); a player with no
+    usable records falls back to season shares alone, and with
+    no team context at all to appearance_probability().
+    """
+    apps = float(stats.get("appearances") or 0)
+    starts = float(stats.get("starts") or 0)
+    minutes = float(stats.get("minutes") or 0)
+    if team_matches is None:
+        team_matches = store.matches_for_team(
+            player.get("team_id"), league="uefa.champions",
+            finished_only=True, since=store.season_start(),
+        )
+    team_games = len(team_matches)
+    if not team_games or not apps:
+        prob = appearance_probability(stats)
+        minutes_per_app = (minutes / apps) if apps else 0.0
+        return {
+            "team_games": team_games,
+            "appearances": int(apps),
+            "starts": int(starts),
+            "minutes": int(minutes),
+            "recent_starts": None,
+            "recent_games": 0,
+            "start_probability": round(prob, 3),
+            "appearance_probability": round(prob, 3),
+            "expected_minutes": round(
+                _clamp(prob * max(minutes_per_app, 15.0), 0.0, 90.0), 1),
+            "prob_60": round(
+                prob * _clamp(minutes_per_app / 75.0, 0.0, 1.0), 3),
+        }
+    if starts_by_match is None:
+        starts_by_match = {
+            row["match_id"]: bool(row["starter"])
+            for row in store.player_starts(player.get("espn_id"))
+        }
+    if roster_counts is None:
+        roster_counts = {
+            row[0]: row[1]
+            for row in store.conn.execute(
+                "SELECT match_id, COUNT(*) FROM player_match_starts "
+                "GROUP BY match_id"
+            )
+        }
+    recent = sorted(
+        team_matches, key=lambda m: m.get("date") or "", reverse=True
+    )[:3]
+    known_recent = [
+        m for m in recent
+        if roster_counts.get(str(m["espn_id"]), 0) >= 22
+        or str(m["espn_id"]) in starts_by_match
+    ]
+    # No usable roster record at all for a player who has played
+    # means the summaries were never fetched for him — do not
+    # read absence as being dropped.
+    if not any(str(m["espn_id"]) in starts_by_match
+               for m in team_matches):
+        known_recent = []
+    recent_starts = sum(
+        1 for m in known_recent
+        if starts_by_match.get(str(m["espn_id"]))
+    )
+    season_start_share = _clamp(starts / team_games, 0.0, 1.0)
+    if known_recent:
+        recent_share = (
+            (recent_starts + 2.0 * season_start_share)
+            / (len(known_recent) + 2.0)
+        )
+        start_prob = 0.55 * recent_share + 0.45 * season_start_share
+    else:
+        start_prob = season_start_share
+    # Shrink towards a fringe-player prior until the team has a
+    # real sample of games; a certain starter stays near-certain.
+    weight = team_games / (team_games + 1.0)
+    start_prob = _clamp(
+        weight * start_prob + (1 - weight) * 0.35, 0.03, 0.97)
+    sub_rate = _clamp((apps - starts) / team_games, 0.0, 1.0)
+    appearance_prob = _clamp(
+        start_prob + (1.0 - start_prob) * sub_rate, 0.05, 0.98)
+    minutes_per_team_game = minutes / team_games
+    minutes_per_app = minutes / apps
+    typical_start = _clamp(minutes_per_app, 45.0, 85.0)
+    typical_sub = _clamp(minutes_per_app, 10.0, 35.0)
+    modelled = (
+        start_prob * typical_start
+        + max(appearance_prob - start_prob, 0.0) * typical_sub
+    )
+    expected_minutes = _clamp(
+        0.5 * minutes_per_team_game + 0.5 * modelled, 0.0, 90.0)
+    prob_60 = _clamp(
+        start_prob * _clamp(typical_start / 80.0, 0.0, 1.0),
+        0.0, appearance_prob)
+    return {
+        "team_games": team_games,
+        "appearances": int(apps),
+        "starts": int(starts),
+        "minutes": int(minutes),
+        "recent_starts": recent_starts if known_recent else None,
+        "recent_games": len(known_recent),
+        "start_probability": round(start_prob, 3),
+        "appearance_probability": round(appearance_prob, 3),
+        "expected_minutes": round(expected_minutes, 1),
+        "prob_60": round(prob_60, 3),
+    }
+
+
 # Positional per-90 priors used to shrink small samples. Six
 # matchdays is a tiny sample: 3 assists in 180 minutes is not a
 # 1.5-assists-per-90 player. Rates are pulled towards a typical
@@ -169,7 +297,7 @@ def clean_sheet_probability(store, team_id, opponent_id, is_home=True):
     return _clamp(blended * (1.12 if is_home else 0.90), 0.05, 0.8)
 
 
-def expected_points(store, player, stats, fixture=None):
+def expected_points(store, player, stats, fixture=None, participation=None):
     """Expected UCL Fantasy points for the player's next fixture.
     Returns (total, breakdown) or (None, None) if the player has no
     next fixture. Pass a fixture to project for that fixture
@@ -180,21 +308,12 @@ def expected_points(store, player, stats, fixture=None):
         return None, None
     position = (player.get("position") or "").upper()
     minutes = float(stats.get("minutes") or 0)
-    apps = float(stats.get("appearances") or 0)
 
-    prob = appearance_probability(stats)
-    # Expected minutes from the player's own minutes per appearance
-    # (a 20-minute substitute does not become a 90-minute player),
-    # scaled by the chance of featuring at all.
-    minutes_per_app = (minutes / apps) if apps else 0.0
-    expected_minutes = _clamp(prob * max(minutes_per_app, 15.0), 0.0, 90.0)
-    # Probability of reaching 60 minutes (the second appearance
-    # point): starters who usually last the hour, not every player
-    # who features.
-    starts = float(stats.get("starts") or 0)
-    prob_60 = prob * _clamp(minutes_per_app / 75.0, 0.0, 1.0) if apps else 0.0
-    if starts and apps and starts / apps >= 0.8 and minutes_per_app >= 70:
-        prob_60 = max(prob_60, prob * 0.9)
+    if participation is None:
+        participation = participation_profile(store, player, stats)
+    prob = participation["appearance_probability"]
+    expected_minutes = participation["expected_minutes"]
+    prob_60 = participation["prob_60"]
 
     per90_goals = shrunk_per90(stats.get("goals"), minutes, position, "goals")
     per90_assists = shrunk_per90(stats.get("assists"), minutes, position, "assists")
@@ -242,6 +361,7 @@ def expected_points(store, player, stats, fixture=None):
     breakdown["opponent"] = opponent_id
     breakdown["is_home"] = is_home
     breakdown["fixture_id"] = fixture["espn_id"]
+    breakdown["participation"] = participation
     return total, breakdown
 
 
@@ -262,6 +382,26 @@ def rank_players(store, limit=20, fixture_by_team=None):
 
     out = eliminated_teams(store)
     ranked = []
+    # Participation context, loaded once: finished current-season
+    # matches per team and every player's starter/bench records.
+    team_matches = {}
+    for row in store.conn.execute(
+        "SELECT * FROM matches WHERE league = 'uefa.champions' "
+        "AND state = 'post' AND home_score IS NOT NULL AND date >= ?",
+        (store.season_start() or "",),
+    ):
+        match = dict(row)
+        team_matches.setdefault(str(match["home_id"]), []).append(match)
+        team_matches.setdefault(str(match["away_id"]), []).append(match)
+    starts_by_player = {}
+    roster_counts = {}
+    for espn_id, match_id, starter in store.conn.execute(
+        "SELECT espn_id, match_id, starter FROM player_match_starts"
+    ):
+        starts_by_player.setdefault(str(espn_id), {})[str(match_id)] = (
+            bool(starter))
+        roster_counts[str(match_id)] = (
+            roster_counts.get(str(match_id), 0) + 1)
     players = store.conn.execute("SELECT * FROM players").fetchall()
     for row in players:
         player = dict(row)
@@ -278,13 +418,23 @@ def rank_players(store, limit=20, fixture_by_team=None):
         stats = store.player_stats(player["espn_id"]) or {}
         if not stats.get("appearances"):
             continue
+        participation = participation_profile(
+            store, player, stats,
+            team_matches=team_matches.get(str(player.get("team_id")), []),
+            starts_by_match=starts_by_player.get(
+                str(player["espn_id"]), {}),
+            roster_counts=roster_counts,
+        )
         if fixture_by_team is not None:
             fixture = fixture_by_team.get(str(player.get("team_id")))
             if fixture is None:
                 continue
-            total, breakdown = expected_points(store, player, stats, fixture=fixture)
+            total, breakdown = expected_points(
+                store, player, stats, fixture=fixture,
+                participation=participation)
         else:
-            total, breakdown = expected_points(store, player, stats)
+            total, breakdown = expected_points(
+                store, player, stats, participation=participation)
         if total is None:
             continue
         if flag is not None and flag["status"] == "DOUBT":
@@ -305,6 +455,7 @@ def rank_players(store, limit=20, fixture_by_team=None):
                 "breakdown": breakdown,
                 "fixture": fixture,
                 "stats": stats,
+                "participation": participation,
                 "discipline": discipline(store, player["espn_id"]),
                 "injury_status": flag["status"] if flag else None,
                 "injury_detail": flag["detail"] if flag else None,
