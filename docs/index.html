@@ -923,7 +923,7 @@ function fantasySearchResults() {
   } else {
     out.sort(function (a, b) { return b.expected_points - a.expected_points; });
   }
-  return out.slice(0, 12);
+  return out;
 }
 
 function renderFantasy() {
@@ -946,10 +946,20 @@ function renderFantasy() {
     "<button data-sort='fixtures'" + (FSEARCH.sort === "fixtures" ? " class='active'" : "") + ">Fixtures</button>" +
     "</div></div>";
   html += "<div class='fantasy-err' id='fantasy-err'></div>";
-  var results = fantasySearchResults();
+  var allResults = fantasySearchResults();
+  var results = allResults.slice(0, 12);
+  html += "<p class='hint'>Showing " + results.length + " of " + allResults.length +
+    " players. Squad " + squad.length + "/15 — add players or " +
+    "<button class='mini-btn' id='fantasy-autopick'>Auto-pick best valid 15</button></p>";
   html += "<ul class='player-list'>";
   if (!results.length) {
-    html += "<li class='squad-empty'>No players match that search.</li>";
+    var ruled = (DATA.ruled_out || []).filter(function (r) {
+      return normText(r.player).indexOf(normText(FSEARCH.q.trim())) !== -1;
+    });
+    html += ruled.length
+      ? ruled.map(function (r) { return "<li class='squad-empty'>" + esc(r.player) +
+          " — ruled out: " + esc(r.detail || "injury") + "</li>"; }).join("")
+      : "<li class='squad-empty'>No players match that search.</li>";
   }
   results.forEach(function (p) {
     var inSquad = squad.some(function (s) { return s.name === p.player; });
@@ -984,8 +994,10 @@ function renderFantasy() {
   html += "</div>";
   if (squad.length === 15 && !errors.length) {
     html += "<p class='fantasy-ok'>Squad complete — 15 players, valid for Matchday " + md + ".</p>";
-  } else if (errors.length) {
+  } else if (errors.length && squad.length >= 15) {
     html += "<p class='fantasy-err'>" + errors.map(esc).join("<br>") + "</p>";
+  } else if (squad.length) {
+    html += "<p class='hint'>Squad " + squad.length + "/15 — keep adding, or auto-pick to finish it.</p>";
   }
   if (squad.length) {
     html += "<button class='reset-xi' id='fantasy-clear'>Clear squad</button>";
@@ -997,6 +1009,27 @@ function renderFantasy() {
     "<span class='hint' id='fantasy-copy-note'></span></div>";
   body.innerHTML = html;
 
+  var ap = document.getElementById("fantasy-autopick");
+  if (ap) ap.addEventListener("click", function () {
+    if (squad.length && !confirm("Replace your current squad with the auto-picked best valid 15?")) return;
+    var counts = { G: 0, D: 0, M: 0, F: 0 }, clubs = {}, picked = [];
+    (DATA.players || []).slice()
+      .filter(function (x) { return !(x.discipline && x.discipline.suspended); })
+      .sort(function (a, b) {
+        var av = a.expected_points * (a.injury_status === "DOUBT" ? 0.8 : 1);
+        var bv = b.expected_points * (b.injury_status === "DOUBT" ? 0.8 : 1);
+        return bv - av;
+      })
+      .forEach(function (x) {
+        if (picked.length >= 15) return;
+        if (counts[x.position] >= F_SQUAD_COUNTS[x.position]) return;
+        if ((clubs[x.team] || 0) >= F_MAX_PER_CLUB) return;
+        counts[x.position]++; clubs[x.team] = (clubs[x.team] || 0) + 1;
+        picked.push({ name: x.player, position: x.position, team: x.team });
+      });
+    FSTATE.squad = picked;
+    fantasySave(); renderFantasy();
+  });
   var q = document.getElementById("fantasy-q");
   q.addEventListener("input", function () { FSEARCH.q = q.value; renderFantasy(); var q2 = document.getElementById("fantasy-q"); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); });
   document.querySelectorAll("#fantasy-pos button").forEach(function (btn) {
@@ -1236,6 +1269,7 @@ function fantasySuggestions(rec) {
     (DATA.players || []).forEach(function (p) {
       if (inSquad[p.player] || p.position !== mine.position) return;
       if ((clubs[p.team] || 0) >= F_MAX_PER_CLUB) return;
+      if (p.discipline && p.discipline.suspended) return;
       if (!best || p.expected_points > best.expected_points) best = p;
     });
     if (!best) return;
@@ -1480,9 +1514,18 @@ function renderFantasyMatchday() {
         !squad.some(function (s) { return s.name === p.player; });
     });
     cands.sort(function (a, b) { return b.expected_points - a.expected_points; });
+    var outPts = out ? (fantasyPoolPoints(out.name) || 0) : 0;
     trIn.innerHTML = cands.slice(0, 30).map(function (p) {
-      return "<option value='" + esc(p.player) + "'>" + esc(p.player) + " (" + esc(p.team) + ") — " + p.expected_points.toFixed(2) + " pts</option>";
-    }).join("");
+      var gain = p.expected_points - outPts;
+      var flags = (p.injury_status === "DOUBT" ? " · DOUBT" : "") +
+        (p.discipline && p.discipline.suspended ? " · SUSPENDED" :
+         p.discipline && p.discipline.yellows >= 2 ? " · BAN RISK" : "");
+      var dis = p.discipline && p.discipline.suspended ? " disabled" : "";
+      return "<option value='" + esc(p.player) + "'" + dis + ">" + esc(p.player) +
+        " (" + esc(p.team) + ") — " + p.expected_points.toFixed(2) + " pts (" +
+        (gain >= 0 ? "+" : "") + gain.toFixed(2) + " vs out) · " + esc(p.fixture) + flags + "</option>";
+    }).join("") + (cands.length > 30
+      ? "<option disabled>…top 30 of " + cands.length + " — search above for others</option>" : "");
   }
   trOut.addEventListener("change", fillTrIn);
   fillTrIn();
