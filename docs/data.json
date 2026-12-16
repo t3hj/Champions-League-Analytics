@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-15T12:12:56.749711+00:00",
-  "exported_at": "2026-12-15T12:25:06.960792+00:00",
+  "generated_at": "2026-12-16T17:50:18.838867+00:00",
+  "exported_at": "2026-12-16T17:50:19.022334+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -2670,6 +2670,81 @@
       }
     },
     {
+      "player": "Ismail Jakobs",
+      "player_id": "268796",
+      "position": "D",
+      "team": "Galatasaray",
+      "expected_points": 3.83,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 0.5,
+      "breakdown": {
+        "appearance": 1.81,
+        "goals": 0.26,
+        "assists": 0.16,
+        "clean sheet": 1.6
+      },
+      "discipline": {
+        "yellows": 2,
+        "reds": 0,
+        "risk": "2 yellows — one away from a one-match ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.4,
+      "participation": {
+        "team_games": 6,
+        "appearances": 6,
+        "starts": 6,
+        "minutes": 527,
+        "recent_starts": 3,
+        "recent_games": 3,
+        "start_probability": 0.907,
+        "appearance_probability": 0.907,
+        "expected_minutes": 82.5,
+        "prob_60": 0.907
+      }
+    },
+    {
+      "player": "Josep Martínez",
+      "player_id": "240533",
+      "position": "G",
+      "team": "Internazionale",
+      "expected_points": 3.82,
+      "fixture": "vs Liverpool (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.7,
+      "breakdown": {
+        "appearance": 1.81,
+        "goals": 0.0,
+        "assists": 0.03,
+        "clean sheet": 0.99,
+        "saves": 0.99
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.25,
+      "participation": {
+        "team_games": 6,
+        "appearances": 6,
+        "starts": 6,
+        "minutes": 540,
+        "recent_starts": 3,
+        "recent_games": 3,
+        "start_probability": 0.907,
+        "appearance_probability": 0.907,
+        "expected_minutes": 83.6,
+        "prob_60": 0.907
+      }
+    },
+    {
       "player": "Lucas Torreira",
       "player_id": "212973",
       "position": "M",
@@ -2965,6 +3040,43 @@
         "appearance_probability": 0.907,
         "expected_minutes": 72.3,
         "prob_60": 0.86
+      }
+    },
+    {
+      "player": "Kevin De Bruyne",
+      "player_id": "134947",
+      "position": "M",
+      "team": "Napoli",
+      "expected_points": 3.65,
+      "fixture": "at Sabah FK (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 0.8,
+      "breakdown": {
+        "appearance": 1.81,
+        "goals": 1.08,
+        "assists": 0.62,
+        "clean sheet": 0.14
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 6,
+        "starts": 6,
+        "minutes": 524,
+        "recent_starts": 3,
+        "recent_games": 3,
+        "start_probability": 0.907,
+        "appearance_probability": 0.907,
+        "expected_minutes": 82.2,
+        "prob_60": 0.907
       }
     },
     {
@@ -4087,6 +4199,43 @@
       }
     },
     {
+      "player": "Harry Kane",
+      "player_id": "142200",
+      "position": "F",
+      "team": "Bayern Munich",
+      "expected_points": 3.39,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 2.1,
+      "breakdown": {
+        "appearance": 1.05,
+        "goals": 1.56,
+        "assists": 0.78,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 360,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 52.4,
+        "prob_60": 0.527
+      }
+    },
+    {
       "player": "Marcos Llorente",
       "player_id": "206474",
       "position": "M",
@@ -4677,6 +4826,43 @@
         "appearance_probability": 0.81,
         "expected_minutes": 44.3,
         "prob_60": 0.444
+      }
+    },
+    {
+      "player": "Michael Olise",
+      "player_id": "286831",
+      "position": "M",
+      "team": "Bayern Munich",
+      "expected_points": 3.25,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 2.1,
+      "breakdown": {
+        "appearance": 1.24,
+        "goals": 1.43,
+        "assists": 0.4,
+        "clean sheet": 0.18
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 1,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 343,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.621,
+        "appearance_probability": 0.621,
+        "expected_minutes": 55.0,
+        "prob_60": 0.621
       }
     },
     {
@@ -5383,81 +5569,6 @@
       }
     },
     {
-      "player": "Josep Martínez",
-      "player_id": "240533",
-      "position": "G",
-      "team": "Internazionale",
-      "expected_points": 3.06,
-      "fixture": "vs Liverpool (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Thigh injury — expected return Doubtful (last updated 28 Nov 2026)",
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 2.7,
-      "breakdown": {
-        "appearance": 1.45,
-        "goals": 0.0,
-        "assists": 0.02,
-        "clean sheet": 0.79,
-        "saves": 0.79
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.2,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 6,
-        "minutes": 540,
-        "recent_starts": 3,
-        "recent_games": 3,
-        "start_probability": 0.907,
-        "appearance_probability": 0.907,
-        "expected_minutes": 83.6,
-        "prob_60": 0.907
-      }
-    },
-    {
-      "player": "Ismail Jakobs",
-      "player_id": "268796",
-      "position": "D",
-      "team": "Galatasaray",
-      "expected_points": 3.06,
-      "fixture": "vs Feyenoord Rotterdam (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "expected return Mid December 2026 (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 0.5,
-      "breakdown": {
-        "appearance": 1.45,
-        "goals": 0.21,
-        "assists": 0.13,
-        "clean sheet": 1.28
-      },
-      "discipline": {
-        "yellows": 2,
-        "reds": 0,
-        "risk": "2 yellows — one away from a one-match ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.32,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 6,
-        "minutes": 527,
-        "recent_starts": 3,
-        "recent_games": 3,
-        "start_probability": 0.907,
-        "appearance_probability": 0.907,
-        "expected_minutes": 82.5,
-        "prob_60": 0.907
-      }
-    },
-    {
       "player": "Ezri Konsa",
       "player_id": "231859",
       "position": "D",
@@ -6085,43 +6196,6 @@
         "appearance_probability": 0.717,
         "expected_minutes": 63.6,
         "prob_60": 0.717
-      }
-    },
-    {
-      "player": "Kevin De Bruyne",
-      "player_id": "134947",
-      "position": "M",
-      "team": "Napoli",
-      "expected_points": 2.92,
-      "fixture": "at Sabah FK (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Thigh injury — expected return About 1-2 weeks (last updated 28 Nov 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 0.8,
-      "breakdown": {
-        "appearance": 1.45,
-        "goals": 0.86,
-        "assists": 0.5,
-        "clean sheet": 0.11
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 6,
-        "minutes": 524,
-        "recent_starts": 3,
-        "recent_games": 3,
-        "start_probability": 0.907,
-        "appearance_probability": 0.907,
-        "expected_minutes": 82.2,
-        "prob_60": 0.907
       }
     },
     {
@@ -7533,6 +7607,43 @@
       }
     },
     {
+      "player": "Fermín López",
+      "player_id": "354334",
+      "position": "M",
+      "team": "Barcelona",
+      "expected_points": 2.74,
+      "fixture": "at Sporting CP (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 3.1,
+      "breakdown": {
+        "appearance": 1.42,
+        "goals": 0.75,
+        "assists": 0.44,
+        "clean sheet": 0.13
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 6,
+        "starts": 4,
+        "minutes": 408,
+        "recent_starts": 3,
+        "recent_games": 3,
+        "start_probability": 0.716,
+        "appearance_probability": 0.81,
+        "expected_minutes": 60.0,
+        "prob_60": 0.608
+      }
+    },
+    {
       "player": "Chris Führich",
       "player_id": "268951",
       "position": "M",
@@ -8606,43 +8717,6 @@
       }
     },
     {
-      "player": "Michael Olise",
-      "player_id": "286831",
-      "position": "M",
-      "team": "Bayern Munich",
-      "expected_points": 2.6,
-      "fixture": "at Manchester United (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Foot injury — expected return About 1-2 weeks (last updated 20 Nov 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 2.1,
-      "breakdown": {
-        "appearance": 0.99,
-        "goals": 1.14,
-        "assists": 0.32,
-        "clean sheet": 0.14
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 1,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 4,
-        "minutes": 343,
-        "recent_starts": 2,
-        "recent_games": 3,
-        "start_probability": 0.621,
-        "appearance_probability": 0.621,
-        "expected_minutes": 55.0,
-        "prob_60": 0.621
-      }
-    },
-    {
       "player": "Lucas Da Cunha",
       "player_id": "291285",
       "position": "M",
@@ -9566,6 +9640,43 @@
         "appearance_probability": 0.764,
         "expected_minutes": 61.8,
         "prob_60": 0.636
+      }
+    },
+    {
+      "player": "Castello Lukeba",
+      "player_id": "319100",
+      "position": "D",
+      "team": "RB Leipzig",
+      "expected_points": 2.48,
+      "fixture": "vs Shakhtar Donetsk (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 1.5,
+      "breakdown": {
+        "appearance": 1.43,
+        "goals": 0.12,
+        "assists": 0.08,
+        "clean sheet": 0.85
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.21,
+      "participation": {
+        "team_games": 6,
+        "appearances": 5,
+        "starts": 5,
+        "minutes": 450,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.717,
+        "appearance_probability": 0.717,
+        "expected_minutes": 68.0,
+        "prob_60": 0.717
       }
     },
     {
@@ -11014,6 +11125,43 @@
       }
     },
     {
+      "player": "Alphonso Davies",
+      "player_id": "236721",
+      "position": "D",
+      "team": "Bayern Munich",
+      "expected_points": 2.24,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 2.1,
+      "breakdown": {
+        "appearance": 0.96,
+        "goals": 0.83,
+        "assists": 0.07,
+        "clean sheet": 0.38
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.1,
+      "participation": {
+        "team_games": 6,
+        "appearances": 5,
+        "starts": 3,
+        "minutes": 310,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.431,
+        "appearance_probability": 0.621,
+        "expected_minutes": 42.5,
+        "prob_60": 0.334
+      }
+    },
+    {
       "player": "Michal Sadílek",
       "player_id": "249525",
       "position": "M",
@@ -11381,43 +11529,6 @@
         "appearance_probability": 0.748,
         "expected_minutes": 49.1,
         "prob_60": 0.449
-      }
-    },
-    {
-      "player": "Fermín López",
-      "player_id": "354334",
-      "position": "M",
-      "team": "Barcelona",
-      "expected_points": 2.19,
-      "fixture": "at Sporting CP (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "expected return Early December 2026 (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 3.1,
-      "breakdown": {
-        "appearance": 1.14,
-        "goals": 0.6,
-        "assists": 0.35,
-        "clean sheet": 0.1
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 4,
-        "minutes": 408,
-        "recent_starts": 3,
-        "recent_games": 3,
-        "start_probability": 0.716,
-        "appearance_probability": 0.81,
-        "expected_minutes": 60.0,
-        "prob_60": 0.608
       }
     },
     {
@@ -12313,6 +12424,43 @@
       }
     },
     {
+      "player": "Victor Osimhen",
+      "player_id": "228296",
+      "position": "F",
+      "team": "Galatasaray",
+      "expected_points": 2.07,
+      "fixture": "vs Feyenoord Rotterdam (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 0.5,
+      "breakdown": {
+        "appearance": 0.86,
+        "goals": 0.99,
+        "assists": 0.22,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 3,
+        "starts": 3,
+        "minutes": 264,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.431,
+        "appearance_probability": 0.431,
+        "expected_minutes": 40.3,
+        "prob_60": 0.431
+      }
+    },
+    {
       "player": "Felix Nmecha",
       "player_id": "281122",
       "position": "M",
@@ -12906,6 +13054,43 @@
       }
     },
     {
+      "player": "Ruben Aguilar",
+      "player_id": "181946",
+      "position": "D",
+      "team": "Lens",
+      "expected_points": 2.0,
+      "fixture": "vs Manchester City (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 2.4,
+      "breakdown": {
+        "appearance": 0.87,
+        "goals": 0.87,
+        "assists": 0.07,
+        "clean sheet": 0.19
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.05,
+      "participation": {
+        "team_games": 6,
+        "appearances": 5,
+        "starts": 2,
+        "minutes": 245,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.336,
+        "appearance_probability": 0.668,
+        "expected_minutes": 34.5,
+        "prob_60": 0.206
+      }
+    },
+    {
       "player": "Marc Bartra",
       "player_id": "145078",
       "position": "D",
@@ -13129,43 +13314,6 @@
       }
     },
     {
-      "player": "Castello Lukeba",
-      "player_id": "319100",
-      "position": "D",
-      "team": "RB Leipzig",
-      "expected_points": 1.98,
-      "fixture": "vs Shakhtar Donetsk (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Bruised knee — expected return About 1-2 weeks (last updated 21 Nov 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.5,
-      "breakdown": {
-        "appearance": 1.14,
-        "goals": 0.1,
-        "assists": 0.06,
-        "clean sheet": 0.68
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.17,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 5,
-        "minutes": 450,
-        "recent_starts": 2,
-        "recent_games": 3,
-        "start_probability": 0.717,
-        "appearance_probability": 0.717,
-        "expected_minutes": 68.0,
-        "prob_60": 0.717
-      }
-    },
-    {
       "player": "Christoph Lang",
       "player_id": "37442",
       "position": "M",
@@ -13311,6 +13459,43 @@
         "appearance_probability": 0.62,
         "expected_minutes": 33.6,
         "prob_60": 0.297
+      }
+    },
+    {
+      "player": "Désiré Doué",
+      "player_id": "336388",
+      "position": "M",
+      "team": "Paris Saint-Germain",
+      "expected_points": 1.96,
+      "fixture": "at Como (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 3.5,
+      "breakdown": {
+        "appearance": 0.82,
+        "goals": 0.75,
+        "assists": 0.33,
+        "clean sheet": 0.06
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 3,
+        "starts": 3,
+        "minutes": 218,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.431,
+        "appearance_probability": 0.431,
+        "expected_minutes": 33.8,
+        "prob_60": 0.392
       }
     },
     {
@@ -14203,43 +14388,6 @@
       }
     },
     {
-      "player": "Alphonso Davies",
-      "player_id": "236721",
-      "position": "D",
-      "team": "Bayern Munich",
-      "expected_points": 1.79,
-      "fixture": "at Manchester United (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Strain injury — expected return Doubtful (last updated 14 Nov 2026)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 2.1,
-      "breakdown": {
-        "appearance": 0.77,
-        "goals": 0.66,
-        "assists": 0.06,
-        "clean sheet": 0.3
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.07,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 3,
-        "minutes": 310,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.431,
-        "appearance_probability": 0.621,
-        "expected_minutes": 42.5,
-        "prob_60": 0.334
-      }
-    },
-    {
       "player": "Wilfried Singo",
       "player_id": "286569",
       "position": "D",
@@ -14388,6 +14536,43 @@
       }
     },
     {
+      "player": "Danijel Sturm",
+      "player_id": "322169",
+      "position": "F",
+      "team": "Slavia Prague",
+      "expected_points": 1.78,
+      "fixture": "at FC Porto (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.6,
+      "breakdown": {
+        "appearance": 1.0,
+        "goals": 0.67,
+        "assists": 0.11,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 287,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 42.8,
+        "prob_60": 0.473
+      }
+    },
+    {
       "player": "Isaac Cossier",
       "player_id": "393321",
       "position": "D",
@@ -14422,6 +14607,43 @@
         "appearance_probability": 0.525,
         "expected_minutes": 30.0,
         "prob_60": 0.328
+      }
+    },
+    {
+      "player": "Nathan Aké",
+      "player_id": "159248",
+      "position": "D",
+      "team": "Fenerbahce",
+      "expected_points": 1.77,
+      "fixture": "vs Villarreal (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 2.0,
+      "breakdown": {
+        "appearance": 1.01,
+        "goals": 0.18,
+        "assists": 0.11,
+        "clean sheet": 0.47
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.12,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 291,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 43.4,
+        "prob_60": 0.479
       }
     },
     {
@@ -14684,6 +14906,43 @@
       }
     },
     {
+      "player": "Alessandro Bastoni",
+      "player_id": "249280",
+      "position": "D",
+      "team": "Internazionale",
+      "expected_points": 1.76,
+      "fixture": "vs Liverpool (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.7,
+      "breakdown": {
+        "appearance": 1.0,
+        "goals": 0.15,
+        "assists": 0.09,
+        "clean sheet": 0.52
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 1,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.13,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 289,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 43.1,
+        "prob_60": 0.476
+      }
+    },
+    {
       "player": "Dean Huijsen",
       "player_id": "356000",
       "position": "D",
@@ -14755,6 +15014,81 @@
         "appearance_probability": 0.527,
         "expected_minutes": 47.0,
         "prob_60": 0.519
+      }
+    },
+    {
+      "player": "Pau Navarro",
+      "player_id": "368878",
+      "position": "D",
+      "team": "Villarreal",
+      "expected_points": 1.76,
+      "fixture": "at Fenerbahce (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 2.4,
+      "breakdown": {
+        "appearance": 1.09,
+        "goals": 0.15,
+        "assists": 0.09,
+        "clean sheet": 0.43
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.11,
+      "participation": {
+        "team_games": 6,
+        "appearances": 5,
+        "starts": 4,
+        "minutes": 364,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.606,
+        "expected_minutes": 50.9,
+        "prob_60": 0.48
+      }
+    },
+    {
+      "player": "Manuel Neuer",
+      "player_id": "84774",
+      "position": "G",
+      "team": "Bayern Munich",
+      "expected_points": 1.75,
+      "fixture": "at Manchester United (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 2.1,
+      "breakdown": {
+        "appearance": 0.86,
+        "goals": 0.0,
+        "assists": 0.01,
+        "clean sheet": 0.49,
+        "saves": 0.39
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.12,
+      "participation": {
+        "team_games": 6,
+        "appearances": 3,
+        "starts": 3,
+        "minutes": 270,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.431,
+        "appearance_probability": 0.431,
+        "expected_minutes": 40.8,
+        "prob_60": 0.431
       }
     },
     {
@@ -15390,6 +15724,43 @@
       }
     },
     {
+      "player": "Nuno Mendes",
+      "player_id": "290591",
+      "position": "D",
+      "team": "Paris Saint-Germain",
+      "expected_points": 1.68,
+      "fixture": "at Como (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 3.5,
+      "breakdown": {
+        "appearance": 1.18,
+        "goals": 0.09,
+        "assists": 0.06,
+        "clean sheet": 0.35
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.09,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 287,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.621,
+        "appearance_probability": 0.621,
+        "expected_minutes": 46.2,
+        "prob_60": 0.557
+      }
+    },
+    {
       "player": "Maximilian Beier",
       "player_id": "290639",
       "position": "F",
@@ -15501,40 +15872,40 @@
       }
     },
     {
-      "player": "Victor Osimhen",
-      "player_id": "228296",
-      "position": "F",
-      "team": "Galatasaray",
+      "player": "Giovanni Di Lorenzo",
+      "player_id": "155904",
+      "position": "D",
+      "team": "Napoli",
       "expected_points": 1.66,
-      "fixture": "vs Feyenoord Rotterdam (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Knee injury — expected return Early December 2026 (last updated 06 Nov 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 0.5,
+      "fixture": "at Sabah FK (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 0.8,
       "breakdown": {
-        "appearance": 0.69,
-        "goals": 0.79,
-        "assists": 0.18,
-        "clean sheet": 0.0
+        "appearance": 1.05,
+        "goals": 0.17,
+        "assists": 0.11,
+        "clean sheet": 0.33
       },
       "discipline": {
-        "yellows": 0,
+        "yellows": 2,
         "reds": 0,
-        "risk": "no yellows yet",
+        "risk": "2 yellows — one away from a one-match ban",
         "suspended": false
       },
-      "clean_sheet_prob": null,
+      "clean_sheet_prob": 0.08,
       "participation": {
         "team_games": 6,
-        "appearances": 3,
-        "starts": 3,
-        "minutes": 264,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 360,
         "recent_starts": 1,
         "recent_games": 3,
-        "start_probability": 0.431,
-        "appearance_probability": 0.431,
-        "expected_minutes": 40.3,
-        "prob_60": 0.431
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 52.4,
+        "prob_60": 0.527
       }
     },
     {
@@ -16093,43 +16464,6 @@
       }
     },
     {
-      "player": "Ruben Aguilar",
-      "player_id": "181946",
-      "position": "D",
-      "team": "Lens",
-      "expected_points": 1.6,
-      "fixture": "vs Manchester City (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Hamstring injury — expected return Early December 2026 (last updated 21 Nov 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 2.4,
-      "breakdown": {
-        "appearance": 0.7,
-        "goals": 0.7,
-        "assists": 0.06,
-        "clean sheet": 0.15
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.04,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 2,
-        "minutes": 245,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.336,
-        "appearance_probability": 0.668,
-        "expected_minutes": 34.5,
-        "prob_60": 0.206
-      }
-    },
-    {
       "player": "Kerem Aktürkoglu",
       "player_id": "306789",
       "position": "F",
@@ -16463,6 +16797,43 @@
       }
     },
     {
+      "player": "Andrés Andrade",
+      "player_id": "189775",
+      "position": "M",
+      "team": "LASK Linz",
+      "expected_points": 1.55,
+      "fixture": "at Real Madrid (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 3.5,
+      "breakdown": {
+        "appearance": 1.05,
+        "goals": 0.27,
+        "assists": 0.15,
+        "clean sheet": 0.08
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 360,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 52.4,
+        "prob_60": 0.527
+      }
+    },
+    {
       "player": "Lisandro Martínez",
       "player_id": "233937",
       "position": "D",
@@ -16534,6 +16905,44 @@
         "appearance_probability": 0.557,
         "expected_minutes": 23.5,
         "prob_60": 0.189
+      }
+    },
+    {
+      "player": "Alex Meret",
+      "player_id": "209746",
+      "position": "G",
+      "team": "Napoli",
+      "expected_points": 1.54,
+      "fixture": "at Sabah FK (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 0.8,
+      "breakdown": {
+        "appearance": 0.83,
+        "goals": 0.0,
+        "assists": 0.02,
+        "clean sheet": 0.25,
+        "saves": 0.44
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.06,
+      "participation": {
+        "team_games": 6,
+        "appearances": 3,
+        "starts": 3,
+        "minutes": 225,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.431,
+        "appearance_probability": 0.431,
+        "expected_minutes": 34.9,
+        "prob_60": 0.404
       }
     },
     {
@@ -16683,6 +17092,43 @@
         "appearance_probability": 0.43,
         "expected_minutes": 33.3,
         "prob_60": 0.43
+      }
+    },
+    {
+      "player": "Hakan Çalhanoglu",
+      "player_id": "170785",
+      "position": "M",
+      "team": "Internazionale",
+      "expected_points": 1.53,
+      "fixture": "vs Liverpool (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.7,
+      "breakdown": {
+        "appearance": 0.93,
+        "goals": 0.32,
+        "assists": 0.17,
+        "clean sheet": 0.11
+      },
+      "discipline": {
+        "yellows": 3,
+        "reds": 0,
+        "risk": "3 yellows — a one-match ban was due at 3; check the team sheet for whether it has been served",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 243,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 36.3,
+        "prob_60": 0.4
       }
     },
     {
@@ -16905,6 +17351,43 @@
         "appearance_probability": 0.525,
         "expected_minutes": 27.1,
         "prob_60": 0.294
+      }
+    },
+    {
+      "player": "Ademola Lookman",
+      "player_id": "229645",
+      "position": "F",
+      "team": "Atlético Madrid",
+      "expected_points": 1.51,
+      "fixture": "at Bodo/Glimt (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 1.4,
+      "breakdown": {
+        "appearance": 0.71,
+        "goals": 0.53,
+        "assists": 0.27,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 0,
+        "minutes": 126,
+        "recent_starts": 0,
+        "recent_games": 3,
+        "start_probability": 0.05,
+        "appearance_probability": 0.683,
+        "expected_minutes": 21.6,
+        "prob_60": 0.028
       }
     },
     {
@@ -17722,6 +18205,43 @@
       }
     },
     {
+      "player": "Mauro Júnior",
+      "player_id": "259136",
+      "position": "D",
+      "team": "PSV Eindhoven",
+      "expected_points": 1.45,
+      "fixture": "at Viking FK (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 1.8,
+      "breakdown": {
+        "appearance": 0.86,
+        "goals": 0.15,
+        "assists": 0.09,
+        "clean sheet": 0.35
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.09,
+      "participation": {
+        "team_games": 6,
+        "appearances": 3,
+        "starts": 3,
+        "minutes": 261,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.431,
+        "appearance_probability": 0.431,
+        "expected_minutes": 40.1,
+        "prob_60": 0.431
+      }
+    },
+    {
       "player": "Assane Diao",
       "player_id": "364742",
       "position": "F",
@@ -17870,6 +18390,43 @@
       }
     },
     {
+      "player": "Alexander Sørloth",
+      "player_id": "188230",
+      "position": "F",
+      "team": "Atlético Madrid",
+      "expected_points": 1.43,
+      "fixture": "at Bodo/Glimt (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 1.4,
+      "breakdown": {
+        "appearance": 0.77,
+        "goals": 0.54,
+        "assists": 0.12,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 3,
+        "starts": 2,
+        "minutes": 133,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.43,
+        "appearance_probability": 0.525,
+        "expected_minutes": 22.4,
+        "prob_60": 0.242
+      }
+    },
+    {
       "player": "Irfan Can Kahveci",
       "player_id": "211923",
       "position": "M",
@@ -17904,43 +18461,6 @@
         "appearance_probability": 0.668,
         "expected_minutes": 29.8,
         "prob_60": 0.189
-      }
-    },
-    {
-      "player": "Nathan Aké",
-      "player_id": "159248",
-      "position": "D",
-      "team": "Fenerbahce",
-      "expected_points": 1.42,
-      "fixture": "vs Villarreal (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Hamstring injury — expected return Mid December 2026 (last updated 20 Oct 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 2.0,
-      "breakdown": {
-        "appearance": 0.81,
-        "goals": 0.14,
-        "assists": 0.09,
-        "clean sheet": 0.38
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.1,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 4,
-        "minutes": 291,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.527,
-        "appearance_probability": 0.527,
-        "expected_minutes": 43.4,
-        "prob_60": 0.479
       }
     },
     {
@@ -18052,43 +18572,6 @@
         "appearance_probability": 0.747,
         "expected_minutes": 24.2,
         "prob_60": 0.135
-      }
-    },
-    {
-      "player": "Danijel Sturm",
-      "player_id": "322169",
-      "position": "F",
-      "team": "Slavia Prague",
-      "expected_points": 1.42,
-      "fixture": "at FC Porto (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Knock — expected return Early December 2026 (last updated 23 Nov 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 2.6,
-      "breakdown": {
-        "appearance": 0.8,
-        "goals": 0.54,
-        "assists": 0.09,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 4,
-        "minutes": 287,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.527,
-        "appearance_probability": 0.527,
-        "expected_minutes": 42.8,
-        "prob_60": 0.473
       }
     },
     {
@@ -18314,43 +18797,6 @@
       }
     },
     {
-      "player": "Pau Navarro",
-      "player_id": "368878",
-      "position": "D",
-      "team": "Villarreal",
-      "expected_points": 1.41,
-      "fixture": "at Fenerbahce (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "expected return Late November 2026 (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 2.4,
-      "breakdown": {
-        "appearance": 0.87,
-        "goals": 0.12,
-        "assists": 0.07,
-        "clean sheet": 0.34
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.09,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 4,
-        "minutes": 364,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.527,
-        "appearance_probability": 0.606,
-        "expected_minutes": 50.9,
-        "prob_60": 0.48
-      }
-    },
-    {
       "player": "Olivier Giroud",
       "player_id": "88965",
       "position": "F",
@@ -18533,6 +18979,43 @@
         "appearance_probability": 0.621,
         "expected_minutes": 33.5,
         "prob_60": 0.258
+      }
+    },
+    {
+      "player": "Ange-Yoan Bonny",
+      "player_id": "309185",
+      "position": "F",
+      "team": "Internazionale",
+      "expected_points": 1.36,
+      "fixture": "vs Liverpool (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.7,
+      "breakdown": {
+        "appearance": 0.65,
+        "goals": 0.58,
+        "assists": 0.13,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 1,
+        "minutes": 150,
+        "recent_starts": 0,
+        "recent_games": 3,
+        "start_probability": 0.146,
+        "appearance_probability": 0.573,
+        "expected_minutes": 23.3,
+        "prob_60": 0.082
       }
     },
     {
@@ -18722,43 +19205,6 @@
       }
     },
     {
-      "player": "Nuno Mendes",
-      "player_id": "290591",
-      "position": "D",
-      "team": "Paris Saint-Germain",
-      "expected_points": 1.34,
-      "fixture": "at Como (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Thigh injury — expected return A few weeks (last updated 25 Nov 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 3.5,
-      "breakdown": {
-        "appearance": 0.94,
-        "goals": 0.07,
-        "assists": 0.05,
-        "clean sheet": 0.28
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.07,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 4,
-        "minutes": 287,
-        "recent_starts": 2,
-        "recent_games": 3,
-        "start_probability": 0.621,
-        "appearance_probability": 0.621,
-        "expected_minutes": 46.2,
-        "prob_60": 0.557
-      }
-    },
-    {
       "player": "Abdallah Sima",
       "player_id": "308246",
       "position": "F",
@@ -18867,43 +19313,6 @@
         "appearance_probability": 0.715,
         "expected_minutes": 26.1,
         "prob_60": 0.082
-      }
-    },
-    {
-      "player": "Giovanni Di Lorenzo",
-      "player_id": "155904",
-      "position": "D",
-      "team": "Napoli",
-      "expected_points": 1.33,
-      "fixture": "at Sabah FK (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Muscle injury — expected return About 1-2 weeks (last updated 02 Nov 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 0.8,
-      "breakdown": {
-        "appearance": 0.84,
-        "goals": 0.14,
-        "assists": 0.09,
-        "clean sheet": 0.26
-      },
-      "discipline": {
-        "yellows": 2,
-        "reds": 0,
-        "risk": "2 yellows — one away from a one-match ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.07,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 4,
-        "minutes": 360,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.527,
-        "appearance_probability": 0.527,
-        "expected_minutes": 52.4,
-        "prob_60": 0.527
       }
     },
     {
@@ -19315,43 +19724,6 @@
       }
     },
     {
-      "player": "Andrés Andrade",
-      "player_id": "189775",
-      "position": "D",
-      "team": "LASK Linz",
-      "expected_points": 1.26,
-      "fixture": "at Real Madrid (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Ankle injury — expected return About a week (last updated 21 Nov 2026) (stale injury record — status unconfirmed)",
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 3.5,
-      "breakdown": {
-        "appearance": 0.84,
-        "goals": 0.1,
-        "assists": 0.06,
-        "clean sheet": 0.26
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.07,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 4,
-        "minutes": 360,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.527,
-        "appearance_probability": 0.527,
-        "expected_minutes": 52.4,
-        "prob_60": 0.527
-      }
-    },
-    {
       "player": "Éder Militão",
       "player_id": "228402",
       "position": "D",
@@ -19386,6 +19758,43 @@
         "appearance_probability": 0.43,
         "expected_minutes": 25.8,
         "prob_60": 0.363
+      }
+    },
+    {
+      "player": "Dani Ceballos",
+      "player_id": "202717",
+      "position": "M",
+      "team": "Real Betis",
+      "expected_points": 1.25,
+      "fixture": "vs Arsenal (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 2.6,
+      "breakdown": {
+        "appearance": 0.86,
+        "goals": 0.18,
+        "assists": 0.1,
+        "clean sheet": 0.11
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 2,
+        "minutes": 177,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.43,
+        "appearance_probability": 0.62,
+        "expected_minutes": 27.8,
+        "prob_60": 0.242
       }
     },
     {
@@ -19497,413 +19906,6 @@
         "appearance_probability": 0.525,
         "expected_minutes": 30.5,
         "prob_60": 0.333
-      }
-    },
-    {
-      "player": "Gaetan Perrin",
-      "player_id": "231778",
-      "position": "F",
-      "team": "Lille",
-      "expected_points": 1.23,
-      "fixture": "vs Slovan Bratislava (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 0.5,
-      "breakdown": {
-        "appearance": 0.65,
-        "goals": 0.32,
-        "assists": 0.26,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 1,
-        "minutes": 85,
-        "recent_starts": 0,
-        "recent_games": 3,
-        "start_probability": 0.146,
-        "appearance_probability": 0.573,
-        "expected_minutes": 14.9,
-        "prob_60": 0.082
-      }
-    },
-    {
-      "player": "David Moses",
-      "player_id": "256751",
-      "position": "M",
-      "team": "Slavia Prague",
-      "expected_points": 1.23,
-      "fixture": "at FC Porto (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 2.6,
-      "breakdown": {
-        "appearance": 0.86,
-        "goals": 0.19,
-        "assists": 0.11,
-        "clean sheet": 0.07
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 3,
-        "starts": 3,
-        "minutes": 261,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.431,
-        "appearance_probability": 0.431,
-        "expected_minutes": 40.1,
-        "prob_60": 0.431
-      }
-    },
-    {
-      "player": "Rodrigo Riquelme",
-      "player_id": "70224",
-      "position": "M",
-      "team": "Real Betis",
-      "expected_points": 1.22,
-      "fixture": "vs Arsenal (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 2.6,
-      "breakdown": {
-        "appearance": 0.8,
-        "goals": 0.17,
-        "assists": 0.21,
-        "clean sheet": 0.04
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 1,
-        "minutes": 152,
-        "recent_starts": 0,
-        "recent_games": 3,
-        "start_probability": 0.146,
-        "appearance_probability": 0.715,
-        "expected_minutes": 24.6,
-        "prob_60": 0.082
-      }
-    },
-    {
-      "player": "Barnabás Varga",
-      "player_id": "246666",
-      "position": "F",
-      "team": "AEK Athens",
-      "expected_points": 1.22,
-      "fixture": "vs AS Roma (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 0.8,
-      "breakdown": {
-        "appearance": 0.76,
-        "goals": 0.34,
-        "assists": 0.12,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 2,
-        "minutes": 204,
-        "recent_starts": 0,
-        "recent_games": 3,
-        "start_probability": 0.241,
-        "appearance_probability": 0.621,
-        "expected_minutes": 29.1,
-        "prob_60": 0.136
-      }
-    },
-    {
-      "player": "Paulo Dybala",
-      "player_id": "164839",
-      "position": "F",
-      "team": "AS Roma",
-      "expected_points": 1.21,
-      "fixture": "at AEK Athens (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 1.0,
-      "breakdown": {
-        "appearance": 0.65,
-        "goals": 0.41,
-        "assists": 0.15,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 2,
-        "minutes": 207,
-        "recent_starts": 0,
-        "recent_games": 3,
-        "start_probability": 0.241,
-        "appearance_probability": 0.494,
-        "expected_minutes": 27.9,
-        "prob_60": 0.156
-      }
-    },
-    {
-      "player": "Shea Lacey",
-      "player_id": "358180",
-      "position": "F",
-      "team": "Manchester United",
-      "expected_points": 1.21,
-      "fixture": "vs Bayern Munich (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.8,
-      "breakdown": {
-        "appearance": 0.87,
-        "goals": 0.19,
-        "assists": 0.15,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 0,
-        "minutes": 53,
-        "recent_starts": 0,
-        "recent_games": 3,
-        "start_probability": 0.05,
-        "appearance_probability": 0.842,
-        "expected_minutes": 9.7,
-        "prob_60": 0.028
-      }
-    },
-    {
-      "player": "Alessandro Schöpf",
-      "player_id": "203868",
-      "position": "M",
-      "team": "LASK Linz",
-      "expected_points": 1.2,
-      "fixture": "at Real Madrid (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 3.5,
-      "breakdown": {
-        "appearance": 0.86,
-        "goals": 0.2,
-        "assists": 0.11,
-        "clean sheet": 0.03
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 2,
-        "minutes": 191,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.336,
-        "appearance_probability": 0.668,
-        "expected_minutes": 29.3,
-        "prob_60": 0.189
-      }
-    },
-    {
-      "player": "Dereck Kutesa",
-      "player_id": "238490",
-      "position": "M",
-      "team": "AEK Athens",
-      "expected_points": 1.2,
-      "fixture": "vs AS Roma (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 0.8,
-      "breakdown": {
-        "appearance": 0.77,
-        "goals": 0.22,
-        "assists": 0.12,
-        "clean sheet": 0.09
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 2,
-        "starts": 2,
-        "minutes": 126,
-        "recent_starts": 2,
-        "recent_games": 3,
-        "start_probability": 0.43,
-        "appearance_probability": 0.43,
-        "expected_minutes": 24.0,
-        "prob_60": 0.339
-      }
-    },
-    {
-      "player": "Deniz Gül",
-      "player_id": "350513",
-      "position": "F",
-      "team": "Galatasaray",
-      "expected_points": 1.2,
-      "fixture": "vs Feyenoord Rotterdam (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 0.5,
-      "breakdown": {
-        "appearance": 0.71,
-        "goals": 0.4,
-        "assists": 0.09,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 0,
-        "minutes": 61,
-        "recent_starts": 0,
-        "recent_games": 3,
-        "start_probability": 0.05,
-        "appearance_probability": 0.683,
-        "expected_minutes": 11.0,
-        "prob_60": 0.028
-      }
-    },
-    {
-      "player": "Abdulakh Khaybulaev",
-      "player_id": "338216",
-      "position": "M",
-      "team": "Sabah FK",
-      "expected_points": 1.19,
-      "fixture": "vs Napoli (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.2,
-      "breakdown": {
-        "appearance": 0.76,
-        "goals": 0.25,
-        "assists": 0.14,
-        "clean sheet": 0.04
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 1,
-        "minutes": 103,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.24,
-        "appearance_probability": 0.62,
-        "expected_minutes": 18.9,
-        "prob_60": 0.135
-      }
-    },
-    {
-      "player": "William Gomes",
-      "player_id": "376664",
-      "position": "F",
-      "team": "FC Porto",
-      "expected_points": 1.19,
-      "fixture": "vs Slavia Prague (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 0.6,
-      "breakdown": {
-        "appearance": 0.66,
-        "goals": 0.39,
-        "assists": 0.14,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 3,
-        "starts": 2,
-        "minutes": 153,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.336,
-        "appearance_probability": 0.446,
-        "expected_minutes": 23.2,
-        "prob_60": 0.214
       }
     }
   ],
@@ -21404,22 +21406,22 @@
             },
             "wed": null
           },
-          "total_points": 58.53,
-          "total_points_no_captain": 52.74,
+          "total_points": 59.01,
+          "total_points_no_captain": 53.22,
           "players": [
             {
-              "player": "Jan Oblak",
-              "player_id": "149622",
+              "player": "Josep Martínez",
+              "player_id": "240533",
               "position": "G",
-              "team": "Atlético Madrid",
+              "team": "Internazionale",
               "x": 50,
               "y": 92,
-              "expected_points": 4.15,
-              "reason": "home to Fenerbahce; fixture Easy",
+              "expected_points": 4.63,
+              "reason": "away at Slovan Bratislava; fixture Hard",
               "discipline": {
-                "yellow_cards": 0,
+                "yellow_cards": 1,
                 "red_cards": 0,
-                "risk": "no yellows yet",
+                "risk": "1 yellows — 2 away from a ban",
                 "suspended": false
               },
               "captain": false
@@ -21609,22 +21611,22 @@
             },
             "wed": null
           },
-          "total_points": 58.24,
-          "total_points_no_captain": 52.45,
+          "total_points": 58.54,
+          "total_points_no_captain": 52.75,
           "players": [
             {
-              "player": "Yann Sommer",
-              "player_id": "93197",
+              "player": "Josep Martínez",
+              "player_id": "240533",
               "position": "G",
-              "team": "Club Brugge",
+              "team": "Internazionale",
               "x": 50,
               "y": 92,
-              "expected_points": 4.33,
-              "reason": "home to Bodo/Glimt; fixture Medium",
+              "expected_points": 4.63,
+              "reason": "away at Slovan Bratislava; fixture Hard",
               "discipline": {
-                "yellow_cards": 0,
+                "yellow_cards": 1,
                 "red_cards": 0,
-                "risk": "no yellows yet",
+                "risk": "1 yellows — 2 away from a ban",
                 "suspended": false
               },
               "captain": false
@@ -21814,22 +21816,22 @@
             },
             "wed": null
           },
-          "total_points": 57.45,
-          "total_points_no_captain": 51.66,
+          "total_points": 57.75,
+          "total_points_no_captain": 51.96,
           "players": [
             {
-              "player": "Yann Sommer",
-              "player_id": "93197",
+              "player": "Josep Martínez",
+              "player_id": "240533",
               "position": "G",
-              "team": "Club Brugge",
+              "team": "Internazionale",
               "x": 50,
               "y": 92,
-              "expected_points": 4.33,
-              "reason": "home to Bodo/Glimt; fixture Medium",
+              "expected_points": 4.63,
+              "reason": "away at Slovan Bratislava; fixture Hard",
               "discipline": {
-                "yellow_cards": 0,
+                "yellow_cards": 1,
                 "red_cards": 0,
-                "risk": "no yellows yet",
+                "risk": "1 yellows — 2 away from a ban",
                 "suspended": false
               },
               "captain": false
@@ -22019,22 +22021,22 @@
             },
             "wed": null
           },
-          "total_points": 58.27,
-          "total_points_no_captain": 52.48,
+          "total_points": 58.75,
+          "total_points_no_captain": 52.96,
           "players": [
             {
-              "player": "Jan Oblak",
-              "player_id": "149622",
+              "player": "Josep Martínez",
+              "player_id": "240533",
               "position": "G",
-              "team": "Atlético Madrid",
+              "team": "Internazionale",
               "x": 50,
               "y": 92,
-              "expected_points": 4.15,
-              "reason": "home to Fenerbahce; fixture Easy",
+              "expected_points": 4.63,
+              "reason": "away at Slovan Bratislava; fixture Hard",
               "discipline": {
-                "yellow_cards": 0,
+                "yellow_cards": 1,
                 "red_cards": 0,
-                "risk": "no yellows yet",
+                "risk": "1 yellows — 2 away from a ban",
                 "suspended": false
               },
               "captain": false
@@ -22224,22 +22226,22 @@
             },
             "wed": null
           },
-          "total_points": 58.04,
-          "total_points_no_captain": 52.25,
+          "total_points": 58.34,
+          "total_points_no_captain": 52.55,
           "players": [
             {
-              "player": "Yann Sommer",
-              "player_id": "93197",
+              "player": "Josep Martínez",
+              "player_id": "240533",
               "position": "G",
-              "team": "Club Brugge",
+              "team": "Internazionale",
               "x": 50,
               "y": 92,
-              "expected_points": 4.33,
-              "reason": "home to Bodo/Glimt; fixture Medium",
+              "expected_points": 4.63,
+              "reason": "away at Slovan Bratislava; fixture Hard",
               "discipline": {
-                "yellow_cards": 0,
+                "yellow_cards": 1,
                 "red_cards": 0,
-                "risk": "no yellows yet",
+                "risk": "1 yellows — 2 away from a ban",
                 "suspended": false
               },
               "captain": false
@@ -22429,22 +22431,22 @@
             },
             "wed": null
           },
-          "total_points": 57.75,
-          "total_points_no_captain": 51.96,
+          "total_points": 58.05,
+          "total_points_no_captain": 52.26,
           "players": [
             {
-              "player": "Yann Sommer",
-              "player_id": "93197",
+              "player": "Josep Martínez",
+              "player_id": "240533",
               "position": "G",
-              "team": "Club Brugge",
+              "team": "Internazionale",
               "x": 50,
               "y": 92,
-              "expected_points": 4.33,
-              "reason": "home to Bodo/Glimt; fixture Medium",
+              "expected_points": 4.63,
+              "reason": "away at Slovan Bratislava; fixture Hard",
               "discipline": {
-                "yellow_cards": 0,
+                "yellow_cards": 1,
                 "red_cards": 0,
-                "risk": "no yellows yet",
+                "risk": "1 yellows — 2 away from a ban",
                 "suspended": false
               },
               "captain": false
@@ -22625,6 +22627,15 @@
       "alternates": {
         "G": [
           {
+            "player": "Josep Martínez",
+            "player_id": "240533",
+            "team": "Internazionale",
+            "expected_points": 4.63,
+            "reason": "away at Slovan Bratislava; fixture Hard",
+            "injury_status": null,
+            "injury_detail": null
+          },
+          {
             "player": "Yann Sommer",
             "player_id": "93197",
             "team": "Club Brugge",
@@ -22722,15 +22733,6 @@
             "reason": "home to Sporting CP; fixture Easy",
             "injury_status": null,
             "injury_detail": null
-          },
-          {
-            "player": "Josep Martínez",
-            "player_id": "240533",
-            "team": "Internazionale",
-            "expected_points": 3.7,
-            "reason": "away at Slovan Bratislava; fixture Hard; doubtful",
-            "injury_status": "DOUBT",
-            "injury_detail": "Thigh injury — expected return Doubtful (last updated 28 Nov 2026)"
           },
           {
             "player": "Ederson",
@@ -22962,6 +22964,15 @@
             "injury_detail": null
           },
           {
+            "player": "Kevin De Bruyne",
+            "player_id": "134947",
+            "team": "Napoli",
+            "expected_points": 3.9,
+            "reason": "1 goals in 6 games; 2 shots on target; home to Viking FK; fixture Easy",
+            "injury_status": null,
+            "injury_detail": null
+          },
+          {
             "player": "Alexey Batrakov",
             "player_id": "355113",
             "team": "Galatasaray",
@@ -23021,15 +23032,6 @@
             "team": "Atlético Madrid",
             "expected_points": 3.58,
             "reason": "1 goals in 6 games; 2 shots on target; home to Fenerbahce; fixture Easy",
-            "injury_status": null,
-            "injury_detail": null
-          },
-          {
-            "player": "Alexis Mac Allister",
-            "player_id": "249299",
-            "team": "Liverpool",
-            "expected_points": 3.53,
-            "reason": "3 goals in 6 UCL games; 5 shots on target; home to Lens; fixture Hard; some rotation risk — started 2 of last 3 UCL games; 6 appearances, 4 starts and 355 minutes in 6 team games",
             "injury_status": null,
             "injury_detail": null
           }
@@ -23258,6 +23260,15 @@
         "injury_detail": null
       },
       {
+        "player": "Josep Martínez",
+        "player_id": "240533",
+        "team": "Internazionale",
+        "expected_points": 3.82,
+        "reason": "home to Liverpool; fixture Hard",
+        "injury_status": null,
+        "injury_detail": null
+      },
+      {
         "player": "Zion Suzuki",
         "player_id": "265958",
         "team": "Aston Villa",
@@ -23299,15 +23310,6 @@
         "team": "Manchester City",
         "expected_points": 3.55,
         "reason": "away at Lens; fixture Easy",
-        "injury_status": null,
-        "injury_detail": null
-      },
-      {
-        "player": "Thibaut Courtois",
-        "player_id": "134283",
-        "team": "Real Madrid",
-        "expected_points": 3.54,
-        "reason": "home to LASK Linz; fixture Easy",
         "injury_status": null,
         "injury_detail": null
       }
@@ -23413,6 +23415,15 @@
         "injury_detail": null
       },
       {
+        "player": "Ismail Jakobs",
+        "player_id": "268796",
+        "team": "Galatasaray",
+        "expected_points": 3.83,
+        "reason": "home to Feyenoord Rotterdam; fixture Easy",
+        "injury_status": null,
+        "injury_detail": null
+      },
+      {
         "player": "Kasper Jørgensen",
         "player_id": "286853",
         "team": "LASK Linz",
@@ -23436,15 +23447,6 @@
         "team": "Como",
         "expected_points": 3.63,
         "reason": "1 goals in 6 games; 2 assists; 1 shots on target; home to Paris Saint-Germain; fixture Hard",
-        "injury_status": null,
-        "injury_detail": null
-      },
-      {
-        "player": "Odin Bjørtuft",
-        "player_id": "269732",
-        "team": "Bodo/Glimt",
-        "expected_points": 3.62,
-        "reason": "1 shots on target; home to Atlético Madrid; fixture Medium",
         "injury_status": null,
         "injury_detail": null
       }
@@ -23523,6 +23525,15 @@
         "injury_detail": null
       },
       {
+        "player": "Kevin De Bruyne",
+        "player_id": "134947",
+        "team": "Napoli",
+        "expected_points": 3.65,
+        "reason": "1 goals in 6 games; 2 shots on target; away at Sabah FK; fixture Easy",
+        "injury_status": null,
+        "injury_detail": null
+      },
+      {
         "player": "Antonio Nusa",
         "player_id": "319368",
         "team": "RB Leipzig",
@@ -23573,15 +23584,6 @@
         "team": "Shakhtar Donetsk",
         "expected_points": 3.52,
         "reason": "1 goals in 6 games; 1 shots on target; away at RB Leipzig; fixture Medium",
-        "injury_status": null,
-        "injury_detail": null
-      },
-      {
-        "player": "Marcos Llorente",
-        "player_id": "206474",
-        "team": "Atlético Madrid",
-        "expected_points": 3.36,
-        "reason": "1 goals in 6 games; 2 shots on target; away at Bodo/Glimt; fixture Easy",
         "injury_status": null,
         "injury_detail": null
       }
@@ -23724,82 +23726,58 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-15T12:25:04.319963+00:00",
+  "injuries_updated": "2026-12-16T17:50:18.838006+00:00",
   "injury_coverage": {
+    "league:uefa.champions": {
+      "source": "api-football",
+      "updated": "2026-11-29T16:03:51.339959+00:00"
+    },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-15T12:25:02.328748+00:00"
+      "updated": "2026-12-16T17:50:18.025894+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-15T12:25:02.328748+00:00"
+      "updated": "2026-12-16T17:50:18.025894+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-15T12:25:02.328748+00:00"
+      "updated": "2026-12-16T17:50:18.025894+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-15T12:25:02.328748+00:00"
+      "updated": "2026-12-16T17:50:18.025894+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-15T12:25:02.328748+00:00"
-    },
-    "league:uefa.champions": {
-      "source": "fotmob",
-      "updated": "2026-11-30T13:55:11.661077+00:00"
+      "updated": "2026-12-16T17:50:18.025894+00:00"
     }
   },
   "injury_health": {
     "status": "critical",
     "sources": [
       {
-        "source": "fotmob",
+        "source": "api-football",
         "scope": "league:uefa.champions",
-        "updated": "2026-11-30T13:55:11.661077+00:00",
-        "age_hours": 358.5,
+        "updated": "2026-11-29T16:03:51.339959+00:00",
+        "age_hours": 409.8,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-15T12:25:02.328748+00:00",
+        "updated": "2026-12-16T17:50:18.025894+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
     ],
     "alerts": [
-      "Injury source fotmob is critical (last landed 2026-11-30T13:55:11.661077+00:00); affected players are downgraded, not trusted as fit.",
+      "Injury source api-football is critical (last landed 2026-11-29T16:03:51.339959+00:00); affected players are downgraded, not trusted as fit.",
       "No fresh league-wide injury source: non-Premier-League clubs rely on stale records (downgraded to DOUBT once their return window passes or they play again). Unlock: add a free API-Football key as the API_FOOTBALL_KEY repo secret to test its date probe.",
-      "FotMob is bot-blocked; respecting the block and retrying automatically after 2026-12-18T12:25:02.235549+00:00."
+      "FotMob is bot-blocked; respecting the block and retrying automatically after 2026-12-19T02:45:44.745587+00:00."
     ]
   },
   "ruled_out": [
-    {
-      "player": "Harry Kane",
-      "player_id": "142200",
-      "position": "F",
-      "team": "Bayern Munich",
-      "detail": "Ankle injury — expected return Late January 2027 (last updated 20 Nov 2026)",
-      "source": "fotmob"
-    },
-    {
-      "player": "Désiré Doué",
-      "player_id": "336388",
-      "position": "F",
-      "team": "Paris Saint-Germain",
-      "detail": "Cruciate ligament injury — expected return Out for season (last updated 21 Nov 2026)",
-      "source": "fotmob"
-    },
-    {
-      "player": "Ademola Lookman",
-      "player_id": "229645",
-      "position": "F",
-      "team": "Atlético Madrid",
-      "detail": "Knee injury — expected return Early January 2027 (last updated 14 Nov 2026)",
-      "source": "fotmob"
-    },
     {
       "player": "Bukayo Saka",
       "player_id": "280555",
@@ -23807,14 +23785,6 @@
       "team": "Arsenal",
       "detail": "Thigh injury - Expected back 27 Dec — expected return 27 Dec 2026",
       "source": "fpl"
-    },
-    {
-      "player": "Alejandro Balde",
-      "player_id": "323703",
-      "position": "D",
-      "team": "Barcelona",
-      "detail": "Ankle injury — expected return Mid December 2026 (last updated 25 Nov 2026)",
-      "source": "fotmob"
     },
     {
       "player": "Benjamin Sesko",
@@ -23825,76 +23795,76 @@
       "source": "fpl"
     },
     {
-      "player": "Jamal Musiala",
-      "player_id": "303821",
+      "player": "Amadou Onana",
+      "player_id": "304799",
       "position": "M",
-      "team": "Bayern Munich",
-      "detail": "Thigh injury — expected return Early January 2027 (last updated 25 Nov 2026)",
-      "source": "fotmob"
+      "team": "Aston Villa",
+      "detail": "Knee injury - Unknown return date",
+      "source": "fpl"
     },
     {
-      "player": "Nathan Saliba",
-      "player_id": "311163",
+      "player": "Carlos Baleba",
+      "player_id": "338814",
       "position": "M",
-      "team": "Villarreal",
-      "detail": "Ankle injury — expected return Early January 2027 (last updated 23 Nov 2026)",
-      "source": "fotmob"
+      "team": "Manchester United",
+      "detail": "Hamstring injury - Expected back 1 Feb — expected return 01 Feb 2027",
+      "source": "fpl"
     },
     {
-      "player": "Xavi Espart",
-      "player_id": "403582",
+      "player": "Conor Bradley",
+      "player_id": "250183",
       "position": "D",
-      "team": "Barcelona",
-      "detail": "Ankle injury — expected return Early January 2027 (last updated 25 Oct 2026)",
-      "source": "fotmob"
+      "team": "Liverpool",
+      "detail": "Knee injury - Unknown return date",
+      "source": "fpl"
     },
     {
-      "player": "Alassane Diatta",
-      "player_id": "396751",
-      "position": "M",
-      "team": "Villarreal",
-      "detail": "Muscle injury — expected return Mid December 2026 (last updated 02 Nov 2026)",
-      "source": "fotmob"
+      "player": "Giovanni Leoni",
+      "player_id": "380082",
+      "position": "D",
+      "team": "Liverpool",
+      "detail": "Knee injury - Expected back 30 Dec — expected return 30 Dec 2026",
+      "source": "fpl"
     },
     {
-      "player": "Alassane Pléa",
-      "player_id": "168318",
+      "player": "Hugo Ekitike",
+      "player_id": "304901",
       "position": "F",
-      "team": "PSV Eindhoven",
-      "detail": "Injured — expected return Early January 2027 (last updated 14 Aug 2026)",
-      "source": "fotmob"
+      "team": "Liverpool",
+      "detail": "Achilles injury - Unknown return date",
+      "source": "fpl"
     },
     {
-      "player": "Alen Mustafic",
-      "player_id": "275601",
-      "position": "M",
-      "team": "Slovan Bratislava",
-      "detail": "Knee injury — expected return Mid January 2027 (last updated 23 Nov 2026)",
-      "source": "fotmob"
-    },
-    {
-      "player": "Alessandro Bastoni",
-      "player_id": "249280",
+      "player": "Leny Yoro",
+      "player_id": "340206",
       "position": "D",
-      "team": "Internazionale",
-      "detail": "Thigh injury — expected return Mid December 2026 (last updated 25 Nov 2026)",
-      "source": "fotmob"
+      "team": "Manchester United",
+      "detail": "Hamstring injury - Unknown return date",
+      "source": "fpl"
     },
     {
-      "player": "Alex Meret",
-      "player_id": "209746",
+      "player": "Ryan Gravenberch",
+      "player_id": "274632",
+      "position": "M",
+      "team": "Liverpool",
+      "detail": "Foot injury - Unknown return date",
+      "source": "fpl"
+    },
+    {
+      "player": "Vitezslav Jaros",
+      "player_id": "289840",
       "position": "G",
-      "team": "Napoli",
-      "detail": "Back injury — expected return Early January 2027 (last updated 20 Nov 2026)",
-      "source": "fotmob"
+      "team": "Liverpool",
+      "detail": "Knee injury - Unknown return date",
+      "source": "fpl"
     },
     {
-      "player": "Alisson Santos",
-      "player_id": "319697",
-      "position": "F",
-      "team": "Napoli",
-      "detail": "Thigh injury — expected return Mid December 2026 (last updated 17 Oct 2026)",
-      "source": "fotmob"
+      "player": "Wataru Endo",
+      "player_id": "152479",
+      "position": "M",
+      "team": "Liverpool",
+      "detail": "Muscular injury - Expected back 30 Jan — expected return 30 Jan 2027",
+      "source": "fpl"
     }
   ],
   "fixtures": {
