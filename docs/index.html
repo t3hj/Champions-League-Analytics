@@ -1602,7 +1602,11 @@ fetch("data.json?v=" + Date.now())
       ? "Data as of " + new Date(data.generated_at).toLocaleString()
       : "No data yet.";
     if (data.injuries_updated) {
-      gen.textContent += " · Injury data as of " + new Date(data.injuries_updated).toLocaleString();
+      var leagueCov = (data.injury_coverage || {})["league:uefa.champions"];
+      gen.textContent += " · Premier League injury data as of " + new Date(data.injuries_updated).toLocaleString();
+      if (leagueCov && leagueCov.updated) {
+        gen.textContent += " · Non-PL injury data as of " + new Date(leagueCov.updated).toLocaleDateString() + " (stale)";
+      }
     }
     // Honest staleness: the full refresh runs Wednesdays and
     // Sundays, so data older than five days means a refresh has
