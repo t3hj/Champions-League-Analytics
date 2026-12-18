@@ -388,9 +388,4 @@ are exported in `docs/data.json` (`injury_health`) and printed as
 GitHub Actions warnings, so stale non-PL data cannot hide behind a
 fresh FPL timestamp.
 
-Optional unlock (one-time, free): create a free API-Football
-account, then add its key as the `API_FOOTBALL_KEY` secret in this
-repo's Settings → Secrets and variables → Actions. The next run
-probes whether the free plan can see current injuries; if it can,
-it becomes the clean league-wide source automatically. No paid
-plan is ever required.
+API-Football's free plan does not include the current season, so its date probe is refused and it contributes no injury data for now; the pipeline detects that and says so instead of asking for a key again. A paid plan is not used. Until a free league-wide source exists, non-Premier-League availability is labelled stale rather than presented as fit.
