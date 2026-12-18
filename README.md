@@ -6,6 +6,8 @@ An evolving football analytics platform that builds data-driven Champions League
 
 **Status:** Live. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days). Premier League injury data is fresh via FPL; non-Premier-League injury records can be stale and are labelled as such on the dashboard — check team news before a deadline.
 
+<!-- Screenshot still to capture from the live dashboard. -->
+
 ## What it does
 
 - Builds data-driven Champions League squads — a best XI in six formations, for this gameweek and the next three, with a captain pick
