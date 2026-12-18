@@ -110,12 +110,17 @@ def injury_health(store, now=None):
     if not league_updated or now - league_updated > timedelta(
         hours=CRITICAL_HOURS
     ):
+        probe = store.get_meta("injuries_api_football_date_probe")
+        if probe == "plan_error":
+            unlock = ("API-Football key is set but its free plan refused " "current-season injuries (date probe plan_error); " "a paid plan or another league-wide source is needed.")
+        elif probe:
+            unlock = f"API-Football date probe last returned: {probe}."
+        else:
+            unlock = ("Unlock: add a free API-Football key as the " "API_FOOTBALL_KEY repo secret to test its date probe.")
         alerts.append(
             "No fresh league-wide injury source: non-Premier-League "
             "clubs rely on stale records (downgraded to DOUBT once "
-            "their return window passes or they play again). "
-            "Unlock: add a free API-Football key as the "
-            "API_FOOTBALL_KEY repo secret to test its date probe."
+            "their return window passes or they play again). " + unlock
         )
     cooldown = fotmob_cooldown_until(store, now)
     if cooldown:

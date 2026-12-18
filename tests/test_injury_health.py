@@ -24,6 +24,13 @@ class HealthTests(unittest.TestCase):
         h = injury_health(self.store, now=now)
         self.assertEqual(h["status"],"critical")
         self.assertTrue(any("API_FOOTBALL_KEY" in a for a in h["alerts"]))
+    def test_plan_error_alert_does_not_ask_for_key_again(self):
+        now = datetime(2026,12,17,tzinfo=timezone.utc)
+        self.store.set_injury_coverage("league:uefa.champions","api-football","2026-11-29T16:03:51+00:00")
+        self.store.set_meta("injuries_api_football_date_probe","plan_error")
+        h = injury_health(self.store, now=now)
+        self.assertTrue(any("free plan refused" in a for a in h["alerts"]))
+        self.assertFalse(any("add a free API-Football key" in a for a in h["alerts"]))
     def test_played_since_clears_stale_out(self):
         self.store.conn.execute("INSERT INTO players (espn_id,name,team_id) VALUES ('1','Test Player','9')")
         self.store.upsert_injuries([{"athlete_id":"1","status":"OUT","detail":"Knee — expected return Late January 2027"}], "uefa.champions", source="fotmob", updated="2026-11-30T00:00:00+00:00")
