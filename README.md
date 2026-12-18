@@ -2,7 +2,9 @@
 
 An evolving football analytics platform that builds data-driven Champions League squads, analyses player attacking output and evaluates upcoming opponents throughout the competition.
 
-**Status:** Currently building.
+**Live dashboard:** https://t3hj.github.io/Champions-League-Analytics/ — no sign-up needed.
+
+**Status:** Live. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days). Premier League injury data is fresh via FPL; non-Premier-League injury records can be stale and are labelled as such on the dashboard — check team news before a deadline.
 
 ## What it does
 
@@ -14,11 +16,6 @@ An evolving football analytics platform that builds data-driven Champions League
 ## Tech stack
 
 Python · Data Analysis · APIs · JavaScript · Football Analytics
-
-## Planned
-
-- Player attacking output analysis (done — see `scout`)
-- Opponent evaluation (done — see fixture difficulty in `scout` and `team`)
 
 ## Usage
 
