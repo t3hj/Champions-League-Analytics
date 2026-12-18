@@ -123,6 +123,22 @@ class TestMatchPlayer(unittest.TestCase):
             "a1",
         )
 
+    def test_abbreviated_first_name_with_team(self):
+        # API-Football lists players as e.g. "B. Saka": initial +
+        # surname matches only on the confirmed team.
+        self.assertEqual(
+            match_player(self.store, "B. Saka", "Arsenal"), "a1"
+        )
+        self.assertEqual(
+            match_player(self.store, "H. Kane", "Bayern Munich"), "k1"
+        )
+
+    def test_abbreviated_wrong_initial_is_none(self):
+        self.assertIsNone(match_player(self.store, "X. Saka", "Arsenal"))
+
+    def test_abbreviated_without_team_is_none(self):
+        self.assertIsNone(match_player(self.store, "B. Saka", None))
+
     def test_unknown_player_is_none(self):
         self.assertIsNone(
             match_player(self.store, "Nobody Here", "Bayern Munich")
