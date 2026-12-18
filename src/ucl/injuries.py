@@ -36,17 +36,27 @@ def _normalize(text):
 
 
 def _same_name(cached, query):
-    """Exact match on the full name, or on the last name when the
-    query is a single token (an FPL web name such as "Saka")."""
+    """Exact match on the full name, on the last name when the
+    query is a single token (an FPL web name such as "Saka"), or
+    on initial + surname (API-Football lists e.g. "B. Saka").
+    Callers only use the looser forms on a confirmed team and
+    require a unique candidate, so they cannot bench a namesake."""
     cached_norm = _normalize(cached)
     query_norm = _normalize(query)
     if not cached_norm or not query_norm:
         return False
     if cached_norm == query_norm:
         return True
-    if " " not in query_norm:
-        parts = cached_norm.split()
-        return bool(parts) and parts[-1] == query_norm
+    cached_parts = cached_norm.split()
+    query_parts = query_norm.split()
+    if len(query_parts) == 1:
+        return bool(cached_parts) and cached_parts[-1] == query_norm
+    initial = query_parts[0].rstrip(".")
+    if len(initial) == 1 and len(cached_parts) > 1:
+        return (
+            cached_parts[0].startswith(initial)
+            and cached_parts[1:] == query_parts[1:]
+        )
     return False
 
 
