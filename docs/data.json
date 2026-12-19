@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-16T23:38:35.343113+00:00",
-  "exported_at": "2026-12-18T13:35:02.237151+00:00",
+  "exported_at": "2026-12-19T12:55:23.912632+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -9976,43 +9976,6 @@
       }
     },
     {
-      "player": "Victor Lindelöf",
-      "player_id": "204679",
-      "position": "D",
-      "team": "Aston Villa",
-      "expected_points": 2.42,
-      "fixture": "vs Borussia Dortmund (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Hamstring injury - 75% chance of playing",
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 2.8,
-      "breakdown": {
-        "appearance": 1.45,
-        "goals": 0.11,
-        "assists": 0.07,
-        "clean sheet": 0.78
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.2,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 6,
-        "minutes": 540,
-        "recent_starts": 3,
-        "recent_games": 3,
-        "start_probability": 0.907,
-        "appearance_probability": 0.907,
-        "expected_minutes": 83.6,
-        "prob_60": 0.907
-      }
-    },
-    {
       "player": "Iliman Ndiaye",
       "player_id": "268641",
       "position": "F",
@@ -19907,6 +19870,43 @@
         "expected_minutes": 30.6,
         "prob_60": 0.189
       }
+    },
+    {
+      "player": "Maxence Caqueret",
+      "player_id": "265912",
+      "position": "M",
+      "team": "Como",
+      "expected_points": 1.24,
+      "fixture": "vs Paris Saint-Germain (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 3.1,
+      "breakdown": {
+        "appearance": 0.86,
+        "goals": 0.2,
+        "assists": 0.11,
+        "clean sheet": 0.07
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 3,
+        "starts": 2,
+        "minutes": 186,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.43,
+        "appearance_probability": 0.525,
+        "expected_minutes": 30.5,
+        "prob_60": 0.333
+      }
     }
   ],
   "formations": [
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-18T13:35:02.093723+00:00",
+  "injuries_updated": "2026-12-19T12:55:23.730210+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-18T13:35:01.303966+00:00"
+      "updated": "2026-12-19T12:55:22.753379+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-18T13:35:01.303966+00:00"
+      "updated": "2026-12-19T12:55:22.753379+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-18T13:35:01.303966+00:00"
+      "updated": "2026-12-19T12:55:22.753379+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-18T13:35:01.303966+00:00"
+      "updated": "2026-12-19T12:55:22.753379+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-18T13:35:01.303966+00:00"
+      "updated": "2026-12-19T12:55:22.753379+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 453.5,
+        "age_hours": 476.9,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-18T13:35:01.303966+00:00",
+        "updated": "2026-12-19T12:55:22.753379+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
@@ -23774,7 +23774,7 @@
     "alerts": [
       "Injury source api-football is critical (last landed 2026-11-29T16:03:51.339959+00:00); affected players are downgraded, not trusted as fit.",
       "No fresh league-wide injury source: non-Premier-League clubs rely on stale records (downgraded to DOUBT once their return window passes or they play again). API-Football date probe last returned: unmatched.",
-      "FotMob is bot-blocked; respecting the block and retrying automatically after 2026-12-19T02:45:44.745587+00:00."
+      "FotMob is bot-blocked; respecting the block and retrying automatically after 2026-12-22T12:55:22.749442+00:00."
     ]
   },
   "ruled_out": [
@@ -23792,6 +23792,14 @@
       "position": "F",
       "team": "Manchester United",
       "detail": "Shin injury - Unknown return date",
+      "source": "fpl"
+    },
+    {
+      "player": "Leon Goretzka",
+      "player_id": "174550",
+      "position": "M",
+      "team": "Aston Villa",
+      "detail": "Unspecified injury - Expected back 16 Jan — expected return 16 Jan 2027",
       "source": "fpl"
     },
     {
@@ -23856,6 +23864,14 @@
       "position": "M",
       "team": "Liverpool",
       "detail": "Foot injury - Unknown return date",
+      "source": "fpl"
+    },
+    {
+      "player": "Victor Lindelöf",
+      "player_id": "204679",
+      "position": "D",
+      "team": "Aston Villa",
+      "detail": "Hamstring injury - Expected back 2 Jan — expected return 02 Jan 2027",
       "source": "fpl"
     },
     {
