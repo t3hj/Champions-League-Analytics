@@ -107,7 +107,7 @@
   .tabs button, .formations button {
     font: inherit; font-size: 0.86rem; font-weight: 600; padding: 7px 14px;
     border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,0.03);
-    color: var(--muted); cursor: pointer; transition: all 0.15s ease;
+    color: var(--muted); cursor: pointer; transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
   .tabs button:hover, .formations button:hover { border-color: var(--accent); color: var(--text); }
   .tabs button.active, .formations button.active {
@@ -160,7 +160,7 @@
     background: rgba(7, 12, 24, 0.93); color: var(--text);
     border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 7px 6px 6px;
     font-size: 0.78rem; line-height: 1.3; box-shadow: 0 6px 18px rgba(0,0,0,0.5);
-    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s ease;
     z-index: 2;
   }
   .slot:hover { transform: translate(-50%, -50%) scale(1.05); border-color: var(--sky); }
@@ -202,7 +202,7 @@
   .swap-panel button {
     font: inherit; font-size: 0.88rem; font-weight: 600; padding: 6px 12px;
     border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,0.04);
-    color: var(--text); cursor: pointer; transition: all 0.15s ease;
+    color: var(--text); cursor: pointer; transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
   .swap-panel button:hover { border-color: var(--accent); background: var(--accent-soft); }
   .swap-note { color: #f87171; font-size: 0.88rem; min-height: 1.2em; }
@@ -329,7 +329,6 @@
   th, td { padding: 8px 8px; text-align: left; border-bottom: 1px solid rgba(148,163,196,0.12); white-space: nowrap; }
   th { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  tbody tr { transition: background 0.12s ease; }
   tbody tr:hover { background: rgba(255,255,255,0.03); }
   tbody tr.top4 td:first-child { font-weight: 800; color: #fff; }
   tr.zone-r16 td:first-child { border-left: 3px solid var(--green); }
@@ -401,7 +400,48 @@
   .slot { font: inherit; }
   .cap-line { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
   .cap-line strong { color: var(--gold); }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* ---------- Microinteractions ---------- */
+  button {
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  button:active:not(:disabled) { transform: scale(0.96); }
+  .slot:active { transform: translate(-50%, -50%) scale(0.97); }
+  /* Sliding pill behind the active gameweek tab; moved with
+     transform only (scaleX stretches the 100px base pill). */
+  .tabs { position: relative; }
+  .tabs button { position: relative; z-index: 1; }
+  .tabs button.active { background: transparent; box-shadow: none; }
+  .tab-ind {
+    position: absolute; left: 0; top: 0; width: 100px; border-radius: 999px;
+    background: var(--accent); box-shadow: 0 4px 16px rgba(47, 123, 255, 0.45);
+    transform-origin: 0 0; pointer-events: none;
+    transition: transform 0.28s cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+  .tab-ind.no-anim { transition: none; }
+  /* Slots slide in from the side the tab change came from. */
+  .slot.enter { animation: slot-in 0.32s ease both; }
+  @keyframes slot-in {
+    from { opacity: 0; transform: translate(calc(-50% + var(--slide, 0px)), -50%) scale(0.95); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+  .swap-panel { animation: panel-in 0.25s ease both; }
+  @keyframes panel-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .xi-hero .big { font-variant-numeric: tabular-nums; }
+  /* Touch devices keep :hover stuck after a tap; the slot scale
+     and button tints below would linger until the next tap. */
+  @media (hover: none) {
+    .slot:hover { transform: translate(-50%, -50%); border-color: rgba(255,255,255,0.16); }
+    .slot.captain:hover { border-color: var(--gold); }
+    .tabs button:hover, .formations button:hover { border-color: var(--line); color: var(--muted); }
+    .tabs button.active:hover, .formations button.active:hover { border-color: var(--accent); color: #fff; }
+    .swap-panel button:hover, .add-btn:hover:not(:disabled) { border-color: var(--line); background: rgba(255,255,255,0.04); }
+    tbody tr:hover { background: transparent; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   @media (max-width: 600px) {
     .wrap { padding: 0 10px 48px; } .card { padding: 14px; }
     .pitch { aspect-ratio: 3 / 4.4; }
@@ -646,6 +686,35 @@ function captainLine() {
   return "<div class='cap-line'>" + bits.join(" · ") +
     (bits.length > 1 ? " — switch after the first night if needed" : "") + "</div>";
 }
+var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+var xiSlide = 0; // px the slots slide in from after a tab/formation change
+var shownTotal = null, totalRaf = null;
+
+// Count the XI total to its new value. A fresh change cancels the
+// running count and starts from the value on screen, so rapid tab
+// or formation clicks never queue up.
+function animateTotal(el, target) {
+  if (!el) return;
+  if (totalRaf) cancelAnimationFrame(totalRaf);
+  var from = shownTotal == null ? 0 : shownTotal;
+  shownTotal = target;
+  if (reducedMotion.matches || from === target) {
+    el.firstChild.nodeValue = target.toFixed(2) + " ";
+    return;
+  }
+  var start = null;
+  function step(ts) {
+    if (!start) start = ts;
+    var t = Math.min(1, (ts - start) / 450);
+    var value = from + (target - from) * (1 - Math.pow(1 - t, 3));
+    shownTotal = value;
+    el.firstChild.nodeValue = value.toFixed(2) + " ";
+    if (t < 1) { totalRaf = requestAnimationFrame(step); }
+    else { shownTotal = target; totalRaf = null; }
+  }
+  totalRaf = requestAnimationFrame(step);
+}
+
 function renderXi() {
   var pitch = document.getElementById("pitch");
   var totalEl = document.getElementById("xi-total");
@@ -653,15 +722,18 @@ function renderXi() {
   document.getElementById("swap").innerHTML = "";
   selectedSlot = null;
   if (!workingXi) {
+    if (totalRaf) cancelAnimationFrame(totalRaf);
+    shownTotal = null;
     totalEl.innerHTML = "<span class='cap'>No XI available for this gameweek yet.</span>";
     return;
   }
   totalEl.innerHTML =
-    "<span class='big'>" + workingXi.total_points.toFixed(2) + " <small>pts</small></span>" +
+    "<span class='big'>" + (shownTotal == null ? 0 : shownTotal).toFixed(2) + " <small>pts</small></span>" +
     "<span class='cap'>" + esc(workingXi.label) + " · " + esc(workingXi.formation) +
     " · " + workingXi.total_points_no_captain.toFixed(2) + " before the captain's double<br>" +
     "Captain: <strong>" + esc(workingXi.captain) + " (C)</strong></span>" +
     captainLine();
+  animateTotal(totalEl.querySelector(".big"), workingXi.total_points);
   workingXi.players.forEach(function (slot, i) {
     var el = document.createElement("button");
     el.type = "button";
@@ -683,8 +755,14 @@ function renderXi() {
       "<span class='sreason' title='" + esc(slot.reason) + "'>" + esc(slot.reason) + "</span>" +
       injuryBadge(slot) + disciplineFlag(slot);
     el.addEventListener("click", function () { showSwap(i); });
+    if (xiSlide && !reducedMotion.matches) {
+      el.classList.add("enter");
+      el.style.setProperty("--slide", xiSlide + "px");
+      el.style.animationDelay = Math.min(i * 18, 180) + "ms";
+    }
     pitch.appendChild(el);
   });
+  xiSlide = 0;
 }
 
 function showSwap(index) {
@@ -724,7 +802,7 @@ function showSwap(index) {
   }
   html += "<p class='swap-note' id='swap-note'></p><button class='reset-xi' id='reset-xi'>Reset XI</button></div>";
   panel.innerHTML = html;
-  panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  panel.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest" });
   panel.querySelectorAll("button[data-player]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var name = btn.getAttribute("data-player");
@@ -763,18 +841,44 @@ function loadXi() {
   renderXi();
 }
 
+function moveTabInd(instant) {
+  var tabs = document.getElementById("gw-tabs");
+  var ind = tabs.querySelector(".tab-ind");
+  var btn = tabs.querySelectorAll("button")[gwIndex];
+  if (!ind || !btn) return;
+  if (instant) ind.classList.add("no-anim");
+  ind.style.height = btn.offsetHeight + "px";
+  ind.style.transform = "translate(" + btn.offsetLeft + "px, " + btn.offsetTop +
+    "px) scaleX(" + btn.offsetWidth / 100 + ")";
+  if (ind.classList.contains("no-anim")) {
+    requestAnimationFrame(function () { ind.classList.remove("no-anim"); });
+  }
+}
+window.addEventListener("resize", function () { moveTabInd(true); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveTabInd(true); });
+
 function renderTabs() {
   var tabs = document.getElementById("gw-tabs");
-  tabs.innerHTML = "";
   var labels = [DATA.matchday_label || "This matchday"];
   (DATA.upcoming_xi || []).forEach(function (up) { labels.push(up.label); });
-  labels.forEach(function (label, i) {
-    var btn = document.createElement("button");
-    btn.textContent = label;
+  // Buttons are kept between renders so the pill can slide to the
+  // newly active tab instead of the highlight jumping.
+  if (tabs.querySelectorAll("button").length !== labels.length) {
+    tabs.innerHTML = "<span class='tab-ind no-anim' aria-hidden='true'></span>";
+    labels.forEach(function (label, i) {
+      var btn = document.createElement("button");
+      btn.addEventListener("click", function () {
+        xiSlide = i === gwIndex ? 0 : i > gwIndex ? 16 : -16;
+        gwIndex = i; formation = bestFormation(i); renderTabs(); renderFormations(); loadXi();
+      });
+      tabs.appendChild(btn);
+    });
+  }
+  tabs.querySelectorAll("button").forEach(function (btn, i) {
+    btn.textContent = labels[i];
     btn.className = "gw-tab" + (i === gwIndex ? " active" : ""); btn.setAttribute("aria-pressed", i === gwIndex ? "true" : "false");
-    btn.addEventListener("click", function () { gwIndex = i; formation = bestFormation(i); renderTabs(); renderFormations(); loadXi(); });
-    tabs.appendChild(btn);
   });
+  moveTabInd();
 }
 
 function renderFormations() {
@@ -786,7 +890,11 @@ function renderFormations() {
     btn.textContent = fxi ? f + " · " + Math.round(fxi.total_points) : f;
     btn.setAttribute("data-formation", f);
     btn.className = f === formation ? "active" : ""; btn.setAttribute("aria-pressed", f === formation ? "true" : "false");
-    btn.addEventListener("click", function () { formation = f; renderFormations(); loadXi(); });
+    btn.addEventListener("click", function () {
+      var order = DATA.formations || [];
+      xiSlide = f === formation ? 0 : order.indexOf(f) > order.indexOf(formation) ? 16 : -16;
+      formation = f; renderFormations(); loadXi();
+    });
     wrap.appendChild(btn);
   });
 }
@@ -938,6 +1046,35 @@ function fantasySearchResults() {
   return out;
 }
 
+// Reorder the player list with a FLIP slide: record each row's
+// position, re-render, then animate rows from their old spot to
+// the new one. Rows that were not on screen just fade in.
+function flipPlayerList(mutate) {
+  if (reducedMotion.matches) { mutate(); return; }
+  var before = {};
+  document.querySelectorAll(".player-list .add-btn[data-player]").forEach(function (btn) {
+    var li = btn.closest("li");
+    if (li) before[btn.getAttribute("data-player")] = li.getBoundingClientRect().top;
+  });
+  mutate();
+  document.querySelectorAll(".player-list .add-btn[data-player]").forEach(function (btn) {
+    var li = btn.closest("li");
+    if (!li) return;
+    var oldTop = before[btn.getAttribute("data-player")];
+    if (oldTop == null) {
+      li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease" });
+      return;
+    }
+    var dy = oldTop - li.getBoundingClientRect().top;
+    if (dy) {
+      li.animate(
+        [{ transform: "translateY(" + dy + "px)" }, { transform: "translateY(0)" }],
+        { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+      );
+    }
+  });
+}
+
 function renderFantasy() {
   var body = document.getElementById("fantasy-body");
   if (!DATA) { body.innerHTML = "<p class='loading'>Loading your team…</p>"; return; }
@@ -1045,10 +1182,10 @@ function renderFantasy() {
   var q = document.getElementById("fantasy-q");
   q.addEventListener("input", function () { FSEARCH.q = q.value; renderFantasy(); var q2 = document.getElementById("fantasy-q"); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); });
   document.querySelectorAll("#fantasy-pos button").forEach(function (btn) {
-    btn.addEventListener("click", function () { FSEARCH.pos = btn.getAttribute("data-pos"); renderFantasy(); });
+    btn.addEventListener("click", function () { FSEARCH.pos = btn.getAttribute("data-pos"); flipPlayerList(renderFantasy); });
   });
   document.querySelectorAll("#fantasy-sort button").forEach(function (btn) {
-    btn.addEventListener("click", function () { FSEARCH.sort = btn.getAttribute("data-sort"); renderFantasy(); });
+    btn.addEventListener("click", function () { FSEARCH.sort = btn.getAttribute("data-sort"); flipPlayerList(renderFantasy); });
   });
   body.querySelectorAll(".add-btn[data-player]").forEach(function (btn) {
     btn.addEventListener("click", function () {
