@@ -1,12 +1,12 @@
 # Champions League Analytics
 
-An evolving football analytics platform that builds data-driven Champions League squads, analyses player attacking output and evaluates upcoming opponents throughout the competition.
+Pick a Champions League Fantasy XI from projected points, with best XIs in six formations, a captain pick and injury-aware rankings across all 36 clubs.
 
 **Live dashboard:** https://t3hj.github.io/Champions-League-Analytics/ — no sign-up needed.
 
-**Status:** Live. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days). Premier League injury data is fresh via FPL; non-Premier-League injury records can be stale and are labelled as such on the dashboard — check team news before a deadline.
+**Status:** Live. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days). Premier League injury data is fresh via FPL; checked 20 Dec 2026; non-Premier-League injury records can be stale (since 29 Nov 2026)  and  are labelled as such on the dashboard — check team news before a deadline.
 
-<!-- Screenshot still to capture from the live dashboard. -->
+![UCL demo](docs/ucl-demo.gif)
 
 ## What it does
 
