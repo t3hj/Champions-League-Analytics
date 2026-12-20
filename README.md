@@ -6,7 +6,7 @@ Pick a Champions League Fantasy XI from projected points, with best XIs in six f
 
 **Status:** Live. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days). Premier League injury data is fresh via FPL; checked 20 Dec 2026; non-Premier-League injury records can be stale (since 29 Nov 2026)  and  are labelled as such on the dashboard — check team news before a deadline.
 
-![UCL demo](docs/ucl-demo.gif)
+![UCL demo](docs/demo.gif)
 
 ## What it does
 
