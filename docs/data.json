@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-20T13:05:58.696502+00:00",
-  "exported_at": "2026-12-20T13:05:58.898696+00:00",
+  "exported_at": "2026-12-21T16:32:48.748248+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-20T13:05:58.695709+00:00",
+  "injuries_updated": "2026-12-21T16:32:48.583331+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-20T13:05:57.896745+00:00"
+      "updated": "2026-12-21T16:32:47.536566+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-20T13:05:57.896745+00:00"
+      "updated": "2026-12-21T16:32:47.536566+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-20T13:05:57.896745+00:00"
+      "updated": "2026-12-21T16:32:47.536566+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-20T13:05:57.896745+00:00"
+      "updated": "2026-12-21T16:32:47.536566+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-20T13:05:57.896745+00:00"
+      "updated": "2026-12-21T16:32:47.536566+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 501.0,
+        "age_hours": 528.5,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-20T13:05:57.896745+00:00",
+        "updated": "2026-12-21T16:32:47.536566+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
