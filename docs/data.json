@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-20T13:05:58.696502+00:00",
-  "exported_at": "2026-12-21T16:32:48.748248+00:00",
+  "exported_at": "2026-12-22T14:45:39.494302+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-21T16:32:48.583331+00:00",
+  "injuries_updated": "2026-12-22T14:45:39.365226+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-21T16:32:47.536566+00:00"
+      "updated": "2026-12-22T14:45:38.607712+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-21T16:32:47.536566+00:00"
+      "updated": "2026-12-22T14:45:38.607712+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-21T16:32:47.536566+00:00"
+      "updated": "2026-12-22T14:45:38.607712+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-21T16:32:47.536566+00:00"
+      "updated": "2026-12-22T14:45:38.607712+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-21T16:32:47.536566+00:00"
+      "updated": "2026-12-22T14:45:38.607712+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 528.5,
+        "age_hours": 550.7,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-21T16:32:47.536566+00:00",
+        "updated": "2026-12-22T14:45:38.607712+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
@@ -23774,7 +23774,7 @@
     "alerts": [
       "Injury source api-football is critical (last landed 2026-11-29T16:03:51.339959+00:00); affected players are downgraded, not trusted as fit.",
       "No fresh league-wide injury source: non-Premier-League clubs rely on stale records (downgraded to DOUBT once their return window passes or they play again). API-Football date probe last returned: unmatched.",
-      "FotMob is bot-blocked; respecting the block and retrying automatically after 2026-12-22T12:55:22.749442+00:00."
+      "FotMob is bot-blocked; respecting the block and retrying automatically after 2026-12-25T14:45:38.594951+00:00."
     ]
   },
   "ruled_out": [
