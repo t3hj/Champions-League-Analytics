@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-20T13:05:58.696502+00:00",
-  "exported_at": "2026-12-22T14:45:39.494302+00:00",
+  "generated_at": "2026-12-23T14:42:26.899813+00:00",
+  "exported_at": "2026-12-23T14:42:27.097916+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -16686,6 +16686,43 @@
       }
     },
     {
+      "player": "Andrés Andrade",
+      "player_id": "189775",
+      "position": "D",
+      "team": "LASK Linz",
+      "expected_points": 1.57,
+      "fixture": "at Real Madrid (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 3.5,
+      "breakdown": {
+        "appearance": 1.05,
+        "goals": 0.12,
+        "assists": 0.07,
+        "clean sheet": 0.33
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.08,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 360,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 52.4,
+        "prob_60": 0.527
+      }
+    },
+    {
       "player": "Manu Koné",
       "player_id": "285226",
       "position": "M",
@@ -16757,43 +16794,6 @@
         "appearance_probability": 0.684,
         "expected_minutes": 45.3,
         "prob_60": 0.411
-      }
-    },
-    {
-      "player": "Andrés Andrade",
-      "player_id": "189775",
-      "position": "M",
-      "team": "LASK Linz",
-      "expected_points": 1.55,
-      "fixture": "at Real Madrid (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 3.5,
-      "breakdown": {
-        "appearance": 1.05,
-        "goals": 0.27,
-        "assists": 0.15,
-        "clean sheet": 0.08
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 4,
-        "minutes": 360,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.527,
-        "appearance_probability": 0.527,
-        "expected_minutes": 52.4,
-        "prob_60": 0.527
       }
     },
     {
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-22T14:45:39.365226+00:00",
+  "injuries_updated": "2026-12-23T14:42:26.898727+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-22T14:45:38.607712+00:00"
+      "updated": "2026-12-23T14:42:25.885094+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-22T14:45:38.607712+00:00"
+      "updated": "2026-12-23T14:42:25.885094+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-22T14:45:38.607712+00:00"
+      "updated": "2026-12-23T14:42:25.885094+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-22T14:45:38.607712+00:00"
+      "updated": "2026-12-23T14:42:25.885094+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-22T14:45:38.607712+00:00"
+      "updated": "2026-12-23T14:42:25.885094+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 550.7,
+        "age_hours": 574.6,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-22T14:45:38.607712+00:00",
+        "updated": "2026-12-23T14:42:25.885094+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
