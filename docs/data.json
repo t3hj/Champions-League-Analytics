@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-23T14:42:26.899813+00:00",
-  "exported_at": "2026-12-23T14:42:27.097916+00:00",
+  "exported_at": "2026-12-24T14:36:37.775899+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-23T14:42:26.898727+00:00",
+  "injuries_updated": "2026-12-24T14:36:37.651230+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-23T14:42:25.885094+00:00"
+      "updated": "2026-12-24T14:36:36.899496+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-23T14:42:25.885094+00:00"
+      "updated": "2026-12-24T14:36:36.899496+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-23T14:42:25.885094+00:00"
+      "updated": "2026-12-24T14:36:36.899496+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-23T14:42:25.885094+00:00"
+      "updated": "2026-12-24T14:36:36.899496+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-23T14:42:25.885094+00:00"
+      "updated": "2026-12-24T14:36:36.899496+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 574.6,
+        "age_hours": 598.5,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-23T14:42:25.885094+00:00",
+        "updated": "2026-12-24T14:36:36.899496+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
@@ -23783,7 +23783,7 @@
       "player_id": "280555",
       "position": "F",
       "team": "Arsenal",
-      "detail": "Thigh injury - Expected back 27 Dec — expected return 27 Dec 2026",
+      "detail": "Thigh injury - Expected back 30 Dec — expected return 30 Dec 2026",
       "source": "fpl"
     },
     {
@@ -23824,14 +23824,6 @@
       "position": "D",
       "team": "Liverpool",
       "detail": "Knee injury - Unknown return date",
-      "source": "fpl"
-    },
-    {
-      "player": "Giovanni Leoni",
-      "player_id": "380082",
-      "position": "D",
-      "team": "Liverpool",
-      "detail": "Knee injury - Expected back 30 Dec — expected return 30 Dec 2026",
       "source": "fpl"
     },
     {
