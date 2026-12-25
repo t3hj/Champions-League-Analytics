@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.store import Store
-from ucl.xi import FORMATIONS, alternates, best_xi, gameweek_clusters
+from ucl.xi import FORMATIONS, _pick_reason, alternates, best_xi, gameweek_clusters
 
 
 def _player(pid, name, pos, team, goals=0, assists=0, saves=0, clean=0):
@@ -137,6 +137,17 @@ class TestGameweeks(unittest.TestCase):
     def tearDown(self):
         self.store.close()
         Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_pick_reason_one_goal_singular(self):
+        player = {"espn_id": "231388", "team_id": "86"}
+        entry = {
+            "player": player,
+            "stats": {"goals": 1, "assists": 0, "appearances": 6,
+                      "shots_on_target": 1},
+            "fixture": None,
+        }
+        self.assertIn("1 goal in 6 games", _pick_reason(self.store, entry))
+        self.assertIn("1 shot on target", _pick_reason(self.store, entry))
 
     def test_clusters_group_tue_wed(self):
         clusters = gameweek_clusters(self.store)

@@ -166,6 +166,16 @@ class TestScout(unittest.TestCase):
         self.assertIn("one away from a one-match ban", disc["risk"])
         self.assertTrue(disc["suspended"])  # red in the latest match
 
+    def test_discipline_one_yellow_singular(self):
+        self.store.upsert_player_stats(
+            "999",
+            {"goals": 0, "assists": 0, "shots": 1, "shots_on_target": 0,
+             "appearances": 4, "minutes": 60, "starts": 0, "recoveries": 1,
+             "clean_sheets": 0, "yellow_cards": 1, "red_cards": 0},
+        )
+        disc = discipline(self.store, "999")
+        self.assertEqual(disc["risk"], "1 yellow — 2 away from a ban")
+
     def test_discipline_clean(self):
         disc = discipline(self.store, "231388")
         self.assertEqual(disc["yellow_cards"], 0)
