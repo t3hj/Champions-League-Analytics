@@ -161,11 +161,14 @@ def _pick_reason(store, entry):
     if goals >= 3:
         parts.append(f"{goals} goals in {apps} UCL games")
     elif goals >= 1:
-        parts.append(f"{goals} goals in {apps} games")
+        noun = "goal" if goals == 1 else "goals"
+        parts.append(f"{goals} {noun} in {apps} games")
     if assists >= 2:
         parts.append(f"{assists} assists")
     if stats.get("shots_on_target"):
-        parts.append(f"{int(stats['shots_on_target'])} shots on target")
+        shots = int(stats["shots_on_target"])
+        noun = "shot" if shots == 1 else "shots"
+        parts.append(f"{shots} {noun} on target")
     if fixture is not None:
         if str(fixture["home_id"]) == str(player.get("team_id")):
             parts.append(f"home to {fixture['away_name']}")

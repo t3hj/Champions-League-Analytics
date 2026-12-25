@@ -125,7 +125,8 @@ def discipline(store, espn_id):
     elif yellows > 0:
         upcoming = [b for b in SUSPENSION_YELLOWS if b > yellows]
         next_ban = min(upcoming) if upcoming else yellows + 2
-        risk = f"{yellows} yellows — {next_ban - yellows} away from a ban"
+        noun = "yellow" if yellows == 1 else "yellows"
+        risk = f"{yellows} {noun} — {next_ban - yellows} away from a ban"
     else:
         risk = "no yellows yet"
 
