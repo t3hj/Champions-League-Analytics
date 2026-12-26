@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-23T14:42:26.899813+00:00",
-  "exported_at": "2026-12-25T14:29:04.718643+00:00",
+  "exported_at": "2026-12-26T13:56:05.925395+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -17576,43 +17576,6 @@
       }
     },
     {
-      "player": "Alysson",
-      "player_id": "382839",
-      "position": "F",
-      "team": "Aston Villa",
-      "expected_points": 1.5,
-      "fixture": "vs Borussia Dortmund (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 2.8,
-      "breakdown": {
-        "appearance": 0.97,
-        "goals": 0.29,
-        "assists": 0.24,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 2,
-        "minutes": 204,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.336,
-        "appearance_probability": 0.779,
-        "expected_minutes": 32.1,
-        "prob_60": 0.189
-      }
-    },
-    {
       "player": "Jeremie Frimpong",
       "player_id": "281119",
       "position": "D",
@@ -19906,6 +19869,43 @@
         "appearance_probability": 0.525,
         "expected_minutes": 30.5,
         "prob_60": 0.333
+      }
+    },
+    {
+      "player": "Gaetan Perrin",
+      "player_id": "231778",
+      "position": "F",
+      "team": "Lille",
+      "expected_points": 1.23,
+      "fixture": "vs Slovan Bratislava (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 0.5,
+      "breakdown": {
+        "appearance": 0.65,
+        "goals": 0.32,
+        "assists": 0.26,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 1,
+        "minutes": 85,
+        "recent_starts": 0,
+        "recent_games": 3,
+        "start_probability": 0.146,
+        "appearance_probability": 0.573,
+        "expected_minutes": 14.9,
+        "prob_60": 0.082
       }
     }
   ],
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-25T14:29:04.562238+00:00",
+  "injuries_updated": "2026-12-26T13:56:05.771045+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-25T14:29:03.578593+00:00"
+      "updated": "2026-12-26T13:56:05.044197+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-25T14:29:03.578593+00:00"
+      "updated": "2026-12-26T13:56:05.044197+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-25T14:29:03.578593+00:00"
+      "updated": "2026-12-26T13:56:05.044197+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-25T14:29:03.578593+00:00"
+      "updated": "2026-12-26T13:56:05.044197+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-25T14:29:03.578593+00:00"
+      "updated": "2026-12-26T13:56:05.044197+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 622.4,
+        "age_hours": 645.9,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-25T14:29:03.578593+00:00",
+        "updated": "2026-12-26T13:56:05.044197+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
@@ -23774,7 +23774,7 @@
     "alerts": [
       "Injury source api-football is critical (last landed 2026-11-29T16:03:51.339959+00:00); affected players are downgraded, not trusted as fit.",
       "No fresh league-wide injury source: non-Premier-League clubs rely on stale records (downgraded to DOUBT once their return window passes or they play again). API-Football date probe last returned: unmatched.",
-      "FotMob is bot-blocked; respecting the block and retrying automatically after 2026-12-25T14:45:38.594951+00:00."
+      "FotMob is bot-blocked; respecting the block and retrying automatically after 2026-12-29T13:56:05.003296+00:00."
     ]
   },
   "ruled_out": [
