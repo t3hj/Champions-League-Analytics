@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-23T14:42:26.899813+00:00",
-  "exported_at": "2026-12-26T13:56:05.925395+00:00",
+  "generated_at": "2026-12-27T14:16:58.912550+00:00",
+  "exported_at": "2026-12-27T14:16:59.054564+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -6570,43 +6570,6 @@
       }
     },
     {
-      "player": "Bradley Barcola",
-      "player_id": "328238",
-      "position": "F",
-      "team": "Liverpool",
-      "expected_points": 2.85,
-      "fixture": "at Internazionale (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 2.7,
-      "breakdown": {
-        "appearance": 1.52,
-        "goals": 1.03,
-        "assists": 0.3,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 5,
-        "minutes": 398,
-        "recent_starts": 3,
-        "recent_games": 3,
-        "start_probability": 0.811,
-        "appearance_probability": 0.843,
-        "expected_minutes": 60.6,
-        "prob_60": 0.673
-      }
-    },
-    {
       "player": "Manuel Akanji",
       "player_id": "214562",
       "position": "D",
@@ -10937,6 +10900,43 @@
         "appearance_probability": 0.717,
         "expected_minutes": 66.3,
         "prob_60": 0.717
+      }
+    },
+    {
+      "player": "Bradley Barcola",
+      "player_id": "328238",
+      "position": "F",
+      "team": "Liverpool",
+      "expected_points": 2.28,
+      "fixture": "at Internazionale (A)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Unspecified injury - 75% chance of playing",
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.7,
+      "breakdown": {
+        "appearance": 1.22,
+        "goals": 0.82,
+        "assists": 0.24,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 6,
+        "starts": 5,
+        "minutes": 398,
+        "recent_starts": 3,
+        "recent_games": 3,
+        "start_probability": 0.811,
+        "appearance_probability": 0.843,
+        "expected_minutes": 60.6,
+        "prob_60": 0.673
       }
     },
     {
@@ -23101,15 +23101,6 @@
             "injury_detail": null
           },
           {
-            "player": "Bradley Barcola",
-            "player_id": "328238",
-            "team": "Liverpool",
-            "expected_points": 4.28,
-            "reason": "3 goals in 6 UCL games; 9 shots on target; home to Lens; fixture Hard",
-            "injury_status": null,
-            "injury_detail": null
-          },
-          {
             "player": "Florian Thauvin",
             "player_id": "156898",
             "team": "Lens",
@@ -23169,6 +23160,15 @@
             "team": "Arsenal",
             "expected_points": 3.82,
             "reason": "1 goals in 6 games; 2 assists; 3 shots on target; home to Sabah FK; fixture Hard",
+            "injury_status": null,
+            "injury_detail": null
+          },
+          {
+            "player": "Matteo Politano",
+            "player_id": "188306",
+            "team": "Napoli",
+            "expected_points": 3.7,
+            "reason": "1 goals in 6 games; 5 shots on target; home to Viking FK; fixture Easy",
             "injury_status": null,
             "injury_detail": null
           }
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-26T13:56:05.771045+00:00",
+  "injuries_updated": "2026-12-27T14:16:58.911878+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-26T13:56:05.044197+00:00"
+      "updated": "2026-12-27T14:16:58.332701+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-26T13:56:05.044197+00:00"
+      "updated": "2026-12-27T14:16:58.332701+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-26T13:56:05.044197+00:00"
+      "updated": "2026-12-27T14:16:58.332701+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-26T13:56:05.044197+00:00"
+      "updated": "2026-12-27T14:16:58.332701+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-26T13:56:05.044197+00:00"
+      "updated": "2026-12-27T14:16:58.332701+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 645.9,
+        "age_hours": 670.2,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-26T13:56:05.044197+00:00",
+        "updated": "2026-12-27T14:16:58.332701+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
