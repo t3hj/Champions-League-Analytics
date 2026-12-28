@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-27T14:16:58.912550+00:00",
-  "exported_at": "2026-12-27T14:16:59.054564+00:00",
+  "exported_at": "2026-12-28T17:28:11.706709+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-27T14:16:58.911878+00:00",
+  "injuries_updated": "2026-12-28T17:28:11.541933+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-27T14:16:58.332701+00:00"
+      "updated": "2026-12-28T17:28:10.561462+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-27T14:16:58.332701+00:00"
+      "updated": "2026-12-28T17:28:10.561462+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-27T14:16:58.332701+00:00"
+      "updated": "2026-12-28T17:28:10.561462+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-27T14:16:58.332701+00:00"
+      "updated": "2026-12-28T17:28:10.561462+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-27T14:16:58.332701+00:00"
+      "updated": "2026-12-28T17:28:10.561462+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 670.2,
+        "age_hours": 697.4,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-27T14:16:58.332701+00:00",
+        "updated": "2026-12-28T17:28:10.561462+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
@@ -23783,7 +23783,7 @@
       "player_id": "280555",
       "position": "F",
       "team": "Arsenal",
-      "detail": "Thigh injury - Expected back 30 Dec — expected return 30 Dec 2026",
+      "detail": "Thigh injury - Expected back 2 Jan — expected return 02 Jan 2027",
       "source": "fpl"
     },
     {
