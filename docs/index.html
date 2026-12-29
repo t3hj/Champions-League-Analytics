@@ -1644,7 +1644,14 @@ fetch("data.json?v=" + Date.now())
         var at = new Date(coverage[scope].updated);
         var age = isNaN(at) ? "an unknown age" :
           Math.floor((Date.now() - at.getTime()) / dayMs) + " days old";
-        warnings.push("Injury source \"" + scope + "\" is " + age +
+        var label = scope.indexOf("league:") === 0
+          ? "Non-Premier-League injury data"
+          : scope.indexOf("team:") === 0
+            ? "Injury data for one Premier League club"
+            : "Some injury data";
+        var since = isNaN(at) ? "" :
+          " (last updated " + at.toLocaleDateString() + ")";
+        warnings.push(label + " is " + age + since +
           ", so availability for those clubs may be out of date.");
       });
       if (warnings.length) {
