@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-27T14:16:58.912550+00:00",
-  "exported_at": "2026-12-29T15:35:06.708849+00:00",
+  "generated_at": "2026-12-30T14:55:53.485298+00:00",
+  "exported_at": "2026-12-30T14:55:53.716391+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -12869,43 +12869,6 @@
       }
     },
     {
-      "player": "Joshua Zirkzee",
-      "player_id": "276327",
-      "position": "F",
-      "team": "Manchester United",
-      "expected_points": 2.03,
-      "fixture": "vs Bayern Munich (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.8,
-      "breakdown": {
-        "appearance": 0.96,
-        "goals": 0.71,
-        "assists": 0.36,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 2,
-        "minutes": 190,
-        "recent_starts": 2,
-        "recent_games": 3,
-        "start_probability": 0.43,
-        "appearance_probability": 0.715,
-        "expected_minutes": 30.5,
-        "prob_60": 0.242
-      }
-    },
-    {
       "player": "Rodrigo Mora",
       "player_id": "387204",
       "position": "M",
@@ -14014,43 +13977,6 @@
         "appearance_probability": 0.779,
         "expected_minutes": 40.1,
         "prob_60": 0.204
-      }
-    },
-    {
-      "player": "Mason Mount",
-      "player_id": "231167",
-      "position": "M",
-      "team": "Manchester United",
-      "expected_points": 1.84,
-      "fixture": "vs Bayern Munich (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.8,
-      "breakdown": {
-        "appearance": 0.97,
-        "goals": 0.66,
-        "assists": 0.17,
-        "clean sheet": 0.04
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 2,
-        "minutes": 249,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.336,
-        "appearance_probability": 0.779,
-        "expected_minutes": 36.1,
-        "prob_60": 0.189
       }
     },
     {
@@ -16390,6 +16316,43 @@
       }
     },
     {
+      "player": "Joshua Zirkzee",
+      "player_id": "276327",
+      "position": "F",
+      "team": "Manchester United",
+      "expected_points": 1.62,
+      "fixture": "vs Bayern Munich (H)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Illness - 75% chance of playing",
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 1.8,
+      "breakdown": {
+        "appearance": 0.77,
+        "goals": 0.57,
+        "assists": 0.29,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 5,
+        "starts": 2,
+        "minutes": 190,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.43,
+        "appearance_probability": 0.715,
+        "expected_minutes": 30.5,
+        "prob_60": 0.242
+      }
+    },
+    {
       "player": "Krystof Danek",
       "player_id": "306899",
       "position": "M",
@@ -16723,43 +16686,6 @@
       }
     },
     {
-      "player": "Andrés Andrade",
-      "player_id": "189775",
-      "position": "D",
-      "team": "LASK Linz",
-      "expected_points": 1.57,
-      "fixture": "at Real Madrid (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 3.5,
-      "breakdown": {
-        "appearance": 1.05,
-        "goals": 0.12,
-        "assists": 0.07,
-        "clean sheet": 0.33
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.08,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 4,
-        "minutes": 360,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.527,
-        "appearance_probability": 0.527,
-        "expected_minutes": 52.4,
-        "prob_60": 0.527
-      }
-    },
-    {
       "player": "Manu Koné",
       "player_id": "285226",
       "position": "M",
@@ -16834,6 +16760,43 @@
       }
     },
     {
+      "player": "Andrés Andrade",
+      "player_id": "189775",
+      "position": "M",
+      "team": "LASK Linz",
+      "expected_points": 1.55,
+      "fixture": "at Real Madrid (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 3.5,
+      "breakdown": {
+        "appearance": 1.05,
+        "goals": 0.27,
+        "assists": 0.15,
+        "clean sheet": 0.08
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 360,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.527,
+        "appearance_probability": 0.527,
+        "expected_minutes": 52.4,
+        "prob_60": 0.527
+      }
+    },
+    {
       "player": "Lisandro Martínez",
       "player_id": "233937",
       "position": "D",
@@ -16841,7 +16804,7 @@
       "expected_points": 1.55,
       "fixture": "vs Bayern Munich (H)",
       "injury_status": "DOUBT",
-      "injury_detail": "Unspecified injury - 50% chance of playing",
+      "injury_detail": "Unspecified injury - 75% chance of playing",
       "fixture_date": "2027-01-20",
       "fixture_rating": 1.8,
       "breakdown": {
@@ -17758,6 +17721,43 @@
         "appearance_probability": 0.43,
         "expected_minutes": 33.3,
         "prob_60": 0.43
+      }
+    },
+    {
+      "player": "Mason Mount",
+      "player_id": "231167",
+      "position": "M",
+      "team": "Manchester United",
+      "expected_points": 1.47,
+      "fixture": "vs Bayern Munich (H)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Unspecified injury - 75% chance of playing",
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 1.8,
+      "breakdown": {
+        "appearance": 0.78,
+        "goals": 0.53,
+        "assists": 0.14,
+        "clean sheet": 0.03
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 6,
+        "starts": 2,
+        "minutes": 249,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.336,
+        "appearance_probability": 0.779,
+        "expected_minutes": 36.1,
+        "prob_60": 0.189
       }
     },
     {
@@ -18908,43 +18908,6 @@
       }
     },
     {
-      "player": "Lassina Traoré",
-      "player_id": "268019",
-      "position": "F",
-      "team": "Shakhtar Donetsk",
-      "expected_points": 1.36,
-      "fixture": "at RB Leipzig (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.6,
-      "breakdown": {
-        "appearance": 0.88,
-        "goals": 0.35,
-        "assists": 0.13,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 1,
-        "minutes": 132,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.24,
-        "appearance_probability": 0.747,
-        "expected_minutes": 23.1,
-        "prob_60": 0.135
-      }
-    },
-    {
       "player": "Alberto Moleiro",
       "player_id": "307390",
       "position": "M",
@@ -19906,6 +19869,43 @@
         "appearance_probability": 0.525,
         "expected_minutes": 30.5,
         "prob_60": 0.333
+      }
+    },
+    {
+      "player": "Gaetan Perrin",
+      "player_id": "231778",
+      "position": "F",
+      "team": "Lille",
+      "expected_points": 1.23,
+      "fixture": "vs Slovan Bratislava (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 0.5,
+      "breakdown": {
+        "appearance": 0.65,
+        "goals": 0.32,
+        "assists": 0.26,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 1,
+        "minutes": 85,
+        "recent_starts": 0,
+        "recent_games": 3,
+        "start_probability": 0.146,
+        "appearance_probability": 0.573,
+        "expected_minutes": 14.9,
+        "prob_60": 0.082
       }
     }
   ],
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-29T15:35:06.529830+00:00",
+  "injuries_updated": "2026-12-30T14:55:53.484280+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-29T15:35:05.458814+00:00"
+      "updated": "2026-12-30T14:55:52.480081+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-29T15:35:05.458814+00:00"
+      "updated": "2026-12-30T14:55:52.480081+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-29T15:35:05.458814+00:00"
+      "updated": "2026-12-30T14:55:52.480081+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-29T15:35:05.458814+00:00"
+      "updated": "2026-12-30T14:55:52.480081+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-29T15:35:05.458814+00:00"
+      "updated": "2026-12-30T14:55:52.480081+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 719.5,
+        "age_hours": 742.9,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-29T15:35:05.458814+00:00",
+        "updated": "2026-12-30T14:55:52.480081+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
