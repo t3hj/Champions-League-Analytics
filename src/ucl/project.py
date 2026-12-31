@@ -21,6 +21,17 @@ Recoveries are not a rounding term: a typical midfielder makes
 about 4-5 a game, worth roughly 1.5 points, so leaving them out
 systematically flattered forwards over midfielders and defenders.
 
+The floored terms (recoveries, saves, goals conceded) are
+priced conditional on featuring, then weighted by the
+appearance probability. Pricing them at the unconditional
+expected minutes instead treated a player who either plays 90
+minutes or not at all as a certain 45-minute player: at 6
+recoveries per 90 and a 50% appearance chance the floor term
+read 0.67 points where the mixture is worth 0.83, and the
+goals-conceded deduction was understated the same way. The
+floor is nonlinear, so the average of the two worlds is not
+the world of the average.
+
 Expected goals/assists come from the player's per-90 rates in the UCL
 this season, scaled by expected minutes and adjusted for the opponent
 (how many goals they concede per game) and home/away. Clean-sheet
@@ -596,9 +607,19 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
         0.7,
         1.3,
     )
-    expected_saves = (
-        per90_saves * (expected_minutes / 90.0) * saves_factor)
-    expected_recoveries = per90_recoveries * (expected_minutes / 90.0)
+    # Floored terms conditional on featuring (see module
+    # docstring): minutes if he plays, not minutes averaged
+    # over the games he misses, with the appearance chance
+    # applied outside the floor.
+    play_prob = _clamp(prob, 0.0, 1.0)
+    minutes_if_plays = (
+        _clamp(expected_minutes / play_prob, 0.0, 90.0)
+        if play_prob else 0.0)
+
+    def _floored(per90_rate, per_point, factor=1.0):
+        return play_prob * expected_floor_points(
+            per90_rate * (minutes_if_plays / 90.0) * factor,
+            per_point)
     expected_yellows = per90_yellows * (expected_minutes / 90.0)
     expected_reds = per90_reds * (expected_minutes / 90.0)
 
@@ -610,8 +631,7 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
             cs_prob * CLEAN_SHEET_POINTS.get(position, 0), 2
         ),
         # Every 3 recoveries scores 1, floored per match.
-        "recoveries": round(
-            expected_floor_points(expected_recoveries, 3), 2),
+        "recoveries": round(_floored(per90_recoveries, 3), 2),
         "yellow cards": round(-expected_yellows, 2),
         # A red costs 3. The term is small (about 0.03 points for
         # a typical defender) but leaving it out flattered the
@@ -619,22 +639,22 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
         "red cards": round(-3 * expected_reds, 2),
     }
     if position == "G":
-        breakdown["saves"] = round(expected_floor_points(expected_saves, 3), 2)
+        breakdown["saves"] = round(
+            _floored(per90_saves, 3, saves_factor), 2)
     if position in ("G", "D"):
         # Every 2 goals conceded costs 1, floored per match.
         # Expected concessions blend the team's own record with
         # the opponent's attack, scaled by minutes on the pitch.
         own_defence = team_defence(store, player.get("team_id"), cache=cache)
         opp_attack = team_attack(store, opponent_id, cache=cache)
-        expected_conceded = (
+        conceded_per90 = (
             own_defence["conceded_per_game"]
             * opp_attack["scored_per_game"]
             / max(averages["scored_per_game"], 0.1)
             * (0.92 if is_home else 1.08)
-            * (expected_minutes / 90.0)
         )
         breakdown["goals conceded"] = round(
-            -expected_floor_points(expected_conceded, 2), 2)
+            -_floored(conceded_per90, 2), 2)
     total = round(sum(breakdown.values()), 2)
     breakdown["clean_sheet_probability"] = round(team_cs_prob, 3)
     breakdown["opponent"] = opponent_id

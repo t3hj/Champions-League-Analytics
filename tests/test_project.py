@@ -725,3 +725,36 @@ class TestFractionalCountsAndUnknownPosition(unittest.TestCase):
              "assists": 5, "recoveries": 25})
         self.assertIsNone(total)
         self.assertIsNone(breakdown)
+
+
+class TestRound21FlooredMixture(unittest.TestCase):
+    def test_floor_terms_are_conditional_on_playing(self):
+        # Same 45 expected minutes two ways: certain to play
+        # 45, or 50% to play 90. The floor is nonlinear, so
+        # the mixture earns more recovery points (and risks
+        # more conceded deductions) than the certain half-game
+        # the old unconditional mean priced both as.
+        import tempfile
+
+        from ucl.store import Store
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(str(Path(tmp) / "t.db"))
+            _seed(store)
+            defender = {"espn_id": "8", "position": "D",
+                        "team_id": "86"}
+            stats = {"appearances": 5, "starts": 5,
+                     "minutes": 450, "recoveries": 30}
+            certain = {"appearance_probability": 1.0,
+                       "expected_minutes": 45.0, "prob_60": 0.0}
+            mixture = {"appearance_probability": 0.5,
+                       "expected_minutes": 45.0, "prob_60": 0.5}
+            _, certain_b = expected_points(
+                store, defender, stats, participation=certain)
+            _, mixture_b = expected_points(
+                store, defender, stats, participation=mixture)
+            self.assertGreater(mixture_b["recoveries"],
+                               certain_b["recoveries"])
+            self.assertLess(mixture_b["goals conceded"],
+                            certain_b["goals conceded"])
+            store.close()
