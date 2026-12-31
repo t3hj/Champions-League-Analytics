@@ -396,5 +396,63 @@ class TestKeyEventOccurrences(unittest.TestCase):
                                   "participants": [None]}]}), [])
 
 
+class TestCorruptFeedValues(unittest.TestCase):
+    def test_a_club_is_not_its_own_opponent(self):
+        raw = {"id": "1", "competitions": [{"competitors": [
+            {"homeAway": "home", "score": "1",
+             "team": {"id": "5", "displayName": "A"}}],
+            "status": {"type": {"state": "post"}}}]}
+        with self.assertRaises(ValueError):
+            parse_event(raw, "uefa.champions")
+
+    def test_corrupt_scores_are_missing_not_truncated(self):
+        for score in (True, float("inf"), "2.9", "-3", "x"):
+            raw = {"id": "1", "competitions": [{"competitors": [
+                {"homeAway": "home", "score": score, "team": {"id": "5"}},
+                {"homeAway": "away", "score": "0", "team": {"id": "6"}}],
+                "status": {"type": {"state": "POST"}}}]}
+            match = parse_event(raw, "uefa.champions")
+            self.assertIsNone(match["home_score"], score)
+            self.assertEqual(match["away_score"], 0)
+
+    def test_bench_flag_as_text_does_not_start_the_player(self):
+        starts = parse_roster_starts({"rosters": [{"team": {"id": 1},
+            "roster": [{"athlete": {"id": 9}, "starter": "false"},
+                       {"athlete": {"id": 9}, "starter": True},
+                       {"athlete": {"id": 10}, "starter": "true"}]}]})
+        self.assertEqual(
+            [(s["athlete_id"], s["starter"]) for s in starts],
+            [("9", False), ("10", True)])
+
+    def test_corrupt_rows_are_skipped_not_crashes(self):
+        self.assertEqual(parse_athlete_ids(
+            {"items": ["x", {"$ref": 3},
+                       {"$ref": "http://x/athletes/7"},
+                       {"$ref": "http://x/athletes/7"}]}), ["7"])
+        self.assertEqual(parse_injuries({"injuries": ["x", None]}), [])
+        athlete = parse_athlete({"id": 1, "position": "F", "team": "x",
+                                 "jersey": "9", "age": float("inf")})
+        self.assertIsNone(athlete["position"])
+        self.assertEqual(athlete["jersey"], 9)
+        self.assertIsNone(athlete["age"])
+
+    def test_later_split_does_not_wipe_the_season_total(self):
+        stats = parse_athlete_season_stats({"splits": {"categories": [
+            {"stats": [{"name": "totalGoals", "value": 5}]},
+            {"stats": [{"name": "totalGoals", "value": 0},
+                       {"value": 1}, "x"]}]}})
+        self.assertEqual(stats, {"goals": 5.0})
+
+    def test_string_false_is_not_a_goal_and_no_self_assist(self):
+        from ucl.espn import parse_key_events
+        fake = {"scoringPlay": "false", "type": {"type": "goal"},
+                "participants": [{"athlete": {"id": "1"}}]}
+        self.assertEqual(parse_key_events({"keyEvents": [fake]}), [])
+        goal = {"scoringPlay": True, "type": {"type": "goal"},
+                "participants": [{"athlete": {"id": "1"}},
+                                 {"athlete": {"id": "1"}}]}
+        events = parse_key_events({"keyEvents": [goal]})
+        self.assertEqual([e["event_type"] for e in events], ["goal"])
+
 if __name__ == "__main__":
     unittest.main()

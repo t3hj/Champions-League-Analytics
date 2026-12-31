@@ -9,6 +9,8 @@ undocumented, so responses are parsed defensively: missing fields fall
 back to None instead of raising.
 """
 
+import math
+
 import requests
 
 from .http_retry import fetch_json
@@ -71,17 +73,29 @@ ALL_COMPETITIONS.update(CUP_LEAGUES)
 USER_AGENT = "Champions-League-Analytics/1.0 (contact: github.com/t3hj)"
 
 
+def _whole_number(value):
+    """A finite whole number from a feed value, or None. Booleans,
+    fractions and infinities are corrupt data, not scores to
+    truncate into plausible ones."""
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(number) or number != int(number):
+        return None
+    return int(number)
+
+
 def _score_value(score):
     """ESPN returns a score as a plain string on the scoreboard and as a
-    dict with a displayValue on team schedules. Normalise both to int."""
-    if score is None:
-        return None
+    dict with a displayValue on team schedules. Normalise both to int.
+    A negative, fractional or infinite score is missing data."""
     if isinstance(score, dict):
-        value = score.get("displayValue", score.get("value"))
-        if value is None:
-            return None
-        return int(float(value))
-    return int(float(score))
+        score = score.get("displayValue", score.get("value"))
+    value = _whole_number(score)
+    return value if value is not None and 0 <= value <= 99 else None
 
 
 def parse_team(raw):
@@ -93,7 +107,10 @@ def parse_team(raw):
 
 
 def parse_standings_entry(raw):
-    stats = {s["name"]: s.get("value") for s in raw.get("stats", [])}
+    stats = {}
+    for stat in raw.get("stats", []) or []:
+        if isinstance(stat, dict) and stat.get("name") not in stats:
+            stats[stat.get("name")] = stat.get("value")
     return {
         "espn_id": str(raw["team"]["id"]),
         "name": raw["team"].get("displayName") or raw["team"].get("name"),
@@ -111,18 +128,34 @@ def parse_standings_entry(raw):
 
 
 def _as_int(value):
-    if value is None:
-        return None
-    return int(value)
+    return _whole_number(value)
 
 
 def parse_event(raw, league):
     """Normalise a scoreboard/schedule event into a flat match dict."""
     comp = raw["competitions"][0]
-    competitors = comp["competitors"]
-    home = next((c for c in competitors if c.get("homeAway") == "home"), competitors[0])
-    away = next((c for c in competitors if c.get("homeAway") == "away"), competitors[-1])
-    state = comp.get("status", {}).get("type", {}).get("state")
+    competitors = [
+        c for c in comp["competitors"]
+        if isinstance(c, dict) and isinstance(c.get("team"), dict)
+        and c["team"].get("id") is not None
+    ]
+    home = next(
+        (c for c in competitors if c.get("homeAway") == "home"),
+        competitors[0] if competitors else None)
+    away = next(
+        (c for c in competitors
+         if c.get("homeAway") == "away" and c is not home),
+        next((c for c in competitors if c is not home), None))
+    if home is None or away is None or \
+            str(home["team"]["id"]) == str(away["team"]["id"]):
+        # One competitor used to become both sides: a club
+        # playing itself 1-1, counting in form and rates.
+        raise ValueError("event does not carry two distinct teams")
+    status = comp.get("status") if isinstance(comp, dict) else None
+    status_type = status.get("type") if isinstance(status, dict) else None
+    state = status_type.get("state") if isinstance(status_type, dict) else None
+    if isinstance(state, str):
+        state = state.strip().lower() or None
     # ESPN reports "0" as the score of unplayed matches; only finished
     # matches have a real scoreline.
     if state == "post":
@@ -142,13 +175,18 @@ def parse_event(raw, league):
         "away_name": away["team"].get("displayName") or away["team"].get("name"),
         "away_score": away_score,
         "state": state,
-        "round": (raw.get("seasonType") or {}).get("name"),
+        "round": (raw.get("seasonType").get("name")
+                  if isinstance(raw.get("seasonType"), dict) else None),
     }
 
 
 def parse_athlete(raw):
-    position = raw.get("position") or {}
-    team_ref = (raw.get("team") or {}).get("$ref", "")
+    position = raw.get("position")
+    position = position if isinstance(position, dict) else {}
+    team = raw.get("team")
+    team_ref = team.get("$ref", "") if isinstance(team, dict) else ""
+    if not isinstance(team_ref, str):
+        team_ref = ""
     team_id = None
     if team_ref:
         last = team_ref.split("?")[0].rstrip("/").split("/")[-1]
@@ -159,8 +197,8 @@ def parse_athlete(raw):
         "position": position.get("abbreviation"),
         "position_name": position.get("name"),
         "team_id": str(team_id) if team_id and team_id.isdigit() else None,
-        "jersey": raw.get("jersey"),
-        "age": raw.get("age"),
+        "jersey": _whole_number(raw.get("jersey")),
+        "age": _whole_number(raw.get("age")),
     }
 
 
@@ -194,22 +232,43 @@ def parse_athlete_season_stats(raw):
         "penaltyKickGoals": "penalty_goals",
     }
     out = {}
-    splits = raw.get("splits") or {}
-    for category in splits.get("categories", []):
-        for stat in category.get("stats", []):
-            key = wanted.get(stat["name"])
-            if key is not None:
-                out[key] = stat.get("value")
+    splits = raw.get("splits") if isinstance(raw, dict) else None
+    categories = splits.get("categories") if isinstance(splits, dict) else None
+    for category in categories if isinstance(categories, list) else []:
+        if not isinstance(category, dict):
+            continue
+        stats = category.get("stats")
+        for stat in stats if isinstance(stats, list) else []:
+            if not isinstance(stat, dict):
+                continue
+            key = wanted.get(stat.get("name"))
+            # First value wins: a later split category repeating
+            # the stat at 0 wiped the season total it followed.
+            if key is not None and key not in out:
+                value = stat.get("value")
+                if isinstance(value, bool):
+                    continue
+                try:
+                    number = float(value)
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if math.isfinite(number) and number >= 0:
+                    out[key] = number
     return out
 
 
 def parse_athlete_ids(page):
     """Athlete ids from a paginated athletes list (items are $refs)."""
     ids = []
-    for item in page.get("items", []):
+    items = page.get("items") if isinstance(page, dict) else None
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
         ref = item.get("$ref", "")
+        if not isinstance(ref, str):
+            continue
         last = ref.split("?")[0].rstrip("/").split("/")[-1]
-        if last.isdigit():
+        if last.isdigit() and last not in ids:
             ids.append(last)
     return ids
 
@@ -219,19 +278,39 @@ def parse_roster_starts(summary):
     rosters. Each roster entry carries a `starter` flag per athlete.
     Returns a list of dicts with athlete_id, team_id and starter."""
     starts = []
-    for roster in summary.get("rosters", []) or []:
-        team = roster.get("team") or {}
+    seen = set()
+    rosters = summary.get("rosters") if isinstance(summary, dict) else None
+    for roster in rosters if isinstance(rosters, list) else []:
+        if not isinstance(roster, dict):
+            continue
+        team = roster.get("team")
+        team = team if isinstance(team, dict) else {}
         team_id = str(team.get("id")) if team.get("id") else None
-        for entry in roster.get("roster", []) or []:
-            athlete = entry.get("athlete") or {}
-            if athlete.get("id"):
-                starts.append(
-                    {
-                        "athlete_id": str(athlete["id"]),
-                        "team_id": team_id,
-                        "starter": bool(entry.get("starter")),
-                    }
-                )
+        entries = roster.get("roster")
+        for entry in entries if isinstance(entries, list) else []:
+            if not isinstance(entry, dict):
+                continue
+            athlete = entry.get("athlete")
+            athlete = athlete if isinstance(athlete, dict) else {}
+            if not athlete.get("id"):
+                continue
+            key = (str(athlete["id"]), team_id)
+            if key in seen:
+                continue
+            seen.add(key)
+            # The string "false" is truthy: bool() started every
+            # bench player whose flag arrived as text.
+            flag = entry.get("starter")
+            starter = flag is True or flag == 1 or (
+                isinstance(flag, str)
+                and flag.strip().lower() in ("true", "1", "yes"))
+            starts.append(
+                {
+                    "athlete_id": str(athlete["id"]),
+                    "team_id": team_id,
+                    "starter": starter,
+                }
+            )
     return starts
 
 
@@ -241,8 +320,12 @@ def parse_injuries(raw):
     players are known to be out — callers must treat an empty list as
     "no data", not "everyone is fit"."""
     injuries = []
-    for item in raw.get("injuries", []) or []:
-        athlete = item.get("athlete") or {}
+    items = raw.get("injuries") if isinstance(raw, dict) else None
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        athlete = item.get("athlete")
+        athlete = athlete if isinstance(athlete, dict) else {}
         if not athlete.get("id"):
             continue
         injuries.append(
@@ -304,11 +387,18 @@ def parse_key_events(summary):
         participants = event.get("participants")
         if not isinstance(participants, list):
             participants = []
-        if event.get("scoringPlay"):
+        # Only a real true: the string "false" credited a goal.
+        if event.get("scoringPlay") is True:
             if "own-goal" in str(etype) or "own_goal" in str(etype):
                 continue
-            add(athlete_at(participants, 0), "goal")
-            add(athlete_at(participants, 1), "assist")
+            scorer = athlete_at(participants, 0)
+            add(scorer, "goal")
+            assister = athlete_at(participants, 1)
+            # Nobody assists their own goal.
+            if not (isinstance(scorer, dict)
+                    and isinstance(assister, dict)
+                    and str(scorer.get("id")) == str(assister.get("id"))):
+                add(assister, "assist")
         elif etype == "yellow-card":
             add(athlete_at(participants, 0), "yellow")
         elif etype in ("red-card", "second-yellow"):
