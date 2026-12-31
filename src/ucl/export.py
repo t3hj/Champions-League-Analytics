@@ -10,6 +10,7 @@ from pathlib import Path
 from .form import form_string
 from .elimination import team_status, zone_label
 from .injury_health import injury_health
+from .models import canonical_id
 from .points import CLEAN_SHEET_POINTS
 
 UCL = "uefa.champions"
@@ -261,7 +262,7 @@ def build_payload(store):
             fixture = entry["fixture"]
             if fixture is None:
                 fixture_text = "-"
-            elif str(fixture["home_id"]) == str(player.get("team_id")):
+            elif canonical_id(player.get("team_id")) is not None and canonical_id(fixture["home_id"]) == canonical_id(player.get("team_id")):
                 fixture_text = f"vs {fixture['away_name']} (H)"
             else:
                 fixture_text = f"at {fixture['home_name']} (A)"
@@ -318,7 +319,7 @@ def build_payload(store):
         fixture = entry["fixture"]
         if fixture is None:
             fixture_text = "-"
-        elif str(fixture["home_id"]) == str(player.get("team_id")):
+        elif canonical_id(player.get("team_id")) is not None and canonical_id(fixture["home_id"]) == canonical_id(player.get("team_id")):
             fixture_text = f"vs {fixture['away_name']} (H)"
         else:
             fixture_text = f"at {fixture['home_name']} (A)"

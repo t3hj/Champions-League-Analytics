@@ -506,3 +506,34 @@ class TestScoutHardeningRound18(unittest.TestCase):
         rows = fixture_difficulty(self.store, "86", count=3)
         ids = [(r["opponent_id"], r["date"]) for r in rows]
         self.assertEqual(len(ids), len(set(ids)))
+
+
+class TestFixtureDifficultyIdSpellings(unittest.TestCase):
+    def test_spelled_ids_are_the_club_and_its_opponent(self):
+        # team_h "01" beside team_id 1 read as a stranger's
+        # fixture, and the opponent's rank lookup missed
+        # "02" in a standings table keyed 2.
+        from ucl.scout import fixture_difficulty
+
+        class Store:
+            def standings(self, league):
+                return [{"espn_id": 2, "rank": 1}]
+
+            def matches_for_team(self, team_id, league=None):
+                return [{
+                    "espn_id": "9", "date": "2027-01-20T20:00Z",
+                    "home_id": "01", "away_id": "02",
+                    "home_name": "A", "away_name": "B",
+                    "state": "pre",
+                }, {
+                    # Same fixture, ids spelled plainly.
+                    "espn_id": 9, "date": "2027-01-20T20:00Z",
+                    "home_id": 1, "away_id": 2,
+                    "home_name": "A", "away_name": "B",
+                    "state": "pre",
+                }]
+
+        run = fixture_difficulty(Store(), 1, count=3)
+        self.assertEqual(len(run), 1)
+        self.assertTrue(run[0]["home"])
+        self.assertEqual(run[0]["opponent_rank"], 1)

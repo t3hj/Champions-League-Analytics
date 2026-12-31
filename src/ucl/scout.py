@@ -9,6 +9,7 @@ instead of guessing.
 """
 
 from .espn import ALL_COMPETITIONS, UCL
+from .models import canonical_id
 
 # UEFA rule: a player is suspended for one match after 3 yellow
 # cards in the competition, then after every 2nd yellow after that
@@ -515,7 +516,7 @@ def fixture_difficulty(store, team_id, count=3):
     strength (UCL rank) and home/away. Returns a list of dicts with
     opponent, rank, home, date, rating (EASY/MEDIUM/HARD) and a
     1-3 score (1 = easiest)."""
-    standings = {str(r["espn_id"]): r for r in store.standings(UCL)}
+    standings = {canonical_id(r["espn_id"]): r for r in store.standings(UCL)}
     if isinstance(count, bool) or not isinstance(count, (int, float)) \
             or not float(count).is_integer():
         count = 0
@@ -534,9 +535,13 @@ def fixture_difficulty(store, team_id, count=3):
         # Only the club's own fixtures, and never against
         # itself: anything else rated a stranger's fixture (or
         # the club as its own opponent) as this club's run.
-        and str(team_id) in (str(m.get("home_id")),
-                             str(m.get("away_id")))
-        and str(m.get("home_id")) != str(m.get("away_id"))
+        and canonical_id(team_id) is not None
+        and canonical_id(team_id) in (
+            canonical_id(m.get("home_id")),
+            canonical_id(m.get("away_id")))
+        and canonical_id(m.get("home_id")) is not None
+        and canonical_id(m.get("home_id"))
+        != canonical_id(m.get("away_id"))
         and not (m.get("date")
                  and str(m["date"])[:10] < latest_played)
     ]
@@ -549,21 +554,23 @@ def fixture_difficulty(store, team_id, count=3):
     seen_fixtures = set()
     unique_upcoming = []
     for match in upcoming:
-        identity = (str(match.get("espn_id")) if match.get("espn_id")
-                    else (match.get("date"), str(match.get("home_id")),
-                          str(match.get("away_id"))))
+        fixture_id = canonical_id(match.get("espn_id"))
+        identity = (("id", fixture_id) if fixture_id is not None
+                    else (match.get("date"),
+                          canonical_id(match.get("home_id")),
+                          canonical_id(match.get("away_id"))))
         if identity in seen_fixtures:
             continue
         seen_fixtures.add(identity)
         unique_upcoming.append(match)
     for match in unique_upcoming[:count]:
-        if str(match["home_id"]) == str(team_id):
+        if canonical_id(match["home_id"]) == canonical_id(team_id):
             opponent_id, is_home = match["away_id"], True
             opponent_name = match["away_name"]
         else:
             opponent_id, is_home = match["home_id"], False
             opponent_name = match["home_name"]
-        rank = (standings.get(str(opponent_id)) or {}).get("rank")
+        rank = (standings.get(canonical_id(opponent_id)) or {}).get("rank")
         # A corrupt rank (NaN, "x", 0, 99) is no rank: NaN
         # clamped to the easiest score there is, and 99 was
         # silently read as 36th. Unknown rates as average.

@@ -152,8 +152,8 @@ def _knockout_ties(store, team_id):
         identity = (
             ("id", espn_id) if espn_id is not None
             else ("fixture", match.get("date"),
-                  str(match.get("home_id")),
-                  str(match.get("away_id"))))
+                  canonical_id(match.get("home_id")),
+                  canonical_id(match.get("away_id"))))
         if identity in seen:
             continue
         seen.add(identity)

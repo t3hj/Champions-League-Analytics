@@ -25,6 +25,7 @@ from .espn import (
     parse_team,
 )
 from .form import form_string
+from .models import canonical_id
 from .store import Store
 
 UCL = espn_mod.UCL
@@ -815,10 +816,10 @@ def format_player_report(store, query):
     for event in recent:
         match = store.get_match(event["match_id"])
         if match:
-            if str(match["home_id"]) == str(player["team_id"]):
+            if canonical_id(player["team_id"]) is not None and canonical_id(match["home_id"]) == canonical_id(player["team_id"]):
                 opponent = match["away_name"]
                 venue = "home"
-            elif str(match["away_id"]) == str(player["team_id"]):
+            elif canonical_id(player["team_id"]) is not None and canonical_id(match["away_id"]) == canonical_id(player["team_id"]):
                 opponent = match["home_name"]
                 venue = "away"
             else:
@@ -1045,9 +1046,9 @@ def format_h2h(store, team_a_query, team_b_query):
         lines.append("No past meetings in the cached data.")
         return "\n".join(lines)
     wins_a = sum(1 for m in meetings
-                 if str(m["winner_id"]) == str(team_a["espn_id"]))
+                 if canonical_id(m["winner_id"]) is not None and canonical_id(m["winner_id"]) == canonical_id(team_a["espn_id"]))
     wins_b = sum(1 for m in meetings
-                 if str(m["winner_id"]) == str(team_b["espn_id"]))
+                 if canonical_id(m["winner_id"]) is not None and canonical_id(m["winner_id"]) == canonical_id(team_b["espn_id"]))
     # A draw is no winner, not "not a win for either": a corrupt
     # winner id counted as a draw. Goals are by club id, not by
     # name — a renamed club (Real Madrid CF in an old cache row)
@@ -1057,9 +1058,9 @@ def format_h2h(store, team_a_query, team_b_query):
     def _goals(team):
         total = 0
         for m in meetings:
-            if str(m.get("home_id")) == str(team["espn_id"]):
+            if canonical_id(team["espn_id"]) is not None and canonical_id(m.get("home_id")) == canonical_id(team["espn_id"]):
                 total += m["home_score"]
-            elif str(m.get("away_id")) == str(team["espn_id"]):
+            elif canonical_id(team["espn_id"]) is not None and canonical_id(m.get("away_id")) == canonical_id(team["espn_id"]):
                 total += m["away_score"]
         return total
 
@@ -1099,7 +1100,7 @@ def format_project(store, limit=20):
         fixture = entry["fixture"]
         if fixture is None:
             fixture_text = "-"
-        elif str(fixture["home_id"]) == str(player.get("team_id")):
+        elif canonical_id(player.get("team_id")) is not None and canonical_id(fixture["home_id"]) == canonical_id(player.get("team_id")):
             fixture_text = f"vs {fixture['away_name']} (H)"
         else:
             fixture_text = f"at {fixture['home_name']} (A)"

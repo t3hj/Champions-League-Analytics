@@ -14,6 +14,7 @@ import math
 import requests
 
 from .http_retry import fetch_json
+from .models import canonical_id
 
 SITE_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
 # Standings only work on the /apis/v2/ path, not /apis/site/v2/.
@@ -100,7 +101,7 @@ def _score_value(score):
 
 def parse_team(raw):
     return {
-        "espn_id": str(raw["id"]),
+        "espn_id": canonical_id(raw["id"]) or str(raw["id"]),
         "name": raw.get("displayName") or raw.get("name"),
         "abbreviation": raw.get("abbreviation"),
     }
@@ -112,7 +113,7 @@ def parse_standings_entry(raw):
         if isinstance(stat, dict) and stat.get("name") not in stats:
             stats[stat.get("name")] = stat.get("value")
     return {
-        "espn_id": str(raw["team"]["id"]),
+        "espn_id": canonical_id(raw["team"]["id"]) or str(raw["team"]["id"]),
         "name": raw["team"].get("displayName") or raw["team"].get("name"),
         "abbreviation": raw["team"].get("abbreviation"),
         "rank": _as_int(stats.get("rank")),
@@ -147,7 +148,7 @@ def parse_event(raw, league):
          if c.get("homeAway") == "away" and c is not home),
         next((c for c in competitors if c is not home), None))
     if home is None or away is None or \
-            str(home["team"]["id"]) == str(away["team"]["id"]):
+            canonical_id(home["team"]["id"]) is not None and canonical_id(home["team"]["id"]) == canonical_id(away["team"]["id"]):
         # One competitor used to become both sides: a club
         # playing itself 1-1, counting in form and rates.
         raise ValueError("event does not carry two distinct teams")
@@ -165,13 +166,13 @@ def parse_event(raw, league):
         home_score = None
         away_score = None
     return {
-        "espn_id": str(raw["id"]),
+        "espn_id": canonical_id(raw["id"]) or str(raw["id"]),
         "league": league,
         "date": raw.get("date"),
-        "home_id": str(home["team"]["id"]),
+        "home_id": canonical_id(home["team"]["id"]) or str(home["team"]["id"]),
         "home_name": home["team"].get("displayName") or home["team"].get("name"),
         "home_score": home_score,
-        "away_id": str(away["team"]["id"]),
+        "away_id": canonical_id(away["team"]["id"]) or str(away["team"]["id"]),
         "away_name": away["team"].get("displayName") or away["team"].get("name"),
         "away_score": away_score,
         "state": state,
@@ -192,7 +193,7 @@ def parse_athlete(raw):
         last = team_ref.split("?")[0].rstrip("/").split("/")[-1]
         team_id = last if last.isdigit() else None
     return {
-        "espn_id": str(raw["id"]),
+        "espn_id": canonical_id(raw["id"]) or str(raw["id"]),
         "name": raw.get("fullName") or raw.get("displayName"),
         "position": position.get("abbreviation"),
         "position_name": position.get("name"),
@@ -285,7 +286,7 @@ def parse_roster_starts(summary):
             continue
         team = roster.get("team")
         team = team if isinstance(team, dict) else {}
-        team_id = str(team.get("id")) if team.get("id") else None
+        team_id = canonical_id(team.get("id"))
         entries = roster.get("roster")
         for entry in entries if isinstance(entries, list) else []:
             if not isinstance(entry, dict):
@@ -294,7 +295,7 @@ def parse_roster_starts(summary):
             athlete = athlete if isinstance(athlete, dict) else {}
             if not athlete.get("id"):
                 continue
-            key = (str(athlete["id"]), team_id)
+            key = (canonical_id(athlete["id"]), team_id)
             if key in seen:
                 continue
             seen.add(key)
@@ -306,7 +307,7 @@ def parse_roster_starts(summary):
                 and flag.strip().lower() in ("true", "1", "yes"))
             starts.append(
                 {
-                    "athlete_id": str(athlete["id"]),
+                    "athlete_id": canonical_id(athlete["id"]) or str(athlete["id"]),
                     "team_id": team_id,
                     "starter": starter,
                 }
@@ -330,7 +331,7 @@ def parse_injuries(raw):
             continue
         injuries.append(
             {
-                "athlete_id": str(athlete["id"]),
+                "athlete_id": canonical_id(athlete["id"]) or str(athlete["id"]),
                 "name": athlete.get("displayName"),
                 "status": item.get("status") or item.get("type") or "injured",
                 "detail": item.get("details") or item.get("description") or "",
@@ -361,11 +362,11 @@ def parse_key_events(summary):
     def add(athlete, event_type):
         if not isinstance(athlete, dict) or not athlete.get("id"):
             return
-        key = (str(athlete["id"]), event_type)
+        key = (canonical_id(athlete["id"]), event_type)
         seq = counts.get(key, 0)
         counts[key] = seq + 1
         events.append({
-            "athlete_id": str(athlete["id"]),
+            "athlete_id": canonical_id(athlete["id"]) or str(athlete["id"]),
             "name": athlete.get("displayName"),
             "event_type": event_type,
             "seq": seq,
@@ -397,7 +398,7 @@ def parse_key_events(summary):
             # Nobody assists their own goal.
             if not (isinstance(scorer, dict)
                     and isinstance(assister, dict)
-                    and str(scorer.get("id")) == str(assister.get("id"))):
+                    and canonical_id(scorer.get("id")) is not None and canonical_id(scorer.get("id")) == canonical_id(assister.get("id"))):
                 add(assister, "assist")
         elif etype == "yellow-card":
             add(athlete_at(participants, 0), "yellow")
