@@ -149,6 +149,19 @@ class TestProjection(unittest.TestCase):
         self.assertGreater(total_m, 4.0)  # appearance + goals at least
         self.assertEqual(breakdown_m["opponent"], "83")  # Barcelona next
 
+    def test_no_projection_for_a_fixture_his_club_is_not_in(self):
+        # A stale team_id (or the wrong fixture handed in) used
+        # to price the player as an away player in a match his
+        # club is not playing.
+        player = {"espn_id": "231388", "position": "F", "team_id": "86"}
+        foreign = {"espn_id": "x", "home_id": "83", "away_id": "148"}
+        total, breakdown = expected_points(
+            self.store, player,
+            {"appearances": 5, "starts": 5, "minutes": 450},
+            fixture=foreign)
+        self.assertIsNone(total)
+        self.assertIsNone(breakdown)
+
     def test_projection_counts_recoveries_cards_and_conceded(self):
         # Recoveries score 1 per 3 and are worth ~1.5 pts a game
         # to a midfielder; omitting them (and yellow cards, and

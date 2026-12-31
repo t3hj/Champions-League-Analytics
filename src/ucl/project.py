@@ -431,10 +431,16 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
         opponent_id = fixture["away_id"]
         home_factor = 1.1
         is_home = True
-    else:
+    elif str(fixture["away_id"]) == str(player.get("team_id")):
         opponent_id = fixture["home_id"]
         home_factor = 0.95
         is_home = False
+    else:
+        # The player's club is not in this fixture (a stale
+        # team_id after a transfer, or the wrong fixture handed
+        # in): the else branch used to price him as an away
+        # player in a match he cannot play in.
+        return None, None
 
     averages = league_averages(store, cache=cache)
     opp_defence = team_defence(store, opponent_id, cache=cache)
