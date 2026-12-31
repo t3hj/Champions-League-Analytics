@@ -908,8 +908,10 @@ function fantasyPoolPoints(name) {
   return entry ? entry.expected_points : null;
 }
 
-function fantasyAddPlayer(name) {
-  var entry = POOL[name];
+function fantasyAddPlayer(name, team) {
+  var entry = (DATA.players || []).filter(function (p) {
+    return p.player === name && (!team || p.team === team);
+  })[0] || POOL[name];
   if (!entry) return "Player not found.";
   if (FSTATE.squad.some(function (p) { return p.name === name; })) return name + " is already in your squad.";
   if (FSTATE.squad.length >= 15) return "Your squad already has 15 players.";
@@ -1010,7 +1012,7 @@ function renderFantasy() {
       "<br><span class='psub'>" + esc(p.team) + " · " + esc(p.position) + " · " + esc(p.fixture) + csChip(p) + "</span>" + injuryDetail(p) +
       fixtureStrip(p) + breakdownLine(p) +
       "</span><span class='ppts'>" + p.expected_points.toFixed(2) + " pts</span>" +
-      "<button class='add-btn' data-player='" + esc(p.player) + "'" + (disabled ? " disabled" : "") + ">" + why + "</button></li>";
+      "<button class='add-btn' data-player='" + esc(p.player) + "' data-team='" + esc(p.team) + "'" + (disabled ? " disabled" : "") + ">" + why + "</button></li>";
   });
   html += "</ul>";
   // Squad display, grouped by position.
@@ -1056,7 +1058,7 @@ function renderFantasy() {
     // one: taking a club's third slot early can block a better
     // player later. The headline Best XI is exact (min-cost
     // flow in xi.py); this button does not claim to be.
-    var counts = { G: 0, D: 0, M: 0, F: 0 }, clubs = {}, picked = [];
+    var counts = { G: 0, D: 0, M: 0, F: 0 }, clubs = {}, picked = [], pickedNames = {};
     (DATA.players || []).slice()
       .filter(function (x) { return !(x.discipline && x.discipline.suspended); })
       // Exported expected_points already carry the DOUBT
@@ -1065,9 +1067,14 @@ function renderFantasy() {
       .sort(function (a, b) { return b.expected_points - a.expected_points; })
       .forEach(function (x) {
         if (picked.length >= 15) return;
+        // Squad state is keyed by name, so picking both
+        // same-name players built a squad its own validator
+        // then rejected as a duplicate.
+        if (pickedNames[x.player]) return;
         if (counts[x.position] >= F_SQUAD_COUNTS[x.position]) return;
         if ((clubs[x.team] || 0) >= F_MAX_PER_CLUB) return;
         counts[x.position]++; clubs[x.team] = (clubs[x.team] || 0) + 1;
+        pickedNames[x.player] = true;
         picked.push({ name: x.player, position: x.position, team: x.team });
       });
     FSTATE.squad = picked;
@@ -1083,7 +1090,7 @@ function renderFantasy() {
   });
   body.querySelectorAll(".add-btn[data-player]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var err = fantasyAddPlayer(btn.getAttribute("data-player"));
+      var err = fantasyAddPlayer(btn.getAttribute("data-player"), btn.getAttribute("data-team"));
       if (err) document.getElementById("fantasy-err").textContent = err;
     });
   });
@@ -1315,6 +1322,10 @@ function fantasySuggestions(rec) {
       if (inSquad[p.player] || p.position !== mine.position) return;
       if ((clubs[p.team] || 0) >= F_MAX_PER_CLUB) return;
       if (p.discipline && p.discipline.suspended) return;
+      // The Python mirror skips ruled-out players; this copy
+      // only checked discipline, so an OUT player in an older
+      // or hand-built pool could be suggested as the upgrade.
+      if (p.injury_status === "OUT" || p.injury_status === "SUSPENDED") return;
       if (!best || p.expected_points > best.expected_points) best = p;
     });
     if (!best) return;
