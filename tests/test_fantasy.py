@@ -256,6 +256,36 @@ class TestSuggestions(unittest.TestCase):
         squad = _valid_squad()
         self.assertEqual(suggest_transfers(squad, self._pool(), ["Ghost"]), [])
 
+    def test_starter_missing_from_pool_still_gets_a_suggestion(self):
+        # The export pool excludes OUT players, so the injured
+        # starter is the one with no pool entry — and he was the
+        # one starter who never got a transfer suggestion.
+        squad = _valid_squad()
+        pool = [
+            {"player": "FW Star", "position": "F", "team": "Inter",
+             "expected_points": 9.0},
+        ]
+        out = suggest_transfers(squad, pool, ["FW One"])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["in"], "FW Star")
+        self.assertEqual(out[0]["out_points"], 0.0)
+        self.assertEqual(out[0]["gain"], 9.0)
+
+    def test_ruled_out_bench_cover_is_not_the_baseline(self):
+        # Bench FW Three projects 8.6 but is OUT: starting him is
+        # not free cover, so the gain is measured against the
+        # starter's 8.0, not the ruled-out man's 8.6.
+        squad = _valid_squad()
+        pool = self._pool() + [
+            {"player": "FW Three", "position": "F",
+             "team": "Bayern Munich", "expected_points": 8.6,
+             "injury_status": "OUT"},
+        ]
+        out = suggest_transfers(squad, pool, ["FW One"])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["gain"], 1.0)
+        self.assertIsNone(out[0]["bench_alternative"])
+
 
 class TestIdentityCollisions(unittest.TestCase):
     def test_same_name_different_clubs_are_two_players(self):

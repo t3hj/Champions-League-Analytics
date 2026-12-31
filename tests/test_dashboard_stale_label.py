@@ -102,6 +102,15 @@ class StaleLabelTest(unittest.TestCase):
         self.assertIn('String(a.player_id) === pid', self.html)
         self.assertIn('player_id: alt.player_id || null', self.html)
 
+    def test_suggestion_for_starter_missing_from_pool(self):
+        # The pool excludes OUT players; the injured starter has
+        # no pool entry and must still get a suggestion, priced
+        # from zero against bench cover that is not ruled out.
+        self.assertIn("if (!mine && !squadEntry) return;", self.html)
+        self.assertIn("var baseline = outPoints, benchAlt = null;",
+                      self.html)
+        self.assertIn("Ruled-out bench cover is not cover.", self.html)
+
     def test_duplicate_banner_warnings_are_shown_once(self):
         self.assertIn("warnings.indexOf(warning) === index", self.html)
 

@@ -1330,15 +1330,29 @@ function fantasySuggestions(rec) {
   var out = [];
   rec.xi.forEach(function (name) {
     var mine = POOL[name];
-    if (!mine) return;
+    // The pool excludes OUT players, so a starter with no pool
+    // entry is the one who most needs replacing: he projects
+    // zero, and his position comes from the squad entry.
+    // Mirrors fantasy.suggest_transfers.
+    var squadEntry = null;
+    FSTATE.squad.forEach(function (s) {
+      if (s.name === name && !squadEntry) squadEntry = s;
+    });
+    if (!mine && !squadEntry) return;
+    var pos = mine ? mine.position : squadEntry.position;
+    var outPoints = mine && mine.injury_status !== "OUT" &&
+      mine.injury_status !== "SUSPENDED" &&
+      !(mine.discipline && mine.discipline.suspended)
+      ? mine.expected_points : 0;
     var clubs = {};
     FSTATE.squad.forEach(function (s) {
       if (s.name === name) return;
+      if (!s.team || s.team === "?") return;
       clubs[s.team] = (clubs[s.team] || 0) + 1;
     });
     var best = null;
     (DATA.players || []).forEach(function (p) {
-      if (inSquad[p.player] || p.position !== mine.position) return;
+      if (inSquad[p.player] || p.position !== pos) return;
       if ((clubs[p.team] || 0) >= F_MAX_PER_CLUB) return;
       if (p.discipline && p.discipline.suspended) return;
       // The Python mirror skips ruled-out players; this copy
@@ -1352,11 +1366,15 @@ function fantasySuggestions(rec) {
     // (starter or bench cover): starting the bench man is free,
     // so a transfer only gains the excess over him. Mirrors
     // fantasy.suggest_transfers.
-    var baseline = mine.expected_points, benchAlt = null;
+    var baseline = outPoints, benchAlt = null;
     FSTATE.squad.forEach(function (s) {
       if (rec.xi.indexOf(s.name) !== -1) return;
       var entry = POOL[s.name];
-      if (!entry || entry.position !== mine.position) return;
+      if (!entry || entry.position !== pos) return;
+      // Ruled-out bench cover is not cover.
+      if (entry.injury_status === "OUT" ||
+          entry.injury_status === "SUSPENDED" ||
+          (entry.discipline && entry.discipline.suspended)) return;
       if (entry.expected_points > baseline) {
         baseline = entry.expected_points; benchAlt = s.name;
       }
@@ -1365,7 +1383,7 @@ function fantasySuggestions(rec) {
     if (gain <= 0) return;
     out.push({
       out: name, in: best.player, gain: gain,
-      inPoints: best.expected_points, outPoints: mine.expected_points,
+      inPoints: best.expected_points, outPoints: outPoints,
       inTeam: best.team, inDoubt: best.injury_status === "DOUBT",
       baselinePoints: baseline, benchAlternative: benchAlt
     });

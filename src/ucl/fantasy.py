@@ -263,7 +263,11 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
 
     `pool` entries are dicts with "player", "position", "team",
     "expected_points" and optional "injury_status" (OUT players
-    never appear in the pool — the export excludes them). DOUBT
+    never appear in the pool — the export excludes them, which is
+    exactly why a starter missing from the pool still gets a
+    suggestion: he is the player who most needs replacing, and
+    skipping him left the injured starter with no suggestion at
+    all. His baseline is the bench cover, or zero). DOUBT
     players are suggested only if they still project higher, and
     are flagged so the dashboard can show the doubt. A suggestion
     never breaks the 3-per-club rule: a candidate whose club would
@@ -323,6 +327,13 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
              and p not in xi_entries), None)
         if match is not None:
             xi_entries.append(match)
+    def _ruled_out(entry):
+        disc = entry.get("discipline")
+        return (
+            entry.get("injury_status") in ("OUT", "SUSPENDED")
+            or (isinstance(disc, dict) and disc.get("suspended"))
+        )
+
     suggestions = []
     for name in xi_names:
         starter = next(
@@ -332,9 +343,20 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 else next((e for e in pool
                            if e.get("player") == name
                            and _points(e) is not None), None))
-        if mine is None:
+        if mine is None and starter is None:
             continue
-        pos = _norm_position(mine)
+        # A starter with no pool entry (ruled out, no fixture, or
+        # an eliminated club — the export pool excludes all
+        # three) projects zero this matchday; his position comes
+        # from the squad entry. A ruled-out starter handed in
+        # with a projection is zero too: he cannot score it.
+        out_points = (
+            0.0 if mine is None or _ruled_out(mine)
+            else _points(mine))
+        pos = _norm_position(mine) if mine is not None else (
+            _norm_position(starter))
+        if pos not in SQUAD_COUNTS:
+            continue
         # Club counts after the outgoing player leaves the squad:
         # only him, not every squad player who shares his name.
         clubs = {}
@@ -355,10 +377,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             entry_club = _known_club(entry.get("team"))
             if entry_club and clubs.get(entry_club, 0) >= MAX_PER_CLUB:
                 continue
-            disc = entry.get("discipline")
-            if isinstance(disc, dict) and disc.get("suspended"):
-                continue
-            if entry.get("injury_status") in ("OUT", "SUSPENDED"):
+            if _ruled_out(entry):
                 # The export pool excludes them; a pool handed in
                 # from elsewhere must not suggest a ruled-out
                 # player as the upgrade.
@@ -375,14 +394,18 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             if any(player is xi_player for xi_player in xi_entries):
                 continue
             entry = _pool_entry_for(player)
-            if entry is None:
+            if entry is None or _ruled_out(entry):
+                # Ruled-out bench cover is not cover: starting
+                # him is not free, it is impossible, and pricing
+                # the transfer against his projection hid the
+                # gain from replacing the starter.
                 continue
             if _norm_position(entry) != pos:
                 continue
             if (bench_best is None
                     or _points(entry) > _points(bench_best)):
                 bench_best = entry
-        baseline = _points(mine)
+        baseline = out_points
         bench_name = None
         if bench_best is not None and _points(bench_best) > baseline:
             baseline = _points(bench_best)
@@ -403,7 +426,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                           if _pool_id(best) else None),
                 "gain": gain,
                 "in_points": _points(best),
-                "out_points": _points(mine),
+                "out_points": out_points,
                 "in_team": best["team"],
                 "in_doubt": best.get("injury_status") == "DOUBT",
                 "baseline_points": baseline,
