@@ -502,6 +502,28 @@ class TestProjection(unittest.TestCase):
             team_defence(Stub([self_match]), "1"),
             {"conceded_per_game": 1.5, "clean_sheet_rate": 0.3})
 
+    def test_implausible_scoreline_is_missing_not_a_rate(self):
+        from ucl.project import _team_attack, _team_defence
+
+        class Stub:
+            def matches_for_team(self, *args, **kwargs):
+                return [{"espn_id": "m1", "home_id": "1",
+                         "away_id": "2", "home_score": 100,
+                         "away_score": 0, "date": "2026-11-01"}]
+
+            def season_start(self, league=None):
+                return "2026-09-01"
+
+            def standings(self, league):
+                return [{"played": 8, "goals_for": 12}]
+
+        self.assertEqual(
+            _team_attack(Stub(), "1", "uefa.champions"),
+            {"scored_per_game": 1.5})
+        self.assertEqual(
+            _team_defence(Stub(), "2", "uefa.champions"),
+            {"conceded_per_game": 1.5, "clean_sheet_rate": 0.3})
+
     def test_implausible_league_average_falls_back(self):
         class Stub:
             def __init__(self, rows):

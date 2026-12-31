@@ -368,6 +368,22 @@ def team_defence(store, team_id, league="uefa.champions", cache=None):
     return result
 
 
+def _match_score(value):
+    """A plausible whole score, or None. A fractional score is
+    corrupt, not 1.5 goals; so is 100-0, which priced a
+    defender at -183 points through the conceded floor."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        score = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if (not math.isfinite(score) or score < 0 or score > 15
+            or not score.is_integer()):
+        return None
+    return score
+
+
 def _team_defence(store, team_id, league, cache=None):
     matches = _unique_team_matches(
         store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league)),
@@ -387,17 +403,8 @@ def _team_defence(store, team_id, league, cache=None):
         # A finished match with no score is missing data, not
         # a 0-0: it counted as a clean sheet and dragged the
         # conceded rate down. Corrupt scores are missing too.
-        if score is None or isinstance(score, bool):
-            continue
-        try:
-            score = float(score)
-        except (TypeError, ValueError):
-            continue
-        # A fractional score is corrupt, not 1.5 goals conceded:
-        # it dragged the defence/attack rate to a record no
-        # match produced.
-        if (not math.isfinite(score) or score < 0
-                or not score.is_integer()):
+        score = _match_score(score)
+        if score is None:
             continue
         games += 1
         conceded += score
@@ -442,17 +449,8 @@ def _team_attack(store, team_id, league, cache=None):
             score = match.get("away_score")
         else:
             continue
-        if score is None or isinstance(score, bool):
-            continue
-        try:
-            score = float(score)
-        except (TypeError, ValueError):
-            continue
-        # A fractional score is corrupt, not 1.5 goals conceded:
-        # it dragged the defence/attack rate to a record no
-        # match produced.
-        if (not math.isfinite(score) or score < 0
-                or not score.is_integer()):
+        score = _match_score(score)
+        if score is None:
             continue
         games += 1
         scored += score
