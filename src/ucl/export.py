@@ -10,7 +10,7 @@ from pathlib import Path
 from .form import form_string
 from .elimination import team_status, zone_label
 from .injury_health import injury_health
-from .models import canonical_id
+from .models import canonical_id, name_key
 from .points import CLEAN_SHEET_POINTS
 
 UCL = "uefa.champions"
@@ -431,14 +431,34 @@ def _payload_problems(payload, existing):
         existing = None
     table = _rows(payload.get("table"))
     players = _rows(payload.get("players"))
-    team_names = [row.get("team") for row in table
-                  if isinstance(row.get("team"), str) and row.get("team")]
+    # Identity, not raw spelling: "Arsenal"/"arsenal " and
+    # player_id "01"/1 (or 0/"0", dropped by a truthiness
+    # filter) published as two teams/players.
+    team_names = [name_key(row.get("team")) for row in table
+                  if name_key(row.get("team"))]
     if len(team_names) != len(set(team_names)):
         problems.append("table lists the same team more than once")
-    player_ids = [str(row.get("player_id")) for row in players
-                  if row.get("player_id")]
+    player_ids = [canonical_id(row.get("player_id"))
+                  for row in players
+                  if canonical_id(row.get("player_id")) is not None]
     if len(player_ids) != len(set(player_ids)):
         problems.append("player pool lists the same player twice")
+    xi = payload.get("xi")
+    if xi:
+        xi_players = _rows(xi.get("players")) \
+            if isinstance(xi, dict) else []
+        xi_ids = [canonical_id(row.get("player_id"))
+                  for row in xi_players
+                  if canonical_id(row.get("player_id")) is not None]
+        # An XI object with no (or duplicated) players and a
+        # captain outside it passed as a headline XI.
+        if len(xi_players) != 11 or len(xi_ids) != len(set(xi_ids)):
+            problems.append("best XI does not list 11 distinct players")
+        captain = name_key(xi.get("captain")) \
+            if isinstance(xi, dict) else None
+        if captain and captain not in {
+                name_key(row.get("player")) for row in xi_players}:
+            problems.append("best XI captain is not in the XI")
     if not table:
         problems.append("table is empty")
     # Freshness is checked whether or not a previous export

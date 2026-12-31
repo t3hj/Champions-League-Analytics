@@ -343,7 +343,12 @@ class TestExportXi(unittest.TestCase):
         now = datetime.now(timezone.utc).isoformat()
         payload = {"table": [{"team": "A"}],
                    "players": [{"player_id": "1"}],
-                   "xi": {"formation": "4-3-3"},
+                   "xi": {"formation": "4-3-3",
+                          "captain": "P0",
+                          "players": [
+                              {"player": "P%d" % i,
+                               "player_id": str(i)}
+                              for i in range(11)]},
                    "generated_at": now}
         # A list predecessor crashed .get; a string "table"
         # counted its characters as teams in the shrink check.
@@ -361,6 +366,20 @@ class TestExportXi(unittest.TestCase):
         problems = _payload_problems(duplicated, None)
         self.assertTrue(any("same team" in p for p in problems))
         self.assertTrue(any("same player" in p for p in problems))
+        # Respelled identities are the same team/player, and
+        # an XI shell is not a headline XI.
+        respelled = {"table": [{"team": "Arsenal"},
+                               {"team": "arsenal "}],
+                     "players": [{"player_id": "01"},
+                                 {"player_id": 1},
+                                 {"player_id": 0},
+                                 {"player_id": "0"}],
+                     "xi": {"players": [], "captain": "Nobody"},
+                     "generated_at": now}
+        problems = _payload_problems(respelled, None)
+        self.assertTrue(any("same team" in p for p in problems))
+        self.assertTrue(any("same player" in p for p in problems))
+        self.assertTrue(any("11 distinct" in p for p in problems))
 
 
     def test_no_xi_never_publishes_even_without_a_predecessor(self):
