@@ -57,7 +57,16 @@ def canonical_id(value):
 
 _NAME_FOLDS = {"ø": "o", "ł": "l", "đ": "d", "ß": "ss",
                "æ": "ae", "œ": "oe", "þ": "th", "ı": "i",
-               "ð": "d", "ŋ": "n", "ħ": "h", "ŧ": "t"}
+               "ð": "d", "ŋ": "n", "ħ": "h", "ŧ": "t",
+               # Cyrillic/Greek lookalikes are how a corrupt or
+               # hostile feed spells one footballer as two:
+               # "Pedrinhо" with a Cyrillic о keyed apart from
+               # "Pedrinho" and filled a second XI slot.
+               "а": "a", "е": "e", "о": "o", "р": "p", "с": "c",
+               "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s",
+               "һ": "h", "ԁ": "d", "ο": "o", "α": "a", "ε": "e",
+               "ι": "i", "κ": "k", "ν": "v", "ρ": "p", "τ": "t",
+               "υ": "u", "χ": "x"}
 
 
 def name_key(value):
@@ -68,8 +77,21 @@ def name_key(value):
     "Jean-Pierre" beside "Jean Pierre" were two players."""
     if not isinstance(value, str):
         return None
+    # Invisible characters are not part of a name: a zero-width
+    # space or bidi control inside "Pedrinho" keyed him apart
+    # from himself, the same trick the receipts redactor strips.
+    value = "".join(
+        char for char in value
+        if ord(char) not in (0x200B, 0x200C, 0x200D, 0x200E,
+                             0x200F, 0x00AD, 0x180E, 0xFEFF, 0x061C)
+        and not 0x2060 <= ord(char) <= 0x2064
+        and not 0x202A <= ord(char) <= 0x202E
+        and not 0x2066 <= ord(char) <= 0x2069)
+    # The acute accent goes before NFKD, which decomposes it
+    # into a space plus a combining mark and splits O'Neil.
     folded = "".join(
-        _NAME_FOLDS.get(char, char) for char in value.lower())
+        _NAME_FOLDS.get(char, char)
+        for char in value.lower().replace("\u00b4", ""))
     plain = "".join(
         char for char in unicodedata.normalize("NFKD", folded)
         if not unicodedata.combining(char))
@@ -78,9 +100,13 @@ def name_key(value):
     # the modifier-letter apostrophe is O'Neil's too.
     for dash in "-_\u2010\u2011\u2012\u2013\u2014\u00b7\u2027/":
         plain = plain.replace(dash, " ")
-    plain = plain.replace("'", "").replace("`", "") \
-        .replace("\u2019", "").replace("\u02bc", "") \
-        .replace("\u2032", "").replace(".", "")
+    # Every apostrophe spelling, including the acute accent
+    # (which NFKD turns into a space, splitting O'Neil in
+    # two) and the modifier half-ring feeds also write.
+    for apostrophe in ("'", "`", "\u2019", "\u02bc", "\u2032",
+                       "\u00b4", "\u02bb", "\u02b9", "\u2018"):
+        plain = plain.replace(apostrophe, "")
+    plain = plain.replace(".", "")
     key = " ".join(plain.split()).casefold()
     return key or None
 

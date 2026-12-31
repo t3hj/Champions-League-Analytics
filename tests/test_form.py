@@ -155,6 +155,19 @@ class TestCanonicalIdentityRound32(unittest.TestCase):
         self.assertEqual(name_key("Al\u00b7Sadd"), name_key("Al Sadd"))
         self.assertEqual(
             name_key("O\u02bcNeil"), name_key("O'Neil"))
+        # Invisible characters, lookalike letters and the
+        # remaining apostrophe spellings are one footballer,
+        # not a second XI slot.
+        self.assertEqual(
+            name_key("Pedri\u200bnho"), name_key("Pedrinho"))
+        self.assertEqual(
+            name_key("Pedrinho\u202e"), name_key("Pedrinho"))
+        self.assertEqual(
+            name_key("Pedrinh\u043e"), name_key("Pedrinho"))
+        self.assertEqual(
+            name_key("O\u00b4Neil"), name_key("O'Neil"))
+        self.assertEqual(
+            name_key("O\u02bbNeil"), name_key("O'Neil"))
         self.assertEqual(
             instant("2026-11-24T22:00z"),
             instant("2026-11-24T22:00Z"))
