@@ -106,6 +106,31 @@ def _club_key(team):
     return known.casefold() if known else None
 
 
+def _name_key(value):
+    """A name as identity: case, spacing and accents are how
+    feeds spell one footballer, not two. " pedrinho" beside
+    "Pedrinho" validated as two squad players."""
+    if not isinstance(value, str):
+        return None
+    import unicodedata
+
+    plain = "".join(
+        char for char in unicodedata.normalize("NFKD", value)
+        if not unicodedata.combining(char))
+    key = " ".join(plain.split()).casefold()
+    return key or None
+
+
+def _player_id(player):
+    # Id 0 is an id; True is not.
+    for key in ("player_id", "id"):
+        value = player.get(key)
+        if value is not None and not isinstance(value, bool) \
+                and str(value) != "":
+            return str(value)
+    return None
+
+
 def _identity(player):
     """Who a squad/pool entry is. Names collide — two Pedrinhos
     play in this competition — so identity is the player id
@@ -114,33 +139,35 @@ def _identity(player):
     both of them."""
     if not isinstance(player, dict):
         return ("name", None)
-    player_id = player.get("player_id") or player.get("id")
-    if player_id:
-        return ("id", str(player_id))
+    player_id = _player_id(player)
+    if player_id is not None:
+        return ("id", player_id)
     # Without an id, name alone: the same name at another club
     # may be the same player after a transfer, and treating him
     # as a second footballer would duplicate him.
-    name = player.get("name") or player.get("player")
-    return ("name", name)
+    return ("name", _name_key(player.get("name") or player.get("player")))
 
 
 def _same_player(a, b):
     if not isinstance(a, dict) or not isinstance(b, dict):
         return False
-    a_id = a.get("player_id") or a.get("id")
-    b_id = b.get("player_id") or b.get("id")
-    if a_id and b_id:
+    a_id = _player_id(a)
+    b_id = _player_id(b)
+    if a_id is not None and b_id is not None:
         # Two different ids are two footballers, even with the
         # same name: the name fallback below called the second
         # Pedrinho "already in the squad" and blocked the swap.
-        return str(a_id) == str(b_id)
-    if _identity(a) == _identity(b):
-        return True
-    # One side may carry an id the other lacks; name plus club
-    # still identifies the same footballer.
-    a_name = a.get("name") or a.get("player")
-    b_name = b.get("name") or b.get("player")
-    return bool(a_name) and a_name == b_name
+        return a_id == b_id
+    a_name = _name_key(a.get("name") or a.get("player"))
+    b_name = _name_key(b.get("name") or b.get("player"))
+    if not a_name or a_name != b_name:
+        return False
+    # Name alone when an id is missing on either side: the
+    # same name at another club may be the same player after
+    # a transfer with a stale squad label, and duplicating
+    # him is worse than blocking a namesake. With ids on
+    # both sides (above) namesakes are told apart exactly.
+    return True
 
 
 def validate_squad(squad):
@@ -209,15 +236,23 @@ def validate_xi(xi_names, squad, formation):
     squad = _players(squad)
     if len(xi_names) != 11:
         errors.append(f"The starting XI has {len(xi_names)} players, not 11.")
-    if len(set(xi_names)) != len(xi_names):
+    # Names as identity, normalised: "Pedrinho" and
+    # " pedrinho" in one XI is one player twice, and either
+    # spelling finds him in the squad.
+    name_keys = [_name_key(n) for n in xi_names]
+    if len(set(name_keys)) != len(name_keys):
         errors.append("The starting XI has a player twice.")
-    by_name = {p.get("name"): p for p in squad}
+    by_name = {}
+    for player in squad:
+        by_name.setdefault(
+            _name_key(player.get("name") or player.get("player")),
+            player)
     for name in xi_names:
-        if name not in by_name:
+        if _name_key(name) not in by_name:
             errors.append(f"{name} is in the XI but not in the squad.")
     counts = {"G": 0, "D": 0, "M": 0, "F": 0}
     for name in xi_names:
-        player = by_name.get(name)
+        player = by_name.get(_name_key(name))
         if player is None:
             continue
         pos = _norm_position(player)
@@ -309,7 +344,11 @@ def apply_transfer(squad, out_name, in_player):
     squad = _players(squad)
     if not isinstance(in_player, dict):
         raise ValueError("The incoming player is not a player record.")
-    out = next((p for p in squad if p.get("name") == out_name), None)
+    out = next(
+        (p for p in squad
+         if _name_key(p.get("name") or p.get("player"))
+         and _name_key(p.get("name") or p.get("player"))
+         == _name_key(out_name)), None)
     if out is None:
         raise ValueError(f"{out_name} is not in the squad.")
     # Two unknown positions compared equal and passed: a
@@ -337,15 +376,8 @@ def apply_transfer(squad, out_name, in_player):
             raise ValueError(
                 f"That would be {club_count + 1} players from "
                 f"{in_club} (maximum {MAX_PER_CLUB} per club).")
-    replaced = []
-    done = False
-    for player in squad:
-        if not done and player.get("name") == out_name:
-            replaced.append(in_player)
-            done = True
-        else:
-            replaced.append(player)
-    return replaced
+    return [in_player if player is out else player
+            for player in squad]
 
 
 def suggest_transfers(squad, pool, xi_names, limit=5):
@@ -421,20 +453,21 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     # overwrite the first, so the starter was priced as his
     # namesake and neither could ever be suggested.
     def _pool_id(entry):
-        return entry.get("player_id") or entry.get("id")
+        return _player_id(entry)
 
     def _matches(squad_player, entry):
-        squad_id = squad_player.get("player_id") or squad_player.get("id")
+        squad_id = _player_id(squad_player)
         entry_id = _pool_id(entry)
-        if squad_id and entry_id:
-            return str(squad_id) == str(entry_id)
-        name = squad_player.get("name") or squad_player.get("player")
-        if name != entry.get("player"):
+        if squad_id is not None and entry_id is not None:
+            return squad_id == entry_id
+        name = _name_key(
+            squad_player.get("name") or squad_player.get("player"))
+        if not name or name != _name_key(entry.get("player")):
             return False
         # No ids to separate them: same name at a different club
         # is a different player when both clubs are known.
-        squad_team = squad_player.get("team")
-        entry_team = entry.get("team")
+        squad_team = _club_key(squad_player.get("team"))
+        entry_team = _club_key(entry.get("team"))
         return not (squad_team and entry_team
                     and squad_team != entry_team)
 
@@ -739,14 +772,10 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             suggestions.append(
             {
                 "out": name,
-                "out_id": (str(starter.get("player_id")
-                               or starter.get("id"))
-                           if starter is not None
-                           and (starter.get("player_id")
-                                or starter.get("id")) else None),
+                "out_id": (_player_id(starter)
+                           if starter is not None else None),
                 "in": best["player"],
-                "in_id": (str(_pool_id(best))
-                          if _pool_id(best) else None),
+                "in_id": _pool_id(best),
                 "gain": gain,
                 "in_points": _points(best),
                 "out_points": out_points,

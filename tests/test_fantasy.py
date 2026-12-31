@@ -684,3 +684,27 @@ class TestDuplicatePoolRow(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertEqual(out[0]["out_points"], 8.0)
         self.assertEqual(out[0]["gain"], 2.0)
+
+
+class TestNameIdentity(unittest.TestCase):
+    def test_name_spellings_are_one_player(self):
+        # " pedrinho" beside "Pedrinho" validated as two
+        # squad players, and the outgoing lookup needed the
+        # exact spelling.
+        squad = (
+            [{"name": "G1", "position": "G", "team": "T1"},
+             {"name": "G2", "position": "G", "team": "T2"}]
+            + [{"name": f"D{i}", "position": "D", "team": f"T{i+3}"}
+               for i in range(5)]
+            + [{"name": f"M{i}", "position": "M", "team": f"T{i+8}"}
+               for i in range(5)]
+            + [{"name": "Pedrinho", "position": "F", "team": "T13"},
+               {"name": " pedrinho", "position": "F", "team": "T13"},
+               {"name": "F3", "position": "F", "team": "T14"}])
+        self.assertIn("The squad has a player twice.",
+                      validate_squad(squad))
+        replaced = apply_transfer(
+            squad, "PEDRINHO",
+            {"name": "New Forward", "position": "F",
+             "team": "Other", "player_id": 99})
+        self.assertEqual(replaced[-3]["name"], "New Forward")
