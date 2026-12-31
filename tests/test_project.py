@@ -689,6 +689,29 @@ class TestParticipation(unittest.TestCase):
         self.assertIn("started 1 of last 3", detail)
         self.assertIn("229 minutes in 6 team games", detail)
 
+    def test_one_team_roster_does_not_bench_the_opponents(self):
+        # 23 records is one squad. At the old >=22 bar that
+        # roster counted as complete, so a player from the
+        # other team with no record read as benched in all
+        # three recent games instead of unknown.
+        from ucl.project import participation_profile
+
+        matches = [
+            {"espn_id": str(i), "date": "2026-09-0%d" % i,
+             "home_id": "1", "away_id": "2"}
+            for i in (1, 2, 3)]
+        profile = participation_profile(
+            self.store,
+            {"espn_id": "9", "team_id": "1"},
+            {"appearances": 3, "starts": 3, "minutes": 270},
+            team_matches=matches,
+            starts_by_match={"1": True},
+            roster_counts={"1": 23, "2": 23, "3": 23},
+        )
+        # Only the game he has a record for is known.
+        self.assertEqual(profile["recent_games"], 1)
+        self.assertEqual(profile["recent_starts"], 1)
+
     def test_fringe_player_projects_below_regular(self):
         ranked = rank_players(self.store, limit=10)
         by_name = {e["player"]["name"]: e for e in ranked}

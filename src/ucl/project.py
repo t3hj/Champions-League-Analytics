@@ -172,7 +172,9 @@ def participation_profile(store, player, stats, team_matches=None,
       the zeroes they were.
 
     Roster records are only trusted for a match whose cached
-    roster looks complete (>= 22 records); a player with no
+    roster looks complete (>= 34 records — both squads; one
+    squad alone is 23, and at the old 22 bar a one-team roster
+    read every absent opponent as benched); a player with no
     usable records falls back to season shares alone, and with
     no team context at all to appearance_probability().
     """
@@ -222,7 +224,7 @@ def participation_profile(store, player, stats, team_matches=None,
     )[:3]
     known_recent = [
         m for m in recent
-        if roster_counts.get(str(m["espn_id"]), 0) >= 22
+        if roster_counts.get(str(m["espn_id"]), 0) >= 34
         or str(m["espn_id"]) in starts_by_match
     ]
     # No usable roster record at all for a player who has played
