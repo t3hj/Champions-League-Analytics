@@ -20,6 +20,8 @@ Python · Data Analysis · APIs · JavaScript · Football Analytics
 
 ## Usage
 
+The command output below is a snapshot from December 2026 (Matchday 6 era), kept to show the shape of each report — it is not current data. The live dashboard carries its own as-of date and stale-data banner.
+
 ### Setup
 
 ```bash
@@ -343,6 +345,11 @@ dashboard, so the two stay consistent.
   (points per cost) column. Prices are never invented.
 - Projections and the best XI cover the next gameweek by default; use
   `ucl xi --matchday N` or `--upcoming` for later gameweeks.
+- Players with no UCL appearances this season are not projected and do
+  not appear in the dashboard player pool, so a January signing or a
+  long-term absentee returning to fitness cannot be picked in the
+  squad builder until he has played. That is a gap, stated plainly
+  rather than filled with an invented projection.
 
 ## Project structure
 

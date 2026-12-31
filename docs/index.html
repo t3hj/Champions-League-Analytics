@@ -1638,6 +1638,8 @@ fetch("data.json?v=" + Date.now())
       var generated = data.generated_at ? new Date(data.generated_at) : null;
       if (!generated || isNaN(generated)) {
         warnings.push("This dashboard has no refresh timestamp, so the age of the data below is unknown.");
+      } else if (generated.getTime() - Date.now() > 60 * 60 * 1000) {
+        warnings.push("This dashboard's refresh timestamp is in the future, so the age of the data below cannot be trusted.");
       } else {
         var ageDays = Math.floor((Date.now() - generated.getTime()) / dayMs);
         if (ageDays >= 5) {
@@ -1648,6 +1650,8 @@ fetch("data.json?v=" + Date.now())
       var injuries = data.injuries_updated ? new Date(data.injuries_updated) : null;
       if (!injuries || isNaN(injuries)) {
         warnings.push("Injury data is missing, so ruled-out players may still appear below.");
+      } else if (injuries.getTime() - Date.now() > 60 * 60 * 1000) {
+        warnings.push("The injury data timestamp is in the future, so availability below cannot be trusted.");
       } else if (Date.now() - injuries.getTime() >= 3 * dayMs) {
         warnings.push("Injury data is " + Math.floor((Date.now() - injuries.getTime()) / dayMs) +
           " days old, so availability below may be out of date.");

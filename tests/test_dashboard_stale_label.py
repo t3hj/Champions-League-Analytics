@@ -44,6 +44,12 @@ class StaleLabelTest(unittest.TestCase):
         self.assertIn('scope.indexOf("team:") === 0', self.html)
         self.assertIn("plUpdated || new Date(data.injuries_updated)", self.html)
 
+    def test_future_timestamps_warn_instead_of_looking_fresh(self):
+        # A future generated_at/injuries_updated has a negative
+        # age and would otherwise pass every staleness check.
+        self.assertIn("refresh timestamp is in the future", self.html)
+        self.assertIn("injury data timestamp is in the future", self.html)
+
     def test_duplicate_banner_warnings_are_shown_once(self):
         self.assertIn("warnings.indexOf(warning) === index", self.html)
 
