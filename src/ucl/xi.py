@@ -21,8 +21,9 @@ is not a reason to drop them; the pick simply carries no injury
 signal.
 
 Gameweeks are derived from the fixture calendar: UCL matchdays are
-played over a Tuesday/Wednesday pair, so upcoming fixtures within
-the same Tue/Wed window form one gameweek. Gameweek 0 is the next
+played over a Tuesday/Wednesday pair (the opening matchday runs
+to Thursday), so upcoming fixtures within that window form one
+gameweek. Gameweek 0 is the next
 one; 1 and 2 are the ones after that.
 """
 
@@ -134,7 +135,8 @@ def formation_counts(formation):
 
 
 def gameweek_clusters(store, count=3):
-    """Group upcoming UCL fixtures into gameweeks (Tue/Wed pairs).
+    """Group upcoming UCL fixtures into gameweeks (Tue/Wed pairs,
+    Thursday included for the opening matchday).
     Returns a list of {"label", "date", "fixtures"} — the next
     `count` gameweeks. Labels use the matchday number: teams have
     played N league-phase games, so the next one is matchday N+1."""
@@ -147,7 +149,13 @@ def gameweek_clusters(store, count=3):
         date = (match.get("date") or "")[:10]
         if not date:
             continue
-        if clusters and _days_between(clusters[-1]["date"], date) <= 1:
+        # Two days from the cluster's first date, not one: the
+        # opening matchday runs Tue-Thu, and the Thursday
+        # fixtures formed a phantom next matchday of their own,
+        # pushing every later label (and XI) one matchday out.
+        # Matchdays are a week apart, so a two-day window cannot
+        # merge two real ones.
+        if clusters and _days_between(clusters[-1]["date"], date) <= 2:
             clusters[-1]["fixtures"].append(match)
         else:
             clusters.append({"date": date, "fixtures": [match]})

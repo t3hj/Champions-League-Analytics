@@ -1398,12 +1398,15 @@ function fantasySuggestions(rec) {
 // data is absent (older exports), so the line is hidden.
 function fantasyBestCaptains(rec) {
   if (!DATA.matchday_dates || !DATA.matchday_dates.tue) return null;
-  var tue = DATA.matchday_dates.tue, wed = DATA.matchday_dates.wed;
+  var tue = DATA.matchday_dates.tue;
   function dayOf(name) {
     var entry = POOL[name];
     if (!entry || !entry.fixture_date) return null;
     if (entry.fixture_date === tue) return "tue";
-    if (wed && entry.fixture_date === wed) return "wed";
+    // Any later date is the second captain day: the opening
+    // matchday runs to Thursday, and a Thursday player was
+    // neither day's captain candidate.
+    if (entry.fixture_date > tue) return "wed";
     return null;
   }
   var best = { tue: null, wed: null };

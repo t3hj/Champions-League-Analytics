@@ -176,6 +176,27 @@ class TestGameweeks(unittest.TestCase):
         self.assertEqual(len(clusters[0]["fixtures"]), 2)
         self.assertEqual(len(clusters[1]["fixtures"]), 2)
 
+    def test_clusters_include_thursday_of_opening_matchday(self):
+        # Matchday 1 runs Tue-Thu; the Thursday fixtures formed
+        # a phantom matchday and pushed every later label out.
+        class FakeStore:
+            def upcoming_fixtures(self, league=None, limit=20):
+                return [
+                    {"date": d, "home_id": str(i),
+                     "away_id": str(i + 10)}
+                    for i, d in enumerate([
+                        "2026-09-15", "2026-09-16", "2026-09-17",
+                        "2026-09-29", "2026-09-30"])
+                ]
+
+            def standings(self, league):
+                return [{"played": 0}]
+
+        clusters = gameweek_clusters(FakeStore(), count=3)
+        self.assertEqual(len(clusters), 2)
+        self.assertEqual(len(clusters[0]["fixtures"]), 3)
+        self.assertEqual(clusters[1]["matchday"], 2)
+
     def test_best_xi_shape_and_club_cap(self):
         xi = best_xi(self.store, formation="4-3-3", gameweek=0)
         self.assertFalse(xi["short"])
