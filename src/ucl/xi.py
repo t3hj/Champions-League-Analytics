@@ -396,7 +396,11 @@ def _points(entry):
     raw = entry.get("expected_points")
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         return None
-    return float(raw) if math.isfinite(raw) else None
+    # A projection past any footballer's matchday is corrupt:
+    # 1e308 overflowed the flow's integer scaling and crashed
+    # the pick instead of being left out of it.
+    return float(raw) if math.isfinite(raw) and abs(raw) <= 100 \
+        else None
 
 
 def _player_identity(entry):
@@ -416,7 +420,8 @@ def _player_identity(entry):
 
 
 def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
-                club_caps=None, exclude_ids=None):
+                club_caps=None, exclude_ids=None,
+                exclude_identities=None):
     """Highest-total legal pick, exactly, or None if the pool
     cannot fill the formation under the club cap.
 
@@ -441,6 +446,9 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
 
     def _excluded(entry):
         if id(entry) in exclude_ids:
+            return True
+        if exclude_identities and \
+                _player_identity(entry) in exclude_identities:
             return True
         espn_id = canonical_id(
             (entry.get("player") or {}).get("espn_id"))
@@ -609,7 +617,11 @@ def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
                 club_caps=club_caps,
                 exclude_ids={id(entry)} | (
                     {captain_id} if captain_id is not None
-                    else set()))
+                    else set()),
+                # An id-less forced captain was excluded by
+                # row object only, so his other-position row
+                # filled a second slot beside him.
+                exclude_identities={_player_identity(entry)})
             if rest is None:
                 continue
             pick = rest + [{
@@ -703,7 +715,11 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
         # ranked list: the alias was dropped from the pool and
         # the ruled-out player stayed pickable.
         pos = _entry_position(entry)
-        if pos in by_position and _available(entry):
+        player = entry.get("player") if isinstance(entry, dict) \
+            else None
+        if pos in by_position and _available(entry) and \
+                isinstance(player, dict) and \
+                _norm_text(player.get("name")):
             by_position[pos].append(entry)
 
     # Exact pick under the club cap (see _exact_pick). The old
@@ -758,7 +774,7 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
         players.append(
             {
                 "player": player,
-                "team_name": entry["team_name"],
+                "team_name": entry.get("team_name") or "?",
                 "position": pos,
                 "x": x,
                 "y": y,
@@ -845,13 +861,15 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
         identity = _player_identity(entry)
         if identity in seen_ids:
             continue
-        seen_ids.add(identity)
         pos = _entry_position(entry)
         # An infinite or text projection is not a swap option:
         # it headed the alternates list above every real one.
         if _points(entry) is None:
             continue
+        # Marked seen only once offered: a first copy at an
+        # unknown position blocked his valid copy entirely.
         if pos in out and len(out[pos]) < per_position:
+            seen_ids.add(identity)
             out[pos].append(
                 {
                     "player": player["name"],

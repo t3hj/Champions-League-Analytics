@@ -631,6 +631,21 @@ class TestIdentitySpellings(unittest.TestCase):
                             "position": "F", "team": "Z"})
 
 
+class TestSuggestionRobustness(unittest.TestCase):
+    def test_blank_name_and_huge_projection_not_suggested(self):
+        squad = [{"name": "Starter", "position": "F",
+                  "team": "Arsenal"}]
+        pool = [
+            {"player": " ", "position": "F", "team": "Chelsea",
+             "expected_points": 9},
+            {"player": "Huge", "position": "F", "team": "Chelsea",
+             "expected_points": 1e308},
+            {"player": "Star", "position": "F", "team": "Chelsea",
+             "expected_points": 8}]
+        out = suggest_transfers(squad, pool, ["Starter"])
+        self.assertEqual([s["in"] for s in out], ["Star"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

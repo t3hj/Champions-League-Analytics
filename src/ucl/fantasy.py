@@ -444,11 +444,14 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             value = float(raw)
         except (TypeError, ValueError, OverflowError):
             return None
-        return value if math.isfinite(value) else None
+        # Past any real projection is corrupt, and 1e308
+        # priced a transfer gain of infinity.
+        return value if math.isfinite(value) and abs(value) <= 100 \
+            else None
 
     squad = _players(squad)
     pool = [e for e in _players(pool)
-            if isinstance(e.get("player"), str) and e.get("player")]
+            if _name_key(e.get("player"))]
     if not isinstance(xi_names, (list, tuple)):
         return []
     # A duplicated XI name suggested the same transfer twice.

@@ -954,5 +954,52 @@ class TestIdSpellings(unittest.TestCase):
         self.assertEqual(sorted(names), ["Other", "Star"])
 
 
+class TestPickRobustness(unittest.TestCase):
+    def _entry(self, name, pts, team_id, pos, espn_id=None):
+        return {"player": {"name": name, "team_id": team_id,
+                           "espn_id": espn_id, "position": pos},
+                "team_name": f"T{team_id}",
+                "expected_points": pts}
+
+    def test_id_less_forced_captain_fills_one_slot(self):
+        by_pos = {"G": [], "F": [],
+                  "D": [self._entry("Star", 9, 1, "D"),
+                        self._entry("OtherD", 8.9, 2, "D")],
+                  "M": [self._entry("Star", 5, 1, "M"),
+                        self._entry("OtherM", 0, 3, "M")]}
+        pick = _best_pick_with_captain(
+            by_pos, {"G": 0, "D": 1, "M": 1, "F": 0})
+        names = [c["entry"]["player"]["name"] for c in pick]
+        self.assertEqual(names.count("Star"), 1)
+
+    def test_huge_projection_is_left_out_not_a_crash(self):
+        by_pos = {"G": [self._entry("Huge", 1e308, 1, "G", 1),
+                        self._entry("Real", 5, 2, "G", 2)],
+                  "D": [], "M": [], "F": []}
+        pick = _exact_pick(by_pos, {"G": 1, "D": 0, "M": 0, "F": 0})
+        self.assertEqual(
+            [c["entry"]["player"]["name"] for c in pick], ["Real"])
+
+    def test_alternate_valid_copy_survives_a_bad_first_copy(self):
+        class Stub:
+            def upcoming_fixtures(self, league=None, limit=200):
+                return [{"espn_id": 1, "date": "2027-01-05",
+                         "home_id": 1, "away_id": 2}]
+
+            def standings(self, league):
+                return [{"played": 1}]
+
+            def player_stats(self, espn_id):
+                return {}
+
+        ranked = [
+            self._entry("Star", 9, 1, "XX", 7),
+            self._entry("Star", 8, 1, "D", 7),
+            self._entry("Other", 7, 2, "D", 8)]
+        out = alternates(Stub(), ranked=ranked)
+        self.assertEqual([r["player"] for r in out["D"]],
+                         ["Star", "Other"])
+
+
 if __name__ == "__main__":
     unittest.main()
