@@ -128,6 +128,13 @@ class TestProjection(unittest.TestCase):
         self.assertAlmostEqual(
             appearance_probability({"appearances": 0, "starts": 0}), 0.15
         )
+        # Corrupt counts answer instead of crashing or flattering.
+        self.assertEqual(
+            appearance_probability({"appearances": -2}), 0.15)
+        self.assertLessEqual(
+            appearance_probability(
+                {"appearances": 2, "starts": 10, "minutes": 900}),
+            0.98)
 
     def test_expected_points_striker_beats_bench_player(self):
         mbappe = {"espn_id": "231388", "position": "F", "team_id": "86"}

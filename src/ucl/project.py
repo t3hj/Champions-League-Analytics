@@ -69,6 +69,17 @@ def _clamp(value, low, high):
     return max(low, min(high, value))
 
 
+def _count(value):
+    """A finite, non-negative count from a stats field. Negative
+    or non-finite feed values crashed appearance_probability
+    (apps=-2 divided by zero) or priced negative goals."""
+    try:
+        number = float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return number if math.isfinite(number) and number > 0 else 0.0
+
+
 
 def appearance_probability(stats):
     """Probability the player features in the next game.
@@ -79,9 +90,9 @@ def appearance_probability(stats):
     and the appearance count itself therefore both count, with the
     estimate shrunk towards 0.5 until there is a real sample.
     """
-    apps = float(stats.get("appearances") or 0)
-    starts = float(stats.get("starts") or 0)
-    minutes = float(stats.get("minutes") or 0)
+    apps = _count(stats.get("appearances"))
+    starts = min(_count(stats.get("starts")), apps)
+    minutes = _count(stats.get("minutes"))
     if apps == 0:
         return 0.15
     start_rate = starts / apps
@@ -118,9 +129,9 @@ def participation_profile(store, player, stats, team_matches=None,
     usable records falls back to season shares alone, and with
     no team context at all to appearance_probability().
     """
-    apps = float(stats.get("appearances") or 0)
-    starts = float(stats.get("starts") or 0)
-    minutes = float(stats.get("minutes") or 0)
+    apps = _count(stats.get("appearances"))
+    starts = min(_count(stats.get("starts")), apps)
+    minutes = _count(stats.get("minutes"))
     if team_matches is None:
         team_matches = store.matches_for_team(
             player.get("team_id"), league="uefa.champions",
@@ -243,8 +254,8 @@ POSITION_PRIORS = {
 def shrunk_per90(total, minutes, position, key):
     """Per-90 rate shrunk towards the positional prior."""
     prior = POSITION_PRIORS.get(position, POSITION_PRIORS["M"])[key]
-    nineties = max(float(minutes or 0), 0.0) / 90.0
-    return (float(total or 0) + prior * PRIOR_90S) / (nineties + PRIOR_90S)
+    nineties = _count(minutes) / 90.0
+    return (_count(total) + prior * PRIOR_90S) / (nineties + PRIOR_90S)
 
 
 def league_averages(store, league="uefa.champions", cache=None):
@@ -398,7 +409,7 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
     # a direct caller passing Yamal would price his goals as a
     # forward's (4) instead of a midfielder's (5).
     position = uefa_position(player) or ""
-    minutes = float(stats.get("minutes") or 0)
+    minutes = _count(stats.get("minutes"))
 
     if participation is None:
         participation = participation_profile(store, player, stats)
@@ -585,13 +596,19 @@ def rank_players(store, limit=20, fixture_by_team=None,
             # Only the points entries are discounted — the breakdown
             # also carries opponent/fixture ids and is_home, and
             # scaling those (True * 0.8 = 0.8) corrupts them.
-            total = round(total * 0.8, 2)
+            # A doubt must never rank above the same player fit:
+            # plain x0.8 lifts a negative projection towards
+            # zero, so negative terms move further from zero.
+            def _doubt(value):
+                return value * 0.8 if value >= 0 else value * 1.2
+
+            total = round(_doubt(total), 2)
             breakdown = dict(breakdown)
             for key in ("appearance", "goals", "assists",
                         "clean sheet", "saves", "recoveries",
                         "yellow cards", "red cards", "goals conceded"):
                 if key in breakdown:
-                    breakdown[key] = round(breakdown[key] * 0.8, 2)
+                    breakdown[key] = round(_doubt(breakdown[key]), 2)
         team = store.get_team(player.get("team_id"))
         fixture = store.get_match(breakdown["fixture_id"])
         ranked.append(
