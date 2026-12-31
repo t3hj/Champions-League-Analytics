@@ -420,3 +420,18 @@ class TestParticipation(unittest.TestCase):
             by_name["Ever Present"]["expected_points"],
         )
         self.assertLess(by_name["Fringe Star"]["expected_points"], 3.5)
+
+
+class TestUefaPosition(unittest.TestCase):
+    def test_overrides_beat_the_espn_position_everywhere(self):
+        from ucl.project import uefa_position
+
+        # ESPN lists these three as forwards; UEFA Fantasy lists
+        # them as midfielders, so their goals are worth 5, not 4.
+        for name in ("Lamine Yamal", "Raphinha", "Désiré Doué"):
+            self.assertEqual(
+                uefa_position({"name": name, "position": "F"}), "M", name)
+        self.assertEqual(
+            uefa_position({"name": "Harry Kane", "position": "F"}), "F")
+        self.assertIsNone(uefa_position({"name": "Unknown"}))
+        self.assertIsNone(uefa_position(None))

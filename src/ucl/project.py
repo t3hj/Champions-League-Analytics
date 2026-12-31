@@ -48,6 +48,19 @@ UEFA_POSITION_OVERRIDES = {
 }
 
 
+def uefa_position(player):
+    """The player's position in the UEFA Fantasy game, which is
+    not always ESPN's. Every surface that prices goals, clean
+    sheets or like-for-like swaps must use this, not the raw
+    ESPN position: the CLI player report used the raw one, so
+    Yamal's goals were priced as a forward's (4) there and a
+    midfielder's (5) in the projections."""
+    override = UEFA_POSITION_OVERRIDES.get((player or {}).get("name"))
+    if override:
+        return override
+    return ((player or {}).get("position") or "").upper() or None
+
+
 def _clamp(value, low, high):
     return max(low, min(high, value))
 
@@ -541,9 +554,7 @@ def rank_players(store, limit=20, fixture_by_team=None):
     players = store.conn.execute("SELECT * FROM players").fetchall()
     for row in players:
         player = dict(row)
-        override = UEFA_POSITION_OVERRIDES.get(player.get("name"))
-        if override:
-            player["position"] = override
+        player["position"] = uefa_position(player)
         if str(player.get("team_id")) in out:
             continue
         flag = injury_flag(store, player["espn_id"])

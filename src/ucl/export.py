@@ -22,7 +22,7 @@ class ExportError(RuntimeError):
 
 def build_payload(store):
     from .picks import watch_list
-    from .project import rank_players
+    from .project import rank_players, uefa_position
     from .scout import discipline, fixture_difficulty, injury_flag
     from .xi import FORMATIONS, alternates, best_xi, gameweek_clusters
 
@@ -97,7 +97,7 @@ def build_payload(store):
                 {
                     "player": player["name"],
                     "player_id": str(player["espn_id"]),
-                    "position": player["position"],
+                    "position": uefa_position(player),
                     "team": team["name"] if team else "?",
                     "detail": flag["detail"],
                     "source": flag["source"],

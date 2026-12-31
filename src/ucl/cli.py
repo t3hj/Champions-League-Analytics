@@ -640,6 +640,7 @@ def resolve_player(store, query):
 def format_player_report(store, query):
     from .models import PlayerSeasonStats
     from .points import fantasy_points
+    from .project import uefa_position
 
     player = resolve_player(store, query)
     stats_raw = store.player_stats(player["espn_id"]) or {}
@@ -685,7 +686,7 @@ def format_player_report(store, query):
             f"Per 90: {per90['goals']:.2f} goals, {per90['assists']:.2f} assists, "
             f"{per90['shots']:.2f} shots, {per90['shots_on_target']:.2f} on target"
         )
-    total_points, breakdown = fantasy_points(stats_raw, player.get("position"))
+    total_points, breakdown = fantasy_points(stats_raw, uefa_position(player))
     if total_points:
         parts = ", ".join(f"{v:+d} {k}" for k, v in breakdown.items())
         lines.append(f"Fantasy points (UCL, this season): {total_points} ({parts})")
@@ -782,7 +783,9 @@ def format_scout_player(store, player):
                 f"{venue} {fixture['opponent']} ({fixture['rating'].title()})"
             )
         lines.append("Next 3 fixtures: " + ", ".join(parts))
-    position = (player.get("position") or "").upper()
+    from .project import uefa_position
+
+    position = uefa_position(player)
     if position in ("G", "D") and fixtures:
         from .project import clean_sheet_probability
 
