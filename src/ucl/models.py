@@ -4,6 +4,7 @@ Plain dataclasses, built from ESPN responses (see espn.py) or from rows
 in the local cache (see store.py). No network access happens here.
 """
 
+import math
 from dataclasses import dataclass
 
 
@@ -47,11 +48,18 @@ class Match:
 
     @property
     def finished(self):
-        return self.state == "post" and self.home_score is not None
+        # Both scores: a post match with only the home score in
+        # the feed used to crash result_for comparing int to None.
+        return (self.state == "post" and self.home_score is not None
+                and self.away_score is not None)
 
     def result_for(self, team_id):
         """'W', 'D' or 'L' for the given team, or None if not finished."""
         if not self.finished:
+            return None
+        if str(team_id) not in (str(self.home_id), str(self.away_id)):
+            # Not in this match: the old code handed a stranger
+            # the away team's result.
             return None
         if self.home_score == self.away_score:
             return "D"
@@ -104,7 +112,9 @@ class PlayerSeasonStats:
     def per_90(self):
         """Goals/assists per 90 minutes, or None if the player has not
         played enough to rate."""
-        if not self.minutes or self.minutes < 90:
+        if not self.minutes or not math.isfinite(self.minutes):
+            return None
+        if self.minutes < 90:
             return None
         factor = 90.0 / self.minutes
         return {

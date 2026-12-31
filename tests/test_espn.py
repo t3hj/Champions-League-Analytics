@@ -352,6 +352,12 @@ class TestForm(unittest.TestCase):
         self.assertEqual(match.result_for("148"), "L")
         drawn = Match(**_match("86", "148", 2, 2, "2026-11-24T20:00Z"))
         self.assertEqual(drawn.result_for("86"), "D")
+        # A team that did not play gets no result, not the away
+        # team's, and a half-scored post match is not finished.
+        self.assertIsNone(match.result_for("999"))
+        half = Match(**_match("86", "148", 5, None, "2026-11-24T20:00Z"))
+        self.assertFalse(half.finished)
+        self.assertIsNone(half.result_for("86"))
 
 
 @unittest.skipUnless(os.environ.get("UCL_LIVE"), "live ESPN test (set UCL_LIVE=1)")
