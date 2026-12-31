@@ -902,8 +902,14 @@ function fantasyLoad() {
       parsed.chipsUsed = { wildcard: null, limitless: null };
     }
     ["wildcard", "limitless"].forEach(function (chip) {
+      // A matchday is a whole number: 2.5 or -1 read as a
+      // chip spent in a matchday that does not exist.
       if (typeof parsed.chipsUsed[chip] !== "number" ||
-          !isFinite(parsed.chipsUsed[chip])) {
+          !isFinite(parsed.chipsUsed[chip]) ||
+          Math.floor(parsed.chipsUsed[chip]) !==
+            parsed.chipsUsed[chip] ||
+          parsed.chipsUsed[chip] < 1 ||
+          parsed.chipsUsed[chip] > 30) {
         parsed.chipsUsed[chip] = null;
       }
     });
@@ -1290,21 +1296,125 @@ function fantasyAvailable(name) {
     !(entry.discipline && entry.discipline.suspended === true);
 }
 
-function fantasyAutoXi(rec) {
+function fantasySquadEntries() {
+  // One entry per squad player for the exact XI maths:
+  // ruled out or missing from the pool is zero and
+  // unavailable, mirror of fantasy.suggest_transfers.
+  return FSTATE.squad.map(function (s) {
+    var entry = POOL[s.name];
+    var available = Boolean(entry) && fantasyAvailable(s.name);
+    return {
+      name: s.name, pos: s.position, team: s.team,
+      points: available ? (fantasyPoolPoints(s.name) || 0) : 0,
+      available: available
+    };
+  });
+}
+
+function fantasyBestTotal(entries) {
+  // Best XI-plus-captain total from a 15, over every
+  // formation. Ruled-out players fill a slot only when no
+  // available player at that position can. Mirror of the
+  // exact gain in fantasy.suggest_transfers.
+  var best = null;
+  Object.keys(F_FORMATIONS).forEach(function (formation) {
+    var spec = F_FORMATIONS[formation];
+    var pools = [];
+    var feasible = true;
+    ["G", "D", "M", "F"].forEach(function (pos) {
+      var want = spec[pos];
+      var available = entries.filter(function (e) {
+        return e.pos === pos && e.available;
+      });
+      var groups = [];
+      function combos(list, k, start, cur) {
+        if (cur.length === k) { groups.push(cur.slice()); return; }
+        for (var i = start; i < list.length; i++) {
+          cur.push(list[i]); combos(list, k, i + 1, cur); cur.pop();
+        }
+      }
+      if (available.length >= want) {
+        combos(available, want, 0, []);
+      } else {
+        var unavailable = entries.filter(function (e) {
+          return e.pos === pos && !e.available;
+        });
+        var short = want - available.length;
+        if (unavailable.length < short) { feasible = false; return; }
+        var extras = [];
+        (function combos2(list, k, start, cur) {
+          if (cur.length === k) { extras.push(cur.slice()); return; }
+          for (var i = start; i < list.length; i++) {
+            cur.push(list[i]); combos2(list, k, i + 1, cur); cur.pop();
+          }
+        })(unavailable, short, 0, []);
+        groups = extras.map(function (extra) {
+          return available.concat(extra);
+        });
+      }
+      pools.push(groups);
+    });
+    if (!feasible) return;
+    (function product(idx, cur) {
+      if (idx === pools.length) {
+        var clubs = {};
+        var total = 0, captain = 0;
+        cur.forEach(function (e) {
+          if (e.team && e.team !== "?") {
+            clubs[e.team] = (clubs[e.team] || 0) + 1;
+          }
+          total += e.points;
+          if (e.points > captain) captain = e.points;
+        });
+        var overCap = Object.keys(clubs).some(function (team) {
+          return clubs[team] > F_MAX_PER_CLUB;
+        });
+        if (overCap) return;
+        var scored = total + captain;
+        if (!best || scored > best.scored) {
+          best = { scored: scored, captain: captain,
+                   formation: formation,
+                   xi: cur.map(function (e) { return e.name; }) };
+        }
+        return;
+      }
+      pools[idx].forEach(function (group) {
+        product(idx + 1, cur.concat(group));
+      });
+    })(0, []);
+  });
+  return best;
+}
+
+function fantasyAutoXi(rec, chooseFormation) {
+  if (chooseFormation) {
+    // A fresh auto-pick takes the best formation too, not
+    // whatever shape the record happened to carry: the
+    // headline XI is optimised over formations, his own
+    // squad was stuck in 4-3-3 until he tapped a button.
+    var best = fantasyBestTotal(fantasySquadEntries());
+    if (best) {
+      rec.formation = best.formation;
+      return best.xi;
+    }
+  }
   var counts = F_FORMATIONS[rec.formation] || F_FORMATIONS["4-3-3"];
   var xi = [];
   ["G", "D", "M", "F"].forEach(function (pos) {
     var group = FSTATE.squad.filter(function (s) { return s.position === pos; });
     group.sort(function (a, b) { return (fantasyPoolPoints(b.name) || 0) - (fantasyPoolPoints(a.name) || 0); });
     // Best discounted projection first (doubts included, OUT
-    // never); if a slot still cannot be filled, fall back to
-    // the best doubtful ones rather than leaving a hole.
+    // never); if a slot still cannot be filled, the ruled-out
+    // man fills it rather than leaving a ten-man XI labelled
+    // as eleven starters. The old fallback looked for DOUBT
+    // players among the unavailable, but doubts are available
+    // here, so it could never fill anything.
     var picked = group.filter(function (s) { return fantasyAvailable(s.name); }).slice(0, counts[pos]);
     if (picked.length < counts[pos]) {
-      var doubtful = group.filter(function (s) {
-        return !fantasyAvailable(s.name) && POOL[s.name] && POOL[s.name].injury_status === "DOUBT";
+      var rest = group.filter(function (s) {
+        return picked.indexOf(s) === -1;
       });
-      picked = picked.concat(doubtful.slice(0, counts[pos] - picked.length));
+      picked = picked.concat(rest.slice(0, counts[pos] - picked.length));
     }
     picked.forEach(function (s) { xi.push(s.name); });
   });
@@ -1322,10 +1432,21 @@ function fantasyEnsureXi(rec) {
     rec.xi.forEach(function (n) { have[inSquad[n].position] += 1; });
     ok = ["G", "D", "M", "F"].every(function (pos) { return have[pos] === counts[pos]; });
   }
-  if (!ok) rec.xi = fantasyAutoXi(rec);
+  if (!ok) rec.xi = fantasyAutoXi(rec, true);
   if (!rec.captainTue || rec.xi.indexOf(rec.captainTue) === -1) {
-    var best = null, bestPts = -1;
-    rec.xi.forEach(function (n) {
+    // Best first-night captain, with the second-night switch
+    // named: picking the best starter overall labelled a
+    // Wednesday player the Tuesday captain and hid the
+    // switch the matchday allows.
+    var byDay = fantasyBestCaptains(rec);
+    if (byDay && (byDay.tue || byDay.wed)) {
+      rec.captainTue = (byDay.tue || byDay.wed).name;
+      if (byDay.wed && byDay.wed.name !== rec.captainTue) {
+        rec.captainWed = byDay.wed.name;
+      }
+    }
+    var best = rec.captainTue, bestPts = -1;
+    if (!best) rec.xi.forEach(function (n) {
       if (!fantasyAvailable(n)) return;
       var pts = fantasyPoolPoints(n) || 0;
       if (pts > bestPts) { bestPts = pts; best = n; }
@@ -1356,6 +1477,12 @@ function fantasyDoTransfer(rec, outName, inName) {
   if (!out || !entry) return "Transfer not possible.";
   if (entry.position !== out.position) return "Transfers are like for like — pick a " + out.position + ".";
   if (FSTATE.squad.some(function (s) { return s.name === inName; })) return inName + " is already in your squad.";
+  // The suggestion list never offers a ruled-out player; the
+  // manual path could still transfer one in from an older
+  // pool that carried him.
+  if (!fantasyAvailable(inName)) {
+    return inName + " is ruled out this matchday.";
+  }
   var clubCount = 0;
   if (entry.team && entry.team !== "?") {
     FSTATE.squad.forEach(function (s) { if (s.team === entry.team && s.name !== outName) clubCount += 1; });
@@ -1432,6 +1559,8 @@ function fantasySuggestions(rec) {
     var pts = fantasyPoolPoints(name);
     return typeof pts === "number" && isFinite(pts) ? pts : 0;
   }
+  var squadEntries = fantasySquadEntries();
+  var exactBefore = fantasyBestTotal(squadEntries);
   var out = [];
   rec.xi.forEach(function (name) {
     var mine = POOL[name];
@@ -1457,7 +1586,7 @@ function fantasySuggestions(rec) {
       if (!s.team || s.team === "?") return;
       clubs[s.team] = (clubs[s.team] || 0) + 1;
     });
-    var best = null;
+    var candidates = [];
     (DATA.players || []).forEach(function (p) {
       if (inSquad[p.player] || p.position !== pos) return;
       if (p.team && p.team !== "?" &&
@@ -1471,9 +1600,20 @@ function fantasySuggestions(rec) {
       var pStatus = typeof p.injury_status === "string"
         ? p.injury_status.toUpperCase() : "";
       if (pStatus === "OUT" || pStatus === "SUSPENDED") return;
-      if (!best || p.expected_points > best.expected_points) best = p;
+      // A signing who projects no more than the man he
+      // replaces cannot raise the re-optimised total.
+      if (p.expected_points <= outPoints) return;
+      candidates.push(p);
     });
-    if (!best) return;
+    // Every legal candidate, not just the best: keeping one
+    // per starter meant the dedupe below dropped the second
+    // starter who wanted the same star, and his next-best
+    // signing was never considered (mirror of Python).
+    candidates.sort(function (a, b) {
+      return b.expected_points - a.expected_points;
+    });
+    candidates = candidates.slice(0, 20);
+    if (!candidates.length) return;
     // Gain over the best option already owned for this XI spot
     // (starter or bench cover): starting the bench man is free,
     // so a transfer only gains the excess over him. Bench cover
@@ -1525,24 +1665,37 @@ function fantasySuggestions(rec) {
         baseline = entry.expected_points; benchAlt = s.name;
       }
     });
-    // Captain effect, mirror of fantasy.suggest_transfers: a
-    // signing who takes the armband gains his excess over the
-    // captain the no-transfer XI would field as well.
-    var remaining = rec.xi.filter(function (n) {
-      return n !== name;
-    }).map(xiPointsOf);
-    var captainGain = Math.max.apply(
-        null, [best.expected_points].concat(remaining)) -
-      Math.max.apply(null, [baseline].concat(remaining));
-    var gain = Math.round(
-      (best.expected_points - baseline + captainGain) * 100) / 100;
-    if (gain <= 0) return;
-    out.push({
-      out: name, in: best.player, gain: gain,
-      inPoints: best.expected_points, outPoints: outPoints,
-      inTeam: best.team, inDoubt: best.injury_status === "DOUBT",
-      baselinePoints: baseline, benchAlternative: benchAlt,
-      captainGain: Math.round(captainGain * 100) / 100
+    // Exact gain, mirror of fantasy.suggest_transfers: the
+    // best XI-plus-captain total after the transfer minus
+    // the best before it, re-optimised over formations. The
+    // bench-cover formula read a 6-point signing with a
+    // 7-point bench midfielder as no gain, when starting
+    // both gains a point.
+    var squadIndex = -1;
+    FSTATE.squad.forEach(function (s, i) {
+      if (s.name === name) squadIndex = i;
+    });
+    candidates.forEach(function (best) {
+      var afterEntries = squadEntries.slice();
+      afterEntries[squadIndex] = {
+        name: best.player, pos: pos, team: best.team,
+        points: best.expected_points, available: true
+      };
+      var after = fantasyBestTotal(afterEntries);
+      if (!after || !exactBefore) return;
+      var gain = Math.round(
+        (after.scored - exactBefore.scored) * 100) / 100;
+      if (gain <= 0) return;
+      out.push({
+        out: name, in: best.player, gain: gain,
+        inPoints: best.expected_points, outPoints: outPoints,
+        inTeam: best.team,
+        inDoubt: typeof best.injury_status === "string" &&
+          best.injury_status.toUpperCase() === "DOUBT",
+        baselinePoints: baseline, benchAlternative: benchAlt,
+        captainGain: Math.round(
+          (after.captain - exactBefore.captain) * 100) / 100
+      });
     });
   });
   // Equal gains sell the weakest starter (mirror of
@@ -1554,11 +1707,12 @@ function fantasySuggestions(rec) {
   // One suggestion per incoming player (mirror of
   // fantasy.suggest_transfers): the same signing headed the
   // list once per starter he could replace.
-  var seenIn = {};
+  var seenIn = {}, seenOut = {};
   out = out.filter(function (s) {
     var key = s.in + "|" + s.inTeam;
-    if (seenIn[key]) return false;
+    if (seenIn[key] || seenOut[s.out]) return false;
     seenIn[key] = true;
+    seenOut[s.out] = true;
     return true;
   });
   return out.slice(0, 5);
@@ -1720,7 +1874,7 @@ function renderFantasyMatchday() {
   // Suggestions measured against his own XI.
   var suggs = fantasySuggestions(rec);
   html += "<h3 style='margin-top:18px'>Moves for your squad</h3>" +
-    "<p class='hint'>Suggested swaps, biggest projected gain first. Gain is one matchday, gross of any −4 transfer cost, includes the captain effect if the signing takes the armband, and is measured against the best option you already own at that position, bench cover included. Using one counts as a transfer.</p>";
+    "<p class='hint'>Suggested swaps, biggest projected gain first. Gain is one matchday, gross of any −4 transfer cost: the best XI-plus-captain total after the swap minus the best before it, re-optimised over formations and bench cover. The Tuesday-to-Wednesday captain switch is not priced. Using one counts as a transfer.</p>";
   if (suggs.length) {
     html += "<ul class='xi-list'>";
     suggs.forEach(function (s) {
@@ -1732,7 +1886,7 @@ function renderFantasyMatchday() {
     });
     html += "</ul>";
   } else {
-    html += "<p class='hint'>No swap in the projected pool beats your current starters and bench cover at their positions. Budget is not checked (no published prices), so this is not a claim that the squad is optimal.</p>";
+    html += "<p class='hint'>No swap in the projected pool raises your re-optimised XI-plus-captain total. Budget is not checked (no published prices), so this is not a claim that the squad is optimal.</p>";
   }
 
   // Chips.

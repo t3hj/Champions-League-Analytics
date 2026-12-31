@@ -208,3 +208,31 @@ class DashboardRound20Test(unittest.TestCase):
         self.assertNotIn(
             "consider(FSTATE.squad.map", self.html)
         self.assertIn("!fantasyAvailable(n)", self.html)
+
+
+class DashboardRound26Test(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = INDEX.read_text(encoding="utf-8")
+
+    def test_suggestions_use_exact_reoptimised_gain(self):
+        self.assertIn("function fantasyBestTotal(entries)", self.html)
+        self.assertIn("after.scored - exactBefore.scored", self.html)
+        self.assertIn("re-optimised over formations", self.html)
+        self.assertNotIn(
+            "measured against the best option you already own",
+            self.html)
+
+    def test_auto_xi_chooses_formation_and_fills_ruled_out_slots(self):
+        self.assertIn("fantasyAutoXi(rec, true)", self.html)
+        self.assertIn("rec.formation = best.formation", self.html)
+        self.assertNotIn(
+            'POOL[s.name].injury_status === "DOUBT"', self.html)
+
+    def test_captain_auto_pick_is_by_day(self):
+        self.assertIn("var byDay = fantasyBestCaptains(rec);",
+                      self.html)
+        self.assertIn("rec.captainWed = byDay.wed.name", self.html)
+
+    def test_manual_transfer_cannot_buy_a_ruled_out_player(self):
+        self.assertIn("is ruled out this matchday", self.html)
