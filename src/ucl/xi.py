@@ -161,7 +161,7 @@ def gameweek_clusters(store, count=3):
             clusters.append({"date": date, "fixtures": [match]})
     try:
         count = max(0, int(count))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         count = 0
     clusters = clusters[:count]
 

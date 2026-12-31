@@ -456,7 +456,7 @@ def fixture_difficulty(store, team_id, count=3):
     standings = {str(r["espn_id"]): r for r in store.standings(UCL)}
     try:
         count = max(0, int(count))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         count = 0
     fixtures = []
     matches = store.matches_for_team(team_id, league=UCL)

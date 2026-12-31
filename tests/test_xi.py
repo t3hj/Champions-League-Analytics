@@ -196,6 +196,10 @@ class TestGameweeks(unittest.TestCase):
         self.assertEqual(len(clusters), 2)
         self.assertEqual(len(clusters[0]["fixtures"]), 3)
         self.assertEqual(clusters[1]["matchday"], 2)
+        # int(inf) raises OverflowError, which the corrupt-count
+        # guard missed.
+        self.assertEqual(
+            gameweek_clusters(FakeStore(), count=float("inf")), [])
 
     def test_best_xi_shape_and_club_cap(self):
         xi = best_xi(self.store, formation="4-3-3", gameweek=0)

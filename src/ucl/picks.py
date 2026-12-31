@@ -7,7 +7,7 @@ from .project import rank_players
 def watch_list(store, limit=10):
     try:
         limit = max(0, int(limit))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         limit = 0
     if not limit:
         return []
