@@ -426,22 +426,6 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         return not (squad_team and entry_team
                     and squad_team != entry_team)
 
-    def _pool_entry_for(squad_player):
-        for entry in pool:
-            if _points(entry) is not None and _matches(squad_player, entry):
-                return entry
-        return None
-
-    # The XI as squad entries (first name match each), so a
-    # same-name bench player still counts as bench cover.
-    xi_entries = []
-    for xi_name in xi_names:
-        match = next(
-            (p for p in squad
-             if (p.get("name") or p.get("player")) == xi_name
-             and p not in xi_entries), None)
-        if match is not None:
-            xi_entries.append(match)
     def _ruled_out(entry):
         disc = entry.get("discipline")
         status = entry.get("injury_status")
@@ -455,6 +439,41 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 and disc.get("suspended") is True)
         )
 
+    def _pool_entry_for(squad_player):
+        # Best row per player, not the first: a duplicated
+        # pool row priced the starter at whichever copy came
+        # first, so a stale 1-point row beside his real
+        # 8-point row invented a 12-point transfer gain. A
+        # fit copy beats a ruled-out copy of the same man.
+        matches = [
+            entry for entry in pool
+            if _points(entry) is not None
+            and _matches(squad_player, entry)]
+        if not matches:
+            return None
+        return max(matches, key=lambda e: (
+            not _ruled_out(e), _points(e)))
+
+    def _pool_entry_named(name):
+        matches = [
+            entry for entry in pool
+            if entry.get("player") == name
+            and _points(entry) is not None]
+        if not matches:
+            return None
+        return max(matches, key=lambda e: (
+            not _ruled_out(e), _points(e)))
+
+    # The XI as squad entries (first name match each), so a
+    # same-name bench player still counts as bench cover.
+    xi_entries = []
+    for xi_name in xi_names:
+        match = next(
+            (p for p in squad
+             if (p.get("name") or p.get("player")) == xi_name
+             and p not in xi_entries), None)
+        if match is not None:
+            xi_entries.append(match)
     # Projected points of every XI starter (ruled out or
     # missing from the pool is zero), for the captain effect.
     xi_points = {}
@@ -463,9 +482,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             (p for p in squad
              if (p.get("name") or p.get("player")) == xi_name), None)
         entry = (_pool_entry_for(starter) if starter is not None
-                 else next((e for e in pool
-                            if e.get("player") == xi_name
-                            and _points(e) is not None), None))
+                 else _pool_entry_named(xi_name))
         xi_points[xi_name] = (
             0.0 if entry is None or _ruled_out(entry)
             else _points(entry))
@@ -476,9 +493,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             (p for p in squad
              if (p.get("name") or p.get("player")) == name), None)
         mine = (_pool_entry_for(starter) if starter is not None
-                else next((e for e in pool
-                           if e.get("player") == name
-                           and _points(e) is not None), None))
+                else _pool_entry_named(name))
         if mine is None and starter is None:
             continue
         # A starter with no pool entry (ruled out, no fixture, or

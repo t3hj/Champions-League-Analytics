@@ -517,3 +517,31 @@ class TestRound23SuggestionDedupe(unittest.TestCase):
         out = suggest_transfers(squad, pool, ["S1", "S2"])
         self.assertEqual([(s["out"], s["in"]) for s in out],
                          [("S1", "Star"), ("S2", "Next")])
+
+
+class TestDuplicatePoolRow(unittest.TestCase):
+    def test_starter_priced_at_his_best_pool_row(self):
+        # A stale 1-point copy of the starter ahead of his
+        # real 8-point row invented a 12-point gain for a
+        # 9-point signing (1 + captain copy over a 5-point
+        # captain); the real gain is 1 + 1.
+        squad = [
+            {"name": "A", "position": "F", "team": "X",
+             "player_id": 1},
+            {"name": "B", "position": "M", "team": "Y",
+             "player_id": 2},
+        ]
+        pool = [
+            {"player": "A", "position": "F", "team": "X",
+             "player_id": 1, "expected_points": 1.0},
+            {"player": "A", "position": "F", "team": "X",
+             "player_id": 1, "expected_points": 8.0},
+            {"player": "C", "position": "F", "team": "Z",
+             "player_id": 3, "expected_points": 9.0},
+            {"player": "B", "position": "M", "team": "Y",
+             "player_id": 2, "expected_points": 5.0},
+        ]
+        out = suggest_transfers(squad, pool, ["A", "B"])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["out_points"], 8.0)
+        self.assertEqual(out[0]["gain"], 2.0)
