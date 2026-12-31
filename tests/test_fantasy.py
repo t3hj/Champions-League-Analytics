@@ -448,6 +448,20 @@ class TestRound20FantasyRules(unittest.TestCase):
         self.assertEqual(transfer_cost(5, 99), 8)
 
 
+class TestDoubtFlag(unittest.TestCase):
+    def test_lowercase_doubt_is_flagged(self):
+        squad = [_player("Out", "F", "Arsenal")]
+        pool = [
+            {"player": "Out", "position": "F", "team": "Arsenal",
+             "expected_points": 2.0},
+            {"player": "In", "position": "F", "team": "Chelsea",
+             "expected_points": 6.0, "injury_status": "doubt"},
+        ]
+        suggestions = suggest_transfers(squad, pool, ["Out"])
+        self.assertEqual(len(suggestions), 1)
+        self.assertTrue(suggestions[0]["in_doubt"])
+
+
 class TestRound21CaptainGain(unittest.TestCase):
     def test_signing_who_takes_the_armband_gains_the_copy(self):
         # 9-point star for a 4-point forward, current captain

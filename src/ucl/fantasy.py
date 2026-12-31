@@ -574,7 +574,12 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "in_points": _points(best),
                 "out_points": out_points,
                 "in_team": best.get("team"),
-                "in_doubt": best.get("injury_status") == "DOUBT",
+                # Lowercase "doubt" was suggested unflagged,
+                # while the ruled-out check above normalises.
+                "in_doubt": (
+                    isinstance(best.get("injury_status"), str)
+                    and best["injury_status"].strip().upper()
+                    in ("DOUBT", "DOUBTFUL")),
                 "baseline_points": baseline,
                 "bench_alternative": bench_name,
                 "captain_gain": round(captain_gain, 2),
