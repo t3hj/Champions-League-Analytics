@@ -486,7 +486,7 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
             with (
                 patch("ucl.cli.EspnClient", return_value=Mock()),
                 patch("ucl.cli.Store", return_value=probe),
-                patch("ucl.cli._refresh_league", return_value=([], [], [])),
+                patch("ucl.cli._refresh_league", return_value=([], [], [], True)),
                 patch("ucl.cli._refresh_domestic", return_value={}),
                 patch("ucl.cli._refresh_cups", return_value={}),
                 patch(
@@ -542,7 +542,7 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
             with (
                 patch("ucl.cli.EspnClient", return_value=Mock()),
                 patch("ucl.cli.Store", return_value=probe),
-                patch("ucl.cli._refresh_league", return_value=([], [], [])),
+                patch("ucl.cli._refresh_league", return_value=([], [], [], True)),
                 patch("ucl.cli._refresh_domestic", return_value={}),
                 patch("ucl.cli._refresh_cups", return_value={}),
                 patch("ucl.cli._refresh_injuries", return_value=False),
@@ -556,13 +556,58 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
                     check.get_meta("last_injuries_refresh"),
                     "2026-11-30T00:00:00+00:00",
                 )
-                # The main refresh still completed and says so.
+                # The league refresh landed and says so, even
+                # though injuries did not.
                 self.assertTrue(check.get_meta("last_refresh"))
             finally:
                 check.close()
         finally:
             probe.close()
             Path(self.tmp.name + ".probe2").unlink(missing_ok=True)
+
+    def test_refresh_that_lands_nothing_keeps_old_stamp(self):
+        """ESPN down, cached fallbacks served: the refresh used
+        to stamp last_refresh fresh anyway, re-labelling a stale
+        table and XI as new data and waving them through the
+        export's 48h guard."""
+        probe = Store(self.tmp.name + ".probe3")
+        probe.set_meta("last_refresh", "2026-12-15T00:00:00+00:00")
+        probe.set_meta("last_full_refresh", "2026-12-15T00:00:00+00:00")
+        args = Mock()
+        args.full = True
+        try:
+            with (
+                patch("ucl.cli.EspnClient", return_value=Mock()),
+                patch("ucl.cli.Store", return_value=probe),
+                patch("ucl.cli._refresh_league",
+                      return_value=([], [], [], False)),
+                patch("ucl.cli._refresh_domestic", return_value={}),
+                patch("ucl.cli._refresh_cups", return_value={}),
+                patch("ucl.cli._refresh_players", return_value=False),
+                patch("ucl.cli._refresh_injuries", return_value=False),
+            ):
+                self.assertEqual(cmd_refresh(args), 1)
+            check = Store(self.tmp.name + ".probe3")
+            try:
+                self.assertEqual(
+                    check.get_meta("last_refresh"),
+                    "2026-12-15T00:00:00+00:00")
+                self.assertEqual(
+                    check.get_meta("last_full_refresh"),
+                    "2026-12-15T00:00:00+00:00")
+            finally:
+                check.close()
+        finally:
+            probe.close()
+            Path(self.tmp.name + ".probe3").unlink(missing_ok=True)
+
+    def test_collect_matches_skips_garbled_payloads(self):
+        from ucl.cli import _collect_matches
+
+        matches = _collect_matches(
+            ["junk", {"events": "nope"}, None], "uefa.champions",
+            [], set())
+        self.assertEqual(matches, [])
 
 
 if __name__ == "__main__":

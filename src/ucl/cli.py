@@ -112,27 +112,39 @@ def _collect_matches(payloads, league, matches, seen):
     """Parse events from schedule/scoreboard payloads (skipping
     failed fetches and unparseable events) into matches."""
     for payload in payloads:
-        if not payload:
+        if not isinstance(payload, dict):
+            # A garbled (non-object) payload crashed the whole
+            # refresh on .get; it is a failed fetch, not a reason
+            # to lose every other schedule.
             continue
-        for raw_event in payload.get("events", []):
+        events = payload.get("events", [])
+        for raw_event in events if isinstance(events, list) else []:
             try:
                 match = parse_event(raw_event, league)
+                espn_id = match["espn_id"]
+                if espn_id in seen:
+                    continue
+                seen.add(espn_id)
             except Exception:
                 continue
-            if match["espn_id"] not in seen:
-                seen.add(match["espn_id"])
-                matches.append(match)
+            matches.append(match)
     return matches
 
 
 def _refresh_league(client, store, league, fetch_schedules=True,
                     seasons=(SEASON,)):
     """Fetch a league's teams, standings and (for UCL) every team's
-    schedule into the cache. Returns (teams, standings rows, matches).
+    schedule into the cache. Returns (teams, standings rows, matches,
+    landed). landed is True only when fresh teams, standings and
+    (where schedules are fetched) matches actually arrived: the
+    cached fallbacks below keep the app working, but they are old
+    data and must not let the caller stamp the cache as fresh.
 
     Schedules are fetched for the current season plus the given past
     seasons, so head-to-head history covers more than the current
     campaign. Standings are always the current season only."""
+    teams_landed = False
+    standings_landed = False
     try:
         teams_raw = client.teams(league)
         league_teams = [
@@ -148,6 +160,7 @@ def _refresh_league(client, store, league, fetch_schedules=True,
     else:
         if league_teams:
             store.upsert_teams(league_teams, league)
+            teams_landed = True
 
     try:
         standings_raw = client.standings(league)
@@ -161,6 +174,7 @@ def _refresh_league(client, store, league, fetch_schedules=True,
               f"({exc}); keeping the cached table.")
     if entries:
         store.upsert_standings(entries, league)
+        standings_landed = True
     else:
         entries = store.standings(league)
 
@@ -187,7 +201,9 @@ def _refresh_league(client, store, league, fetch_schedules=True,
         if matches:
             store.upsert_matches(matches)
 
-    return league_teams, entries, matches
+    landed = teams_landed and standings_landed and (
+        not fetch_schedules or bool(matches))
+    return league_teams, entries, matches, landed
 
 
 def _refresh_cups(client, store, ucl_teams):
@@ -270,7 +286,9 @@ def _refresh_players(client, store, team_competitions=None):
     team_competitions maps a team id to its non-UCL competitions
     (domestic league + cups). Players with at least one UCL
     appearance also get season stats for those competitions, so the
-    scout view can show every competition they play in."""
+    scout view can show every competition they play in. Returns True
+    only when fresh players were stored, so a failed athlete list
+    cannot stamp a full refresh that never landed."""
     from .espn import parse_roster_starts
 
     team_competitions = team_competitions or {}
@@ -279,9 +297,19 @@ def _refresh_players(client, store, team_competitions=None):
     except Exception as exc:
         print(f"  Warning: could not list athletes ({exc}); "
               "keeping the cached players.")
-        return
+        return False
+    if not isinstance(page, dict):
+        print("  Warning: athlete list was not an object; "
+              "keeping the cached players.")
+        return False
     total = page.get("count", 0)
     pages = page.get("pageCount", 1)
+    # A corrupt pageCount ("3", 2.5, 10**9) crashed range() or
+    # queued a billion page fetches against a free source. The
+    # UCL pool is a few thousand athletes at 1000 a page.
+    if (isinstance(pages, bool) or not isinstance(pages, int)
+            or not 1 <= pages <= 20):
+        pages = 1
     athlete_ids = parse_athlete_ids(page)
     for extra_page in _fetch_many(
         "athlete list page",
@@ -292,11 +320,15 @@ def _refresh_players(client, store, team_competitions=None):
     ):
         if extra_page:
             athlete_ids.extend(parse_athlete_ids(extra_page))
+    # A duplicated page row fetched and stored the same athlete
+    # twice; ids are the identity, keep the first sighting.
+    athlete_ids = list(dict.fromkeys(
+        str(aid) for aid in athlete_ids if aid not in (None, "")))
     print(f"Found {len(athlete_ids)} athletes (of {total} listed).")
     if not athlete_ids:
         print("  Warning: no athletes listed; keeping the cached "
               "players.")
-        return
+        return False
 
     players, stats_map = [], {}
     done = 0
@@ -379,6 +411,7 @@ def _refresh_players(client, store, team_competitions=None):
     store.commit()
     print(f"Recorded {events_recorded} goal/assist/card events.")
     print(f"Recorded {starts_recorded} starter/bench records.")
+    return bool(players)
 
 
 def _refresh_injuries(store):
@@ -591,7 +624,7 @@ def cmd_refresh(args):
     client = EspnClient()
     store = Store()
     try:
-        teams, entries, matches = _refresh_league(
+        teams, entries, matches, league_landed = _refresh_league(
             client, store, UCL, seasons=(SEASON, SEASON - 1, SEASON - 2)
         )
         team_to_league = _refresh_domestic(client, store, teams)
@@ -608,6 +641,7 @@ def cmd_refresh(args):
                 team_competitions[team["espn_id"]] = comps
         print(f"Refreshed {len(teams)} UCL teams, {len(entries)} standings rows, "
               f"{len(matches)} matches.")
+        players_landed = False
         if args.full:
             # Players before injuries: injury records are matched
             # onto cached players by name, so on a cold cache
@@ -616,7 +650,8 @@ def cmd_refresh(args):
             # nothing, and the publish guard then blocks the whole
             # dashboard update. That ordering froze the published
             # data at 29 Nov 2026 even after the timestamp fix.
-            _refresh_players(client, store, team_competitions)
+            players_landed = bool(
+                _refresh_players(client, store, team_competitions))
         if _refresh_injuries(store):
             # Stamp only when injury rows actually landed. The
             # export and the dashboard show this timestamp, so a
@@ -628,14 +663,30 @@ def cmd_refresh(args):
             )
         # Stamp completion last, after every step above has run,
         # so generated_at never claims a refresh that then failed.
+        # And only when fresh league data actually landed: the
+        # cached fallbacks keep the app working through an ESPN
+        # outage, but stamping them fresh re-labelled a stale
+        # table and XI as new data and waved them through the
+        # export's 48h guard. The old stamp keeps its honest age
+        # and the export refuses until a refresh lands.
         now = datetime.now(timezone.utc).isoformat()
-        store.set_meta("last_refresh", now)
-        if args.full:
-            store.set_meta("last_full_refresh", now)
+        if league_landed:
+            store.set_meta("last_refresh", now)
+            if args.full and players_landed:
+                store.set_meta("last_full_refresh", now)
+            elif args.full:
+                print("  Warning: players did not land; "
+                      "last_full_refresh keeps its old value.")
+        else:
+            print("  Warning: fresh UCL data did not land; "
+                  "last_refresh keeps its old value so the stale "
+                  "cache stays labelled stale.")
         print(f"Cache: {store.db_path}")
     finally:
         store.close()
-    return 0
+    # A refresh that landed nothing is a failure the workflow
+    # should see, not a green run serving old data.
+    return 0 if league_landed else 1
 
 
 def cmd_refresh_injuries(args):
