@@ -5,8 +5,15 @@ Coverage scopes are internal keys (``league:uefa.champions``,
 must translate them and give the last-updated date.
 """
 
+import contextlib
+import io
 import pathlib
+import sys
+import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 INDEX = pathlib.Path(__file__).resolve().parents[1] / "docs" / "index.html"
 
@@ -85,6 +92,45 @@ class StaleLabelTest(unittest.TestCase):
 
     def test_duplicate_banner_warnings_are_shown_once(self):
         self.assertIn("warnings.indexOf(warning) === index", self.html)
+
+
+class CliStaleWarningTest(unittest.TestCase):
+    def _warn(self, meta):
+        from ucl.cli import _warn_if_stale
+        from ucl.store import Store
+
+        tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        store = Store(tmp.name)
+        try:
+            for key, value in meta.items():
+                store.set_meta(key, value)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                _warn_if_stale(store)
+            return out.getvalue()
+        finally:
+            store.close()
+            pathlib.Path(tmp.name).unlink(missing_ok=True)
+
+    def test_old_cache_warns_before_picks(self):
+        old = (datetime.now(timezone.utc) - timedelta(days=16)).isoformat()
+        text = self._warn(
+            {"last_refresh": old, "last_injuries_refresh": old})
+        self.assertIn("stale data", text)
+        self.assertIn("stale injury data", text)
+
+    def test_missing_and_future_timestamps_warn(self):
+        self.assertIn("no data refresh timestamp", self._warn({}))
+        future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+        text = self._warn(
+            {"last_refresh": future, "last_injuries_refresh": future})
+        self.assertIn("in the future", text)
+
+    def test_fresh_cache_is_quiet(self):
+        now = datetime.now(timezone.utc).isoformat()
+        self.assertEqual(
+            self._warn({"last_refresh": now,
+                        "last_injuries_refresh": now}), "")
 
 
 if __name__ == "__main__":

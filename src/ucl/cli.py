@@ -30,6 +30,41 @@ from .store import Store
 UCL = espn_mod.UCL
 SEASON = espn_mod.SEASON
 
+def _warn_if_stale(store):
+    """Say so when the cache is old. The dashboard banners stale
+    data, but the CLI printed projections and a best XI from a
+    frozen cache with no warning at all (only the table printed
+    a data-as-of line). Thresholds match the dashboard: the
+    full refresh runs Wednesdays and Sundays, so five days
+    without one means a refresh was missed; injury data is
+    refreshed daily, so three days without it is stale."""
+    now = datetime.now(timezone.utc)
+    for key, label, max_days in (
+        ("last_refresh", "data", 5),
+        ("last_injuries_refresh", "injury data", 3),
+    ):
+        stamp = store.get_meta(key)
+        if not stamp:
+            print(f"Warning: no {label} refresh timestamp — run "
+                  "'python run.py refresh' before acting on this.")
+            continue
+        try:
+            at = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        except ValueError:
+            print(f"Warning: {label} timestamp {stamp!r} is "
+                  "unreadable — run 'python run.py refresh'.")
+            continue
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=timezone.utc)
+        if at - now > timedelta(hours=1):
+            print(f"Warning: {label} timestamp {stamp} is in the "
+                  "future — its age cannot be trusted.")
+        elif now - at >= timedelta(days=max_days):
+            age = (now - at).days
+            print(f"Warning: stale {label} — last refreshed {stamp} "
+                  f"({age} days ago). Run 'python run.py refresh' "
+                  "before acting on this.")
+
 
 def _upcoming_matchday_dates(days_ahead=75):
     """Tuesdays and Wednesdays in the window — the days UCL matches
@@ -1025,6 +1060,7 @@ def cmd_status(args):
     from .elimination import league_phase_complete, team_status
 
     store = Store()
+    _warn_if_stale(store)
     try:
         rows = store.standings(UCL)
         if not rows:
@@ -1058,6 +1094,7 @@ def cmd_status(args):
 
 def cmd_project(args):
     store = Store()
+    _warn_if_stale(store)
     try:
         print(format_project(store, limit=args.limit))
     finally:
@@ -1067,6 +1104,7 @@ def cmd_project(args):
 
 def cmd_watch(args):
     store = Store()
+    _warn_if_stale(store)
     try:
         print(format_watch(store, limit=args.limit))
     finally:
@@ -1076,6 +1114,7 @@ def cmd_watch(args):
 
 def cmd_h2h(args):
     store = Store()
+    _warn_if_stale(store)
     try:
         print(format_h2h(store, args.team_a, args.team_b))
     except LookupError as exc:
@@ -1088,6 +1127,7 @@ def cmd_h2h(args):
 
 def cmd_player(args):
     store = Store()
+    _warn_if_stale(store)
     try:
         print(format_player_report(store, args.query))
     except LookupError as exc:
@@ -1100,6 +1140,7 @@ def cmd_player(args):
 
 def cmd_scout(args):
     store = Store()
+    _warn_if_stale(store)
     try:
         print(format_scout(store, args.query))
     except LookupError as exc:
@@ -1120,6 +1161,7 @@ def cmd_xi(args):
         )
         return 1
     store = Store()
+    _warn_if_stale(store)
     try:
         if args.upcoming:
             print(format_upcoming_xi(store, formation=args.formation))
@@ -1295,6 +1337,7 @@ def format_fixtures(store, team=None, limit=10):
 
 def cmd_team(args):
     store = Store()
+    _warn_if_stale(store)
     try:
         print(format_team_report(store, args.query))
     except LookupError as exc:
@@ -1307,6 +1350,7 @@ def cmd_team(args):
 
 def cmd_fixtures(args):
     store = Store()
+    _warn_if_stale(store)
     try:
         print(format_fixtures(store, team=args.team, limit=args.limit))
     except LookupError as exc:
@@ -1321,6 +1365,7 @@ def cmd_table(args):
     from .elimination import zone_label
 
     store = Store()
+    _warn_if_stale(store)
     try:
         rows = store.standings(UCL)
         if not rows:
