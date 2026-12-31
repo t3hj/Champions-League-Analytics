@@ -4,7 +4,7 @@ Form is always derived from results, never stored: last N finished
 matches for a team, most recent last.
 """
 
-from .models import Match
+from .models import Match, instant
 
 
 _MATCH_FIELDS = (
@@ -65,7 +65,12 @@ def last_results(matches, team_id, count=5):
         if match is not None and match.finished and str(team_id) in (
                 str(match.home_id), str(match.away_id)):
             finished.append((row, match))
-    finished.sort(key=lambda pair: str(pair[0].get("date") or ""))
+    # By moment, not by date text (see models.instant); undated
+    # matches stay oldest, as the empty string sorted first.
+    finished.sort(key=lambda pair: (
+        instant(pair[0].get("date")) is not None,
+        instant(pair[0].get("date")) or 0.0,
+        str(pair[0].get("date") or "")))
     count = max(0, _count(count))
     if count <= 0:
         return []
@@ -115,5 +120,8 @@ def head_to_head(matches, team_a_id, team_b_id):
                 "winner_id": winner,
             }
         )
-    meetings.sort(key=lambda m: str(m.get("date") or ""))
+    meetings.sort(key=lambda m: (
+        instant(m.get("date")) is not None,
+        instant(m.get("date")) or 0.0,
+        str(m.get("date") or "")))
     return meetings

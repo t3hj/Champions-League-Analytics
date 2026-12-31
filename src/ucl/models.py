@@ -6,6 +6,27 @@ in the local cache (see store.py). No network access happens here.
 
 import math
 from dataclasses import dataclass
+from datetime import datetime, timezone
+
+
+def instant(value):
+    """Epoch seconds for an ISO date/datetime string, or None.
+
+    Sorting date strings lexically orders by wall-clock text,
+    not by moment: "2026-11-24T23:00+02:00" (21:00 UTC) sorted
+    after "2026-11-24T22:00Z", so form read backwards and a
+    later kickoff could be priced as the next fixture. Naive
+    values are read as UTC, as elsewhere in the app."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(
+            value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.timestamp()
 
 
 @dataclass

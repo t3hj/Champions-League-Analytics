@@ -112,3 +112,14 @@ class TestHeadToHead(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTimezoneOrdering(unittest.TestCase):
+    def test_form_orders_by_moment_not_date_text(self):
+        # 23:00+02:00 is 21:00 UTC, before 22:00Z; lexical
+        # sorting read the form backwards.
+        matches = [
+            _match("2026-11-24T23:00+02:00", "1", "2", 1, 0),
+            _match("2026-11-24T22:00Z", "1", "2", 0, 1),
+        ]
+        self.assertEqual(form_string(matches, "1"), "WL")

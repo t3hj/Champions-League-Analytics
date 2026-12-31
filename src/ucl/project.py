@@ -42,6 +42,7 @@ numbers can be argued with.
 
 import math
 
+from .models import instant
 from .points import CLEAN_SHEET_POINTS, GOAL_POINTS, expected_floor_points
 
 # UEFA Fantasy lists three players at a different position from the
@@ -513,7 +514,10 @@ def next_fixture(store, team_id, league="uefa.champions"):
     # Undated fixtures sort last: "" sorted first, so a fixture
     # with no date was priced as the next match ahead of the
     # dated one actually coming up.
-    upcoming.sort(key=lambda m: (not m.get("date"), m.get("date") or ""))
+    upcoming.sort(key=lambda m: (
+        instant(m.get("date")) is None,
+        instant(m.get("date")) or 0.0,
+        str(m.get("date") or "")))
     return upcoming[0]
 
 
