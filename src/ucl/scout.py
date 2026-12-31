@@ -177,8 +177,10 @@ def discipline(store, espn_id):
             last_red = max(e["date"] or "" for e in red_events)
             if last_red and last_red[:10] >= latest[:10]:
                 suspended = True
-                risk = "sent off in the last UCL match — suspended " \
-                    "for the next match"
+                # Keep the yellow-card line too: replacing it hid
+                # how close the player is to the next ban.
+                risk = ("sent off in the last UCL match — suspended "
+                        f"for the next match; {risk}")
     return {
         "yellow_cards": yellows,
         "red_cards": reds,
