@@ -13,6 +13,7 @@ from ucl.scout import (
     discipline,
     fantasy_price,
     fixture_difficulty,
+    injury_flag,
     rotation_risk,
 )
 from ucl.store import Store
@@ -219,6 +220,41 @@ class TestScout(unittest.TestCase):
         status, detail = availability(self.store, "231388")
         self.assertEqual(status, "INJURED")
         self.assertIn("Hamstring", detail)
+
+    def test_stale_suspended_downgrades_to_doubt(self):
+        # A ban is one match: a SUSPENDED row untouched for over
+        # two weeks must not veto the player forever.
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "SUSPENDED",
+              "detail": "Suspended"}],
+            "uefa.champions", source="fotmob",
+            updated="2026-11-01T00:00:00Z",
+        )
+        flag = injury_flag(self.store, "231388")
+        self.assertEqual(flag["status"], "DOUBT")
+        self.assertIn("stale injury record", flag["detail"])
+
+    def test_stale_doubt_is_labelled_not_cleared(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "DOUBT",
+              "detail": "Foot injury"}],
+            "uefa.champions", source="fotmob",
+            updated="2026-11-01T00:00:00Z",
+        )
+        flag = injury_flag(self.store, "231388")
+        self.assertEqual(flag["status"], "DOUBT")
+        self.assertIn("stale injury record", flag["detail"])
+
+    def test_fresh_suspended_stays_suspended(self):
+        from datetime import datetime, timedelta, timezone
+        recent = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "SUSPENDED",
+              "detail": "Suspended"}],
+            "uefa.champions", source="fotmob", updated=recent,
+        )
+        self.assertEqual(
+            injury_flag(self.store, "231388")["status"], "SUSPENDED")
 
     def test_fixture_difficulty(self):
         fixtures = fixture_difficulty(self.store, "86", count=3)

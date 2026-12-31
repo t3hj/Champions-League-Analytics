@@ -283,6 +283,33 @@ def injury_flag(store, espn_id):
             if stale:
                 status = "DOUBT"
                 detail = (detail + " (stale injury record — status unconfirmed)").strip()
+        elif status in ("DOUBT", "SUSPENDED"):
+            # The stale check used to cover OUT only, so an old
+            # SUSPENDED row vetoed a player forever (a ban is one
+            # match) and an old DOUBT discounted him forever with
+            # no sign the record was old. A record untouched for
+            # over two weeks, with no future return date, is
+            # unconfirmed: SUSPENDED downgrades to DOUBT and both
+            # carry the stale label. Neither becomes "fit".
+            from datetime import datetime, timezone
+            stale = False
+            if return_date:
+                try:
+                    stale = datetime.fromisoformat(return_date).date() < datetime.now(timezone.utc).date()
+                except ValueError:
+                    pass
+            updated = row.get("updated")
+            if updated and not stale and not return_date:
+                try:
+                    age = datetime.now(timezone.utc) - datetime.fromisoformat(
+                        updated.replace("Z", "+00:00"))
+                    stale = age.total_seconds() > 14 * 86400
+                except ValueError:
+                    pass
+            if stale:
+                status = "DOUBT"
+                if "stale injury record" not in detail:
+                    detail = (detail + " (stale injury record — status unconfirmed)").strip()
         return {
             "status": status,
             "injury_type": row.get("injury_type"),
