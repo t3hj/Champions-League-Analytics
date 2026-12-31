@@ -253,6 +253,47 @@ class TestSuggestions(unittest.TestCase):
         self.assertEqual(out[0]["bench_alternative"], "FW Three")
         self.assertEqual(out[0]["baseline_points"], 8.6)
 
+    def test_cross_position_bench_cover_is_the_baseline(self):
+        # 4-3-3 with a 2-point forward and a 7-point bench
+        # midfielder: starting the midfielder (4-4-2) is free
+        # and takes the armband, so a 6-point signing gains
+        # nothing. Same-position-only cover claimed +5.0.
+        squad, pool, xi = [], [], []
+
+        def add(name, pos, team, pts, starter):
+            squad.append(_player(name, pos, team))
+            pool.append({"player": name, "position": pos,
+                         "team": team, "expected_points": pts})
+            if starter:
+                xi.append(name)
+
+        add("GK One", "G", "A", 5.0, True)
+        add("GK Two", "G", "B", 4.0, False)
+        for i in range(4):
+            add(f"DF {i}", "D", chr(67 + i), 5.0, True)
+        add("DF Bench", "D", "G", 4.0, False)
+        for i in range(3):
+            add(f"MF {i}", "M", chr(72 + i), 5.0, True)
+        add("MF Bench", "M", "K", 7.0, False)
+        add("MF Spare", "M", "L", 3.0, False)
+        add("FW One", "F", "M", 5.0, True)
+        add("FW Two", "F", "N", 5.0, True)
+        add("FW Weak", "F", "O", 2.0, True)
+        pool.append({"player": "FW Signing", "position": "F",
+                     "team": "P", "expected_points": 6.0})
+        self.assertEqual(suggest_transfers(squad, pool, xi), [])
+        # An 8-point signing beats the bench man by 1, plus 1
+        # of captain copy over him: gain 2.0, baseline his 7.0.
+        pool[-1]["expected_points"] = 8.0
+        out = suggest_transfers(squad, pool, xi)
+        # Replacing any forward gains the same against the
+        # bench baseline; the weakest is the one sold.
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["out"], "FW Weak")
+        self.assertEqual(out[0]["gain"], 2.0)
+        self.assertEqual(out[0]["bench_alternative"], "MF Bench")
+        self.assertEqual(out[0]["baseline_points"], 7.0)
+
     def test_out_player_never_suggested(self):
         squad = _valid_squad()
         pool = self._pool() + [

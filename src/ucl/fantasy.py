@@ -368,11 +368,12 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     reach 4 players in the squad (after the outgoing player leaves)
     is skipped.
 
-    Gain is measured against the best option already owned at
-    that position — the starter or the best bench cover — not
-    the starter alone: if the bench forward already projects
-    above the starter, starting him is free and a transfer only
-    gains the excess over him. Gain is one matchday, gross of
+    Gain is measured against the best option already owned for
+    that XI spot — the starter or the best bench cover who can
+    take it, at another position too when the formation change
+    stays legal — not the starter alone: if the bench forward
+    already projects above the starter, starting him is free
+    and a transfer only gains the excess over him. Gain is one matchday, gross of
     any -4 transfer cost, and includes the captain effect: a
     signing who takes the armband gains his excess over the
     captain he replaces as well as over the man he replaces.
@@ -540,6 +541,37 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             candidates.append(entry)
         if not candidates:
             continue
+        # Bench cover need not be like-for-like: a bench
+        # midfielder taking a weak forward's spot in a legal
+        # formation change (4-3-3 to 4-4-2) is just as free as
+        # a bench forward doing it. Pricing only same-position
+        # cover claimed a +5.0 gain for a 6-point signing when
+        # the 7-point bench midfielder already held the spot
+        # and the armband. Only a full, legal XI handed in
+        # proves the change stays legal; a partial XI keeps
+        # the same-position baseline.
+        xi_counts = {p: 0 for p in SQUAD_COUNTS}
+        for xi_player in xi_entries:
+            xi_pos = _norm_position(xi_player)
+            if xi_pos in xi_counts:
+                xi_counts[xi_pos] += 1
+        legal_counts = [
+            {p: spec[p] for p in SQUAD_COUNTS}
+            for spec in FORMATIONS.values()]
+        full_legal_xi = (
+            len(xi_entries) == 11 and xi_counts in legal_counts)
+
+        def _bench_can_cover(entry):
+            bench_pos = _norm_position(entry)
+            if bench_pos == pos:
+                return True
+            if not full_legal_xi or bench_pos not in SQUAD_COUNTS:
+                return False
+            changed = dict(xi_counts)
+            changed[pos] -= 1
+            changed[bench_pos] += 1
+            return changed in legal_counts
+
         bench_best = None
         for player in squad:
             if any(player is xi_player for xi_player in xi_entries):
@@ -551,7 +583,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 # the transfer against his projection hid the
                 # gain from replacing the starter.
                 continue
-            if _norm_position(entry) != pos:
+            if not _bench_can_cover(entry):
                 continue
             if (bench_best is None
                     or _points(entry) > _points(bench_best)):
@@ -601,7 +633,12 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "captain_gain": round(captain_gain, 2),
             }
         )
-    suggestions.sort(key=lambda s: s["gain"], reverse=True)
+    # Equal gains sell the weakest starter: the dedupe below
+    # keeps one use of each signing, and stable order kept
+    # whichever starter came first in the XI list — selling a
+    # 5-point forward and keeping the 2-point one for the
+    # same gain.
+    suggestions.sort(key=lambda s: (-s["gain"], s["out_points"]))
     # One suggestion per incoming player, the best use of him:
     # the same signing headed the list three times (once per
     # starter he could replace), crowding out every other move
