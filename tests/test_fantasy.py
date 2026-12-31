@@ -256,8 +256,12 @@ class TestSuggestions(unittest.TestCase):
     def test_cross_position_bench_cover_is_the_baseline(self):
         # 4-3-3 with a 2-point forward and a 7-point bench
         # midfielder: starting the midfielder (4-4-2) is free
-        # and takes the armband, so a 6-point signing gains
-        # nothing. Same-position-only cover claimed +5.0.
+        # and takes the armband. Same-position-only cover
+        # claimed +5.0 for a 6-point signing; the bench-cover
+        # formula claimed nothing, which is also wrong —
+        # starting both the signing and the bench man,
+        # dropping a 5-point midfielder, gains exactly 1.
+        # The exact re-optimised gain is the one shown.
         squad, pool, xi = [], [], []
 
         def add(name, pos, team, pts, starter):
@@ -281,16 +285,21 @@ class TestSuggestions(unittest.TestCase):
         add("FW Weak", "F", "O", 2.0, True)
         pool.append({"player": "FW Signing", "position": "F",
                      "team": "P", "expected_points": 6.0})
-        self.assertEqual(suggest_transfers(squad, pool, xi), [])
-        # An 8-point signing beats the bench man by 1, plus 1
-        # of captain copy over him: gain 2.0, baseline his 7.0.
-        pool[-1]["expected_points"] = 8.0
         out = suggest_transfers(squad, pool, xi)
-        # Replacing any forward gains the same against the
-        # bench baseline; the weakest is the one sold.
         self.assertEqual(len(out), 1)
         self.assertEqual(out[0]["out"], "FW Weak")
-        self.assertEqual(out[0]["gain"], 2.0)
+        self.assertEqual(out[0]["gain"], 1.0)
+        # An 8-point signing: the re-optimised XI gains 4
+        # (he starts, takes the armband off the bench man,
+        # and the formation reshapes around both), not the
+        # 2.0 the
+        # bench-cover formula priced. Baseline is still the
+        # bench man's 7.0, shown for context.
+        pool[-1]["expected_points"] = 8.0
+        out = suggest_transfers(squad, pool, xi)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["out"], "FW Weak")
+        self.assertEqual(out[0]["gain"], 4.0)
         self.assertEqual(out[0]["bench_alternative"], "MF Bench")
         self.assertEqual(out[0]["baseline_points"], 7.0)
 

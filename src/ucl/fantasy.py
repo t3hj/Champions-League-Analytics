@@ -381,7 +381,18 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     (captain copy worth +1 over the current 8-point captain)
     ranked below a 7.5-point defender replacing a 2-point one,
     though the star move scores more. The Tuesday-to-Wednesday
-    captain-switch option is still not priced."""
+    captain-switch option is still not priced.
+
+    With a full legal squad and XI handed in, gain is exact:
+    the best XI-plus-captain total the squad can field after
+    the transfer, minus the best it can field before it,
+    re-optimised over every formation. The bench-cover
+    formula above is not that number: a 6-point signing for a
+    2-point forward, with a 7-point bench midfielder as cover,
+    read as no gain at all, when starting both the signing
+    and the bench man (dropping a 3-point midfielder) gains
+    a point. A partial squad or XI keeps the bench-cover
+    formula, which is all the handed-in data can price."""
     import math
 
     def _points(entry):
@@ -487,6 +498,98 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         xi_points[xi_name] = (
             0.0 if entry is None or _ruled_out(entry)
             else _points(entry))
+
+    # Exact re-optimisation, when the handed-in squad and XI
+    # are full and legal (see docstring).
+    squad_counts = {p: 0 for p in SQUAD_COUNTS}
+    for player in squad:
+        pos = _norm_position(player)
+        if pos in squad_counts:
+            squad_counts[pos] += 1
+    xi_counts_all = {p: 0 for p in SQUAD_COUNTS}
+    for xi_player in xi_entries:
+        pos = _norm_position(xi_player)
+        if pos in xi_counts_all:
+            xi_counts_all[pos] += 1
+    legal_xi_counts = [
+        {p: spec[p] for p in SQUAD_COUNTS}
+        for spec in FORMATIONS.values()]
+    squad_clubs = {}
+    for player in squad:
+        key = _club_key(player.get("team"))
+        if key:
+            squad_clubs[key] = squad_clubs.get(key, 0) + 1
+    exact_mode = (
+        len(squad) == SQUAD_SIZE
+        and squad_counts == SQUAD_COUNTS
+        and len(xi_entries) == 11
+        and xi_counts_all in legal_xi_counts
+        and all(count <= MAX_PER_CLUB
+                for count in squad_clubs.values()))
+
+    def _squad_entry(player):
+        entry = _pool_entry_for(player)
+        available = entry is not None and not _ruled_out(entry)
+        return {
+            "pos": _norm_position(player),
+            "club": _club_key(player.get("team")),
+            "points": _points(entry) if available else 0.0,
+            "available": available,
+        }
+
+    def _best_total(entries):
+        """Best XI-plus-captain total from a 15, over every
+        formation. Ruled-out players fill a slot only when
+        no available player at that position can."""
+        import itertools
+
+        best = None
+        for spec in FORMATIONS.values():
+            pools = []
+            feasible = True
+            for pos in ("G", "D", "M", "F"):
+                want = spec[pos]
+                available = [e for e in entries
+                             if e["pos"] == pos and e["available"]]
+                if len(available) >= want:
+                    pools.append(list(itertools.combinations(
+                        available, want)))
+                else:
+                    unavailable = [
+                        e for e in entries
+                        if e["pos"] == pos and not e["available"]]
+                    short = want - len(available)
+                    if len(unavailable) < short:
+                        feasible = False
+                        break
+                    pools.append([
+                        tuple(available) + extra
+                        for extra in itertools.combinations(
+                            unavailable, short)])
+            if not feasible:
+                continue
+            for combo in itertools.product(*pools):
+                flat = [e for group in combo for e in group]
+                clubs = {}
+                for e in flat:
+                    if e["club"]:
+                        clubs[e["club"]] = \
+                            clubs.get(e["club"], 0) + 1
+                if clubs and max(clubs.values()) > MAX_PER_CLUB:
+                    continue
+                total = sum(e["points"] for e in flat)
+                captain = max(e["points"] for e in flat)
+                scored = total + captain
+                if best is None or scored > best[0]:
+                    best = (scored, captain)
+        return best
+
+    exact_entries = (
+        [_squad_entry(player) for player in squad]
+        if exact_mode else None)
+    exact_before = _best_total(exact_entries) if exact_mode else None
+    if exact_before is None:
+        exact_mode = False
 
     suggestions = []
     for name in xi_names:
@@ -599,12 +702,38 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         # started, if he is the baseline) would field.
         remaining = [points for xi_name, points in xi_points.items()
                      if xi_name != name]
+        if exact_mode:
+            # A signing who projects no more than the man he
+            # replaces cannot raise the re-optimised total
+            # (same position, club cap already checked), and
+            # only the best few per starter can survive the
+            # dedupe below.
+            candidates = sorted(
+                (c for c in candidates
+                 if _points(c) > out_points),
+                key=_points, reverse=True)[:20]
         for best in candidates:
             captain_gain = (
                 max([_points(best)] + remaining)
                 - max([baseline] + remaining))
             gain = round(
                 _points(best) - baseline + captain_gain, 2)
+            if exact_mode and starter is not None:
+                index = next(
+                    i for i, player in enumerate(squad)
+                    if player is starter)
+                after_entries = list(exact_entries)
+                after_entries[index] = {
+                    "pos": pos,
+                    "club": _club_key(best.get("team")),
+                    "points": _points(best),
+                    "available": True,
+                }
+                after = _best_total(after_entries)
+                if after is None:
+                    continue
+                gain = round(after[0] - exact_before[0], 2)
+                captain_gain = after[1] - exact_before[1]
             if gain <= 0:
                 continue
             suggestions.append(
