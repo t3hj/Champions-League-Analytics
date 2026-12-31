@@ -1,6 +1,7 @@
 """Weekly players-to-watch list: the highest projected scorers for
 the coming gameweek, with a one-line reason each."""
 
+from .models import canonical_id
 from .project import rank_players
 
 
@@ -26,10 +27,13 @@ def watch_list(store, limit=10):
             continue
         if not isinstance(fixture, dict) or fixture is None:
             continue
-        if str(fixture.get("home_id")) == str(player.get("team_id")):
+        team = canonical_id(player.get("team_id"))
+        if team is not None \
+                and canonical_id(fixture.get("home_id")) == team:
             opponent = fixture.get("away_name") or "?"
             venue = "home to"
-        elif str(fixture.get("away_id")) == str(player.get("team_id")):
+        elif team is not None \
+                and canonical_id(fixture.get("away_id")) == team:
             opponent = fixture.get("home_name") or "?"
             venue = "away at"
         else:

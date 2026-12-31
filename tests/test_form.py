@@ -136,3 +136,33 @@ class TestTimezoneOrdering(unittest.TestCase):
         meetings = head_to_head(matches, "1", "2")
         self.assertEqual(len(meetings), 1)
         self.assertEqual(meetings[0]["home_score"], 2)
+
+
+class TestCanonicalIdentityRound32(unittest.TestCase):
+    def test_id_spellings_and_huge_ids_do_not_crash(self):
+        from ucl.models import canonical_id, instant, name_key
+        self.assertEqual(canonical_id("+01"), "1")
+        self.assertEqual(canonical_id("-0"), "0")
+        self.assertEqual(canonical_id("9" * 5000), "9" * 5000)
+        self.assertIsNone(canonical_id(10 ** 5000))
+        self.assertIsNone(canonical_id(1e308))
+        self.assertEqual(name_key("Jean_Pierre"), name_key("Jean Pierre"))
+        self.assertEqual(name_key("O`Neil"), name_key("O'Neil"))
+        self.assertEqual(
+            instant("2026-11-24T22:00z"),
+            instant("2026-11-24T22:00Z"))
+
+    def test_form_and_head_to_head_read_id_spellings(self):
+        matches = [
+            _match("2026-11-24T20:00Z", "01", 2, 2, 0),
+            # Same match, id spelled another way: one win.
+            dict(_match("2026-11-24T20:00Z", 1, "02", 2, 0),
+                 espn_id="+1"),
+            _match("2026-11-25T20:00Z", 1.0, 2, 0, 1),
+        ]
+        matches[0]["espn_id"] = 1
+        matches[2]["espn_id"] = 2
+        self.assertEqual(form_string(matches, 1), "WL")
+        self.assertEqual(len(head_to_head(matches, "01", 2.0)), 2)
+        self.assertEqual(head_to_head(matches, 1, "01"), [])
+        self.assertEqual(last_results(matches, "1", count="9" * 5000), [])

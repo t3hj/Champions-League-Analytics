@@ -23,15 +23,31 @@ def canonical_id(value):
         return None
     if isinstance(value, float):
         return str(int(value)) if math.isfinite(value) \
-            and value.is_integer() else None
+            and value.is_integer() and abs(value) < 10 ** 30 \
+            else None
     if isinstance(value, int):
-        return str(value)
+        # str() of a 5000-digit int raises past Python's
+        # conversion limit; no real id is that large, and a
+        # corrupt one must not crash every identity check.
+        return str(value) if abs(value) < 10 ** 30 else None
     if isinstance(value, str):
         text = value.strip()
         if not text:
             return None
-        return str(int(text)) if re.fullmatch(r"-?\d+", text) \
-            else text
+        # "+01" is id 1 with a sign, and a 5000-digit string
+        # crashed int() the same way; normalise by stripping
+        # zeros instead of converting, so any length is safe.
+        match = re.fullmatch(r"([+-]?)(\d+)", text)
+        if match:
+            digits = match.group(2).lstrip("0") or "0"
+            # Unicode decimal digits are the same number.
+            digits = "".join(
+                str(unicodedata.digit(char)) for char in digits)
+            digits = digits.lstrip("0") or "0"
+            if digits == "0":
+                return "0"
+            return ("-" if match.group(1) == "-" else "") + digits
+        return text
     return None
 
 
@@ -53,7 +69,8 @@ def name_key(value):
     plain = "".join(
         char for char in unicodedata.normalize("NFKD", folded)
         if not unicodedata.combining(char))
-    plain = plain.replace("-", " ").replace("'", "") \
+    plain = plain.replace("-", " ").replace("_", " ") \
+        .replace("'", "").replace("`", "") \
         .replace("\u2019", "").replace(".", "")
     key = " ".join(plain.split()).casefold()
     return key or None
@@ -70,8 +87,11 @@ def instant(value):
     if not isinstance(value, str) or not value.strip():
         return None
     try:
+        # A lowercase z is the same UTC marker; replacing
+        # only the trailing marker keeps a stray Z inside a
+        # corrupt value from being silently repaired.
         parsed = datetime.fromisoformat(
-            value.strip().replace("Z", "+00:00"))
+            re.sub(r"[zZ]$", "+00:00", value.strip()))
     except ValueError:
         return None
     if parsed.tzinfo is None:
@@ -154,14 +174,20 @@ class Match:
         """'W', 'D' or 'L' for the given team, or None if not finished."""
         if not self.finished:
             return None
-        if str(team_id) not in (str(self.home_id), str(self.away_id)):
-            # Not in this match: the old code handed a stranger
-            # the away team's result.
+        team = canonical_id(team_id)
+        home = canonical_id(self.home_id)
+        away = canonical_id(self.away_id)
+        # "01", 1 and 1.0 are one club: raw str() comparison
+        # handed the home club no result at all whenever the
+        # feed and the caller spelled its id differently. A
+        # club playing itself has no result either.
+        if team is None or home is None or away is None \
+                or home == away or team not in (home, away):
             return None
         if self.home_score == self.away_score:
             return "D"
         home_won = self.home_score > self.away_score
-        if str(team_id) == str(self.home_id):
+        if team == home:
             return "W" if home_won else "L"
         return "L" if home_won else "W"
 

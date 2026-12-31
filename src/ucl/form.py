@@ -4,7 +4,7 @@ Form is always derived from results, never stored: last N finished
 matches for a team, most recent last.
 """
 
-from .models import Match, instant
+from .models import Match, canonical_id, instant
 
 
 _MATCH_FIELDS = (
@@ -28,6 +28,8 @@ def _count(value):
         return 0
     if isinstance(value, float):
         return int(value) if value.is_integer() else 0
+    if isinstance(value, str) and len(value.strip()) > 18:
+        return 0
     try:
         return int(value)
     except (TypeError, ValueError, OverflowError):
@@ -44,11 +46,12 @@ def _unique_matches(matches):
     for m in matches or []:
         if not isinstance(m, dict):
             continue
-        espn_id = m.get("espn_id")
+        espn_id = canonical_id(m.get("espn_id"))
         identity = (
-            ("id", str(espn_id)) if espn_id
-            else ("fixture", m.get("date"), str(m.get("home_id")),
-                  str(m.get("away_id"))))
+            ("id", espn_id) if espn_id is not None
+            else ("fixture", m.get("date"),
+                  canonical_id(m.get("home_id")),
+                  canonical_id(m.get("away_id"))))
         if identity in seen:
             continue
         seen.add(identity)
@@ -62,8 +65,11 @@ def last_results(matches, team_id, count=5):
     finished = []
     for row in _unique_matches(matches):
         match = _match(row)
-        if match is not None and match.finished and str(team_id) in (
-                str(match.home_id), str(match.away_id)):
+        if match is not None and match.finished \
+                and canonical_id(team_id) is not None \
+                and canonical_id(team_id) in (
+                    canonical_id(match.home_id),
+                    canonical_id(match.away_id)):
             finished.append((row, match))
     # By moment, not by date text (see models.instant); undated
     # matches stay oldest, as the empty string sorted first.
@@ -89,15 +95,18 @@ def form_string(matches, team_id, count=5):
 def head_to_head(matches, team_a_id, team_b_id):
     """Past meetings between two teams, oldest first, from cached
     matches. Each entry is a dict with date, scores and the winner."""
-    if str(team_a_id) == str(team_b_id):
+    team_a = canonical_id(team_a_id)
+    team_b = canonical_id(team_b_id)
+    if team_a is None or team_b is None or team_a == team_b:
         return []
     meetings = []
     for m in _unique_matches(matches):
         match = _match(m)
         if match is None:
             continue
-        pair = {str(match.home_id), str(match.away_id)}
-        if pair != {str(team_a_id), str(team_b_id)}:
+        pair = {canonical_id(match.home_id),
+                canonical_id(match.away_id)}
+        if pair != {team_a, team_b}:
             continue
         if not match.finished:
             continue
