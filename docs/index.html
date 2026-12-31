@@ -903,7 +903,9 @@ function fantasySquadErrors(squad) {
     if (names[p.name]) errors.push(p.name + " is in the squad twice.");
     names[p.name] = true;
     if (counts[p.position] !== undefined) counts[p.position] += 1;
-    clubs[p.team] = (clubs[p.team] || 0) + 1;
+    // "?" is an unknown club, not one big club (mirror of
+    // fantasy.py): four unknowns merged over the cap.
+    if (p.team && p.team !== "?") clubs[p.team] = (clubs[p.team] || 0) + 1;
   });
   Object.keys(F_SQUAD_COUNTS).forEach(function (pos) {
     if (counts[pos] !== F_SQUAD_COUNTS[pos]) {
@@ -934,7 +936,8 @@ function fantasyAddPlayer(name, team) {
   var pos = entry.position;
   var have = FSTATE.squad.filter(function (p) { return p.position === pos; }).length;
   if (have >= F_SQUAD_COUNTS[pos]) return "You already have " + F_SQUAD_COUNTS[pos] + " " + pos + "s.";
-  var clubHave = FSTATE.squad.filter(function (p) { return p.team === entry.team; }).length;
+  var clubHave = (entry.team && entry.team !== "?")
+    ? FSTATE.squad.filter(function (p) { return p.team === entry.team; }).length : 0;
   if (clubHave >= F_MAX_PER_CLUB) return "That would be 4 players from " + entry.team + " (max 3).";
   FSTATE.squad.push({ name: entry.player, position: entry.position, team: entry.team });
   fantasySave();
