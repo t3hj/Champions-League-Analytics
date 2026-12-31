@@ -225,8 +225,27 @@ def injury_flag(store, espn_id):
     Legacy ESPN rows carry free-text statuses ("Out", "Doubtful",
     ...); unknown status text is flagged as a doubt rather than
     trusted."""
+    def _text(value):
+        return value.strip() if isinstance(value, str) else ""
+
+    def _parse_dt(value):
+        # A naive timestamp crashed the age check (naive minus
+        # aware); feeds do send them, so read naive as UTC.
+        from datetime import datetime, timezone
+
+        if not isinstance(value, str) or not value.strip():
+            return None
+        try:
+            parsed = datetime.fromisoformat(
+                value.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed
+
     for row in store.injuries_for_player(espn_id):
-        raw = (row.get("status") or "").strip().upper()
+        raw = _text(row.get("status")).upper()
         if raw in ("OUT", "INJURED"):
             status = "OUT"
         elif raw in ("DOUBT", "DOUBTFUL", "QUESTIONABLE"):
@@ -235,8 +254,11 @@ def injury_flag(store, espn_id):
             status = "SUSPENDED"
         else:
             status = "DOUBT"
-        detail = (row.get("detail") or row.get("injury_type") or "").strip()
+        detail = _text(row.get("detail")) or _text(
+            row.get("injury_type"))
         return_date = row.get("return_date")
+        if not isinstance(return_date, str) or not return_date.strip():
+            return_date = None
         if return_date and "return" not in detail.lower():
             pretty = return_date
             try:
@@ -259,10 +281,9 @@ def injury_flag(store, espn_id):
             from datetime import datetime, timezone
             stale = False
             if return_date:
-                try:
-                    stale = datetime.fromisoformat(return_date).date() < datetime.now(timezone.utc).date()
-                except ValueError:
-                    pass
+                parsed_return = _parse_dt(return_date)
+                if parsed_return is not None:
+                    stale = parsed_return.date() < datetime.now(timezone.utc).date()
             # Fuzzy FotMob returns ("Early December 2026",
             # "About 1-2 weeks" from its last-updated date) have
             # no return_date; once that window has passed the
@@ -294,20 +315,20 @@ def injury_flag(store, espn_id):
                             timezone.utc).date()
             updated = row.get("updated")
             if updated and not stale and not future_return:
-                try:
-                    age = datetime.now(timezone.utc) - datetime.fromisoformat(
-                        updated.replace("Z", "+00:00"))
+                parsed_updated = _parse_dt(updated)
+                if parsed_updated is not None:
+                    age = datetime.now(timezone.utc) - parsed_updated
                     stale = age.total_seconds() > 14 * 86400
-                except ValueError:
-                    pass
             # Self-healing: starts recorded after this injury row
             # landed supersede it. Two starts clear it; one start
             # downgrades OUT to DOUBT (never straight to fit).
             starts_after = 0
             if updated:
+                parsed_updated = _parse_dt(updated)
+                if parsed_updated is None:
+                    raise ValueError("unparseable updated")
                 try:
-                    updated_date = datetime.fromisoformat(
-                        updated.replace("Z", "+00:00")).date()
+                    updated_date = parsed_updated.date()
                     starts_after = sum(
                         1 for s in store.player_starts(espn_id)
                         if s.get("starter") and s.get("date")
@@ -333,18 +354,15 @@ def injury_flag(store, espn_id):
             from datetime import datetime, timezone
             stale = False
             if return_date:
-                try:
-                    stale = datetime.fromisoformat(return_date).date() < datetime.now(timezone.utc).date()
-                except ValueError:
-                    pass
+                parsed_return = _parse_dt(return_date)
+                if parsed_return is not None:
+                    stale = parsed_return.date() < datetime.now(timezone.utc).date()
             updated = row.get("updated")
             if updated and not stale and not return_date:
-                try:
-                    age = datetime.now(timezone.utc) - datetime.fromisoformat(
-                        updated.replace("Z", "+00:00"))
+                parsed_updated = _parse_dt(updated)
+                if parsed_updated is not None:
+                    age = datetime.now(timezone.utc) - parsed_updated
                     stale = age.total_seconds() > 14 * 86400
-                except ValueError:
-                    pass
             if stale:
                 status = "DOUBT"
                 if "stale injury record" not in detail:

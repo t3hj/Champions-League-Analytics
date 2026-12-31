@@ -322,6 +322,21 @@ class TestScout(unittest.TestCase):
         self.assertEqual(
             injury_flag(self.store, "231388")["status"], "SUSPENDED")
 
+    def test_injury_flag_naive_timestamp_does_not_crash(self):
+        # A naive "updated" crashed the stale check outright
+        # (naive minus aware), taking the whole export with it.
+        from datetime import datetime, timedelta, timezone
+
+        recent = (datetime.now(timezone.utc)
+                  - timedelta(days=1)).replace(tzinfo=None).isoformat()
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "OUT",
+              "detail": "Hamstring"}],
+            "uefa.champions", source="fotmob", updated=recent,
+        )
+        self.assertEqual(
+            injury_flag(self.store, "231388")["status"], "OUT")
+
     def test_fixture_difficulty(self):
         fixtures = fixture_difficulty(self.store, "86", count=3)
         self.assertEqual(len(fixtures), 3)
