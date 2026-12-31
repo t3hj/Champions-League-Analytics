@@ -28,6 +28,25 @@ class StaleLabelTest(unittest.TestCase):
     def test_last_updated_date_is_shown(self):
         self.assertIn('" (last updated " + at.toLocaleDateString()', self.html)
 
+    def test_non_pl_stale_suffix_is_conditional_on_age(self):
+        # Fresh non-PL data must not be labelled stale, and stale
+        # data must not lose the label: the suffix follows the
+        # same three-day threshold as the banner.
+        self.assertIn('(leagueStale ? " (stale)" : "")', self.html)
+        self.assertNotIn(
+            'leagueCov.updated).toLocaleDateString() + " (stale)"',
+            self.html,
+        )
+
+    def test_pl_date_comes_from_pl_coverage_not_any_source(self):
+        # injuries_updated stamps any source landing; the PL
+        # header date must come from per-club coverage instead.
+        self.assertIn('scope.indexOf("team:") === 0', self.html)
+        self.assertIn("plUpdated || new Date(data.injuries_updated)", self.html)
+
+    def test_duplicate_banner_warnings_are_shown_once(self):
+        self.assertIn("warnings.indexOf(warning) === index", self.html)
+
 
 if __name__ == "__main__":
     unittest.main()
