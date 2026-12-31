@@ -151,6 +151,16 @@ def discipline(store, espn_id):
                 if last_yellow and last_yellow >= latest[:10]:
                     suspended = True
                     risk = f"{yellows} yellows — suspended for the next match"
+                elif last_yellow:
+                    # A match has been played since the threshold
+                    # yellow, so that ban has been served; the
+                    # next one is two yellows away, not due now.
+                    upcoming = [b for b in SUSPENSION_YELLOWS
+                                if b > yellows]
+                    next_ban = min(upcoming) if upcoming else yellows + 2
+                    risk = (
+                        f"{yellows} yellows — ban served; "
+                        f"{next_ban - yellows} away from the next ban")
     # Season-scoped like the yellow check above: an unscoped red
     # from a previous season, compared against an unscoped match
     # list, could suspend a player for a ban served a year ago.
@@ -186,6 +196,11 @@ def discipline(store, espn_id):
         "red_cards": reds,
         "risk": risk,
         "suspended": suspended,
+        # One yellow from the next threshold. The dashboard used
+        # yellows >= 2, which flagged a player on 3 or 5 yellows
+        # (ban just served, two away from the next) as BAN RISK.
+        "ban_risk": bool(
+            not suspended and (yellows + 1) in SUSPENSION_YELLOWS),
     }
 
 

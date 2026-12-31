@@ -596,9 +596,16 @@ function breakdownLine(p) {
   }
   return line;
 }
+function banRisk(d) {
+  if (!d || d.suspended) return false;
+  if (typeof d.ban_risk === "boolean") return d.ban_risk;
+  // Older exports carry no ban_risk: one yellow from a
+  // threshold (3, then every second yellow) is 2, 4, 6, ...
+  return [2, 4, 6, 8, 10].indexOf(d.yellows) !== -1;
+}
 function disciplineFlag(p) {
   var d = p.discipline;
-  if (!d || (!d.suspended && d.yellows < 2)) return "";
+  if (!d || (!d.suspended && !banRisk(d))) return "";
   var label = d.suspended ? "SUSPENDED" : "BAN RISK";
   var title = d.risk || "";
   return " <span class='badge disc' title='" + esc(title) + "'>" + label + "</span>";
@@ -1551,7 +1558,7 @@ function renderFantasyMatchday() {
       var gain = p.expected_points - outPts;
       var flags = (p.injury_status === "DOUBT" ? " · DOUBT" : "") +
         (p.discipline && p.discipline.suspended ? " · SUSPENDED" :
-         p.discipline && p.discipline.yellows >= 2 ? " · BAN RISK" : "");
+         banRisk(p.discipline) ? " · BAN RISK" : "");
       var dis = p.discipline && p.discipline.suspended ? " disabled" : "";
       return "<option value='" + esc(p.player) + "'" + dis + ">" + esc(p.player) +
         " (" + esc(p.team) + ") — " + p.expected_points.toFixed(2) + " pts (" +

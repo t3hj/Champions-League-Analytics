@@ -196,6 +196,25 @@ class TestScout(unittest.TestCase):
         disc = discipline(self.store, "999")
         self.assertEqual(disc["risk"], "1 yellow — 2 away from a ban")
 
+    def test_discipline_ban_risk_only_one_away(self):
+        # 2 yellows is one away from a ban; 3 means the ban was
+        # triggered (and, once a match has passed, served) and
+        # the next is two away — the dashboard flagged both.
+        def set_yellows(n):
+            self.store.upsert_player_stats(
+                "999",
+                {"goals": 0, "assists": 0, "appearances": 4,
+                 "minutes": 60, "starts": 0, "recoveries": 1,
+                 "clean_sheets": 0, "yellow_cards": n,
+                 "red_cards": 0})
+        set_yellows(2)
+        self.assertTrue(discipline(self.store, "999")["ban_risk"])
+        set_yellows(3)
+        disc = discipline(self.store, "999")
+        self.assertFalse(disc["ban_risk"])
+        set_yellows(4)
+        self.assertTrue(discipline(self.store, "999")["ban_risk"])
+
     def test_discipline_clean(self):
         disc = discipline(self.store, "231388")
         self.assertEqual(disc["yellow_cards"], 0)

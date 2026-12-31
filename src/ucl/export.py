@@ -177,6 +177,7 @@ def build_payload(store):
                 "reds": disc.get("red_cards", 0),
                 "risk": disc.get("risk"),
                 "suspended": bool(disc.get("suspended")),
+                "ban_risk": bool(disc.get("ban_risk")),
             },
             "clean_sheet_prob": cs_prob,
             "participation": entry.get("participation"),
