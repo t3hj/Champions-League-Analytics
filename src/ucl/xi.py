@@ -145,7 +145,23 @@ def gameweek_clusters(store, count=3):
     upcoming = store.upcoming_fixtures(league=UCL, limit=200)
     upcoming.sort(key=lambda m: m.get("date") or "")
     clusters = []
+    seen_fixtures = set()
     for match in upcoming:
+        # One row per fixture: a duplicated cache row listed
+        # the same match twice in the matchday, and a stale
+        # second fixture for a club in the same cluster
+        # overwrote his real one in fixture_by_team below.
+        espn_id = match.get("espn_id")
+        identity = (
+            ("id", str(espn_id)) if espn_id
+            else ("fixture", (match.get("date") or "")[:10],
+                  str(match.get("home_id")),
+                  str(match.get("away_id"))))
+        if identity in seen_fixtures:
+            continue
+        seen_fixtures.add(identity)
+        if str(match.get("home_id")) == str(match.get("away_id")):
+            continue
         date = (match.get("date") or "")[:10]
         if not date:
             continue
@@ -564,6 +580,17 @@ def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
     return best
 
 
+def _fixture_by_team(cluster):
+    """{team_id: fixture} for a cluster, earliest first: a
+    club with two rows in one matchday (a stale postponed
+    fixture beside the real one) was priced on whichever
+    row came last, not the match actually coming up."""
+    fixture_by_team = {}
+    for fixture in cluster["fixtures"]:
+        fixture_by_team.setdefault(str(fixture["home_id"]), fixture)
+        fixture_by_team.setdefault(str(fixture["away_id"]), fixture)
+    return fixture_by_team
+
 def _whole_gameweek(gameweek):
     if isinstance(gameweek, bool) or not isinstance(
             gameweek, (int, float)) or not float(gameweek).is_integer():
@@ -607,10 +634,7 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
     if gameweek >= len(clusters):
         return None
     cluster = clusters[gameweek]
-    fixture_by_team = {}
-    for fixture in cluster["fixtures"]:
-        fixture_by_team[str(fixture["home_id"])] = fixture
-        fixture_by_team[str(fixture["away_id"])] = fixture
+    fixture_by_team = _fixture_by_team(cluster)
 
     if ranked is None:
         ranked = rank_players(
@@ -740,10 +764,7 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
     if gameweek >= len(clusters):
         return {}
     cluster = clusters[gameweek]
-    fixture_by_team = {}
-    for fixture in cluster["fixtures"]:
-        fixture_by_team[str(fixture["home_id"])] = fixture
-        fixture_by_team[str(fixture["away_id"])] = fixture
+    fixture_by_team = _fixture_by_team(cluster)
     if ranked is None:
         ranked = rank_players(
             store, limit=10000, fixture_by_team=fixture_by_team,

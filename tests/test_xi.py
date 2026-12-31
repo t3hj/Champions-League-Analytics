@@ -686,6 +686,25 @@ class TestExactPickPrecisionAndClusterDates(unittest.TestCase):
         self.assertEqual(clusters[0]["matchday"], 7)
         self.assertEqual(len(clusters[0]["fixtures"]), 2)
 
+    def test_duplicated_fixture_row_is_one_match(self):
+        class FakeStore:
+            def upcoming_fixtures(self, league=None, limit=200):
+                row = {"espn_id": "1", "date": "2027-01-19T20:00Z",
+                       "home_id": "1", "away_id": "2"}
+                return [row, dict(row),
+                        {"espn_id": "2",
+                         "date": "2027-01-20T20:00Z",
+                         "home_id": "3", "away_id": "4"}]
+
+            def standings(self, league):
+                return [{"played": 6}]
+
+        clusters = gameweek_clusters(FakeStore(), count=3)
+        self.assertEqual(len(clusters), 1)
+        self.assertEqual(
+            [f["espn_id"] for f in clusters[0]["fixtures"]],
+            ["1", "2"])
+
 class TestExactPickRound23(unittest.TestCase):
     def _entry(self, pid, points, club, team_id=None):
         return {"player": {"espn_id": pid, "team_id": team_id},
