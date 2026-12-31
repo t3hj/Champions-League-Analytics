@@ -44,8 +44,35 @@ def _number(value, low=0, high=None):
 
 
 def _rows(store):
-    return [r for r in (store.standings(UCL) or [])
-            if isinstance(r, dict) and r.get("espn_id") is not None]
+    # One row per team, first wins — as everywhere else a
+    # duplicated cache row is de-duplicated. Keeping every row
+    # let a contradictory duplicate (played 0 after played 8)
+    # block league-phase completion for all 36 teams, while
+    # team_status read the last duplicate and disagreed.
+    rows = []
+    seen = set()
+    for row in store.standings(UCL) or []:
+        if not isinstance(row, dict) or row.get("espn_id") is None:
+            continue
+        key = str(row["espn_id"])
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(row)
+    return rows
+
+
+def _valid_points(row):
+    """Points a team can actually hold, or None. Twenty-four
+    points from six played (maximum 18) inflated a team's
+    ceiling so mathematical elimination never fired, and the
+    same impossible total on other rows eliminated teams
+    behind it."""
+    points = _number(row.get("points"), 0, 3 * LEAGUE_PHASE_MATCHES)
+    played = _number(row.get("played"), 0, LEAGUE_PHASE_MATCHES)
+    if points is None or played is None or points > 3 * played:
+        return None
+    return points
 
 
 def league_phase_complete(store):
@@ -53,7 +80,14 @@ def league_phase_complete(store):
     # A partial table is not a finished league phase: 25 rows
     # all on 8 played (11 teams missing from the cache)
     # eliminated the team ranked 25th on a feed gap.
-    if len({str(row["espn_id"]) for row in rows}) < LEAGUE_PHASE_TEAMS:
+    if len(rows) != LEAGUE_PHASE_TEAMS:
+        return False
+    # Ranks are a permutation of 1-36 in a real table: two
+    # teams ranked 25th both read as eliminated on a feed
+    # glitch. A table that cannot be the league phase does
+    # not finish it.
+    if {_number(row.get("rank"), 1, LEAGUE_PHASE_TEAMS)
+            for row in rows} != set(range(1, LEAGUE_PHASE_TEAMS + 1)):
         return False
     return all(
         _number(row.get("played"), 0, LEAGUE_PHASE_MATCHES)
@@ -159,7 +193,7 @@ def team_status(store, team_id):
         # can reach. (Slovan, 0 pts with 2 games left and 28 teams
         # on 7+, is the live example.)
         played = _number(row.get("played"), 0, LEAGUE_PHASE_MATCHES)
-        points = _number(row.get("points"))
+        points = _valid_points(row)
         # Nobody is mathematically out on corrupt counts: a
         # fractional played count invented a max of 1.5 points.
         max_points = None
@@ -169,7 +203,7 @@ def team_status(store, team_id):
             ahead = sum(
                 1 for r in rows.values()
                 if str(r["espn_id"]) != str(team_id)
-                and (_number(r.get("points")) or 0) > max_points
+                and (_valid_points(r) or 0) > max_points
             )
         if ahead >= 24:
             return "eliminated", (

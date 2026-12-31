@@ -29,7 +29,9 @@ def _seed(store, played=5):
              for i in range(1, 37)]
     store.upsert_teams(teams, "uefa.champions")
     store.upsert_standings(
-        [_standing(str(i), i, played, points=(37 - i)) for i in range(1, 37)],
+        [_standing(str(i), i, played,
+                   points=min(3 * played, 37 - i))
+         for i in range(1, 37)],
         "uefa.champions",
     )
 
@@ -208,6 +210,51 @@ class TestElimination(unittest.TestCase):
                  {"home_id": "2", "away_id": "1",
                   "home_score": 0, "away_score": 0}], "1")
             self.assertIsNone(loser, bad)
+
+
+class _FakeStore:
+    def __init__(self, rows, matches=None):
+        self.rows = rows
+        self.matches = matches or []
+
+    def standings(self, league):
+        return self.rows
+
+    def matches_for_team(self, team_id, league=None, since=None):
+        return self.matches
+
+    def season_start(self, league):
+        return None
+
+
+class TestTableIntegrity(unittest.TestCase):
+    def _rows(self, played=8, points=10):
+        return [{"espn_id": i, "rank": i, "played": played,
+                 "points": points} for i in range(1, 37)]
+
+    def test_duplicate_row_does_not_block_completion(self):
+        rows = self._rows()
+        rows.append({"espn_id": 25, "rank": 25, "played": 0,
+                     "points": 0})
+        store = _FakeStore(rows)
+        self.assertTrue(league_phase_complete(store))
+        self.assertEqual(team_status(store, 25)[0], "eliminated")
+
+    def test_duplicated_rank_is_not_a_finished_table(self):
+        rows = self._rows()
+        rows[24]["rank"] = 24
+        store = _FakeStore(rows)
+        self.assertFalse(league_phase_complete(store))
+        self.assertEqual(team_status(store, 25)[0], "active")
+
+    def test_impossible_points_eliminate_nobody(self):
+        # 24 points from 6 played is more than the maximum 18:
+        # those totals eliminated the team behind them.
+        rows = self._rows(played=6, points=24)
+        rows[35] = {"espn_id": 36, "rank": 36, "played": 6,
+                    "points": 0}
+        self.assertEqual(
+            team_status(_FakeStore(rows), 36)[0], "active")
 
 
 if __name__ == "__main__":
