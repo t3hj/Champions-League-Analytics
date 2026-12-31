@@ -966,7 +966,7 @@ function renderFantasy() {
   var results = allResults.slice(0, 12);
   html += "<p class='hint'>Showing " + results.length + " of " + allResults.length +
     " players. Squad " + squad.length + "/15 — add players or " +
-    "<button class='mini-btn' id='fantasy-autopick'>Auto-pick best valid 15</button></p>";
+    "<button class='mini-btn' id='fantasy-autopick'>Auto-pick a valid 15</button></p>";
   html += "<ul class='player-list'>";
   if (!results.length) {
     var ruled = (DATA.ruled_out || []).filter(function (r) {
@@ -1027,7 +1027,12 @@ function renderFantasy() {
 
   var ap = document.getElementById("fantasy-autopick");
   if (ap) ap.addEventListener("click", function () {
-    if (squad.length && !confirm("Replace your current squad with the auto-picked best valid 15?")) return;
+    if (squad.length && !confirm("Replace your current squad with an auto-picked valid 15? It is a greedy pass by projected points, not a proven best squad.")) return;
+    // Greedy single pass by projected points under the position
+    // and club caps. That is a valid squad, not a proven best
+    // one: taking a club's third slot early can block a better
+    // player later. The headline Best XI is exact (min-cost
+    // flow in xi.py); this button does not claim to be.
     var counts = { G: 0, D: 0, M: 0, F: 0 }, clubs = {}, picked = [];
     (DATA.players || []).slice()
       .filter(function (x) { return !(x.discipline && x.discipline.suspended); })

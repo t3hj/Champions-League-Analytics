@@ -71,6 +71,10 @@ class StaleLabelTest(unittest.TestCase):
             "Non-Premier-League injury coverage is missing", self.html)
         self.assertIn("has already been played", self.html)
 
+    def test_autopick_does_not_claim_to_be_best(self):
+        self.assertNotIn("best valid 15", self.html)
+        self.assertIn("not a proven best squad", self.html)
+
     def test_duplicate_banner_warnings_are_shown_once(self):
         self.assertIn("warnings.indexOf(warning) === index", self.html)
 
