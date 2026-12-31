@@ -26,17 +26,56 @@ Scoring follows the official UEFA Champions League Fantasy rules
 
 What ESPN's data cannot tell us (so these are NOT included):
 outside-the-box goals, Player of the Match, penalties won/conceded.
-Points computed here are therefore a lower bound on the official total.
+
+This is an ESTIMATE, not a lower bound, and it used to claim
+otherwise while flooring season totals: 12 recoveries over five
+games scored 4 points here (12 // 3) when the real per-match
+floor could be anything from 0 to 4. ESPN gives season totals,
+not per-match lines, so the floored terms (saves, recoveries,
+goals conceded) are estimated as appearances x
+E[floor(Poisson(total / appearances) / k)] — the same Poisson
+floor the projection model uses — and clean sheets are scaled
+by starts/appearances without rounding the count first (rounding
+1.6 clean sheets to 2 invented 1.6 points for a defender).
 
 Approximations, documented because they matter:
-- 60+ minute matches: ESPN gives season totals, not per-match minutes,
-  so starts are used as the proxy (a starter almost always reaches 60').
-- Clean sheets only count with 60+ minutes, so the clean-sheet total is
-  scaled by starts/appearances.
+- 60+ minute matches: starts are the proxy (a starter almost
+  always reaches 60').
+- Clean sheets only count with 60+ minutes, so the clean-sheet
+  total is scaled by starts/appearances.
 """
+
+import math
 
 GOAL_POINTS = {"F": 4, "M": 5, "D": 6, "G": 6}
 CLEAN_SHEET_POINTS = {"G": 4, "D": 4, "M": 1, "F": 0}
+
+def expected_floor_points(mean_count, per_point):
+    """E[floor(X / per_point)] for X ~ Poisson(mean_count).
+
+    Recoveries and saves score 1 per 3, goals conceded cost 1
+    per 2 — all floored per match in the real game. Dividing the
+    mean by 3 (or 2) overstates every one of those terms: a
+    player averaging exactly 3 recoveries does not score a
+    recovery point every game, he scores one in about 58% of
+    games and two in about 8%. E[floor(X/k)] is the sum over
+    points of P(X >= k), P(X >= 2k), ... ."""
+    lam = max(float(mean_count or 0.0), 0.0)
+    if lam == 0.0:
+        return 0.0
+    # Poisson pmf by recurrence, then tail sums at each threshold.
+    pmf = [math.exp(-lam)]
+    while len(pmf) < 200 and (len(pmf) <= lam or pmf[-1] > 1e-12):
+        pmf.append(pmf[-1] * lam / len(pmf))
+    total = 0.0
+    threshold = per_point
+    while threshold < len(pmf):
+        tail = sum(pmf[threshold:])
+        if tail < 1e-9:
+            break
+        total += tail
+        threshold += per_point
+    return total
 
 
 def _int(stats, key):
@@ -47,8 +86,8 @@ def _int(stats, key):
 
 
 def fantasy_points(stats, position):
-    """Compute UCL Fantasy points from a stat dict (season totals or a
-    single match) and a position ('G', 'D', 'M' or 'F').
+    """Estimate UCL Fantasy points from a stat dict (season totals)
+    and a position ('G', 'D', 'M' or 'F').
 
     Returns (total, breakdown) where breakdown maps each scoring
     action to its points, so the numbers can be checked.
@@ -66,20 +105,28 @@ def fantasy_points(stats, position):
     clean_sheets = float(stats.get("clean_sheets") or 0)
     if apps:
         clean_sheets = clean_sheets * starts / apps
-    breakdown["clean sheets"] = (
-        int(round(clean_sheets)) * CLEAN_SHEET_POINTS.get(pos, 0)
-    )
+    breakdown["clean sheets"] = round(
+        clean_sheets * CLEAN_SHEET_POINTS.get(pos, 0), 1)
 
-    breakdown["saves"] = _int(stats, "saves") // 3
+    def floored_total(key, per_point):
+        """Estimated season points from a per-match floored term,
+        given only the season total (see module docstring)."""
+        total_count = _int(stats, key)
+        if not apps or not total_count:
+            return 0.0
+        return round(
+            apps * expected_floor_points(total_count / apps, per_point), 1)
+
+    breakdown["saves"] = floored_total("saves", 3)
     breakdown["penalties saved"] = _int(stats, "penalties_saved") * 5
-    breakdown["recoveries"] = _int(stats, "recoveries") // 3
+    breakdown["recoveries"] = floored_total("recoveries", 3)
 
     if pos in ("G", "D"):
-        breakdown["goals conceded"] = -(_int(stats, "goals_conceded") // 2)
+        breakdown["goals conceded"] = -floored_total("goals_conceded", 2)
     breakdown["yellow cards"] = -_int(stats, "yellow_cards")
     breakdown["red cards"] = -_int(stats, "red_cards") * 3
     breakdown["own goals"] = -_int(stats, "own_goals") * 2
     breakdown["penalties missed"] = -_int(stats, "penalties_missed") * 2
 
-    total = sum(breakdown.values())
+    total = round(sum(breakdown.values()), 1)
     return total, {k: v for k, v in breakdown.items() if v != 0}

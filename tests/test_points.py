@@ -20,8 +20,12 @@ class TestFantasyPoints(unittest.TestCase):
             "clean_sheets": 2, "saves": 0, "goals_conceded": 8,
         }
         total, breakdown = fantasy_points(stats, "F")
-        # 5 apps + 5 (60+) + 24 goals + 6 assists + 4 recoveries = 44
-        self.assertEqual(total, 44)
+        # 5 apps + 5 (60+) + 24 goals + 6 assists + recoveries.
+        # Recoveries floor per match, not on the season total:
+        # 12 over 5 games is 2.4 a game, worth about 0.47 points
+        # a game in expectation, so 2.3 — not 12 // 3 = 4.
+        self.assertEqual(total, 42.3)
+        self.assertEqual(breakdown["recoveries"], 2.3)
         self.assertEqual(breakdown["goals"], 24)
         self.assertEqual(breakdown["assists"], 6)
         self.assertNotIn("clean sheets", breakdown)  # forwards get 0
@@ -32,8 +36,9 @@ class TestFantasyPoints(unittest.TestCase):
             "clean_sheets": 3, "recoveries": 6,
         }
         total, breakdown = fantasy_points(stats, "M")
-        # 5 + 5 + 10 goals + 3 assists + 3 clean sheets + 2 recoveries = 28
-        self.assertEqual(total, 28)
+        # 5 + 5 + 10 goals + 3 assists + 3 clean sheets + 0.6
+        # recoveries (6 over 5 games, floored per match) = 26.6
+        self.assertEqual(total, 26.6)
         self.assertEqual(breakdown["goals"], 10)
         self.assertEqual(breakdown["clean sheets"], 3)
 
@@ -44,11 +49,13 @@ class TestFantasyPoints(unittest.TestCase):
             "penalties_saved": 1, "recoveries": 6,
         }
         total, breakdown = fantasy_points(stats, "G")
-        # 5 + 5 + 12 CS + 3 saves + 5 pen save + 2 recoveries - 3 conceded = 29
-        self.assertEqual(total, 29)
+        # 5 + 5 + 12 CS + 1.4 saves + 5 pen save + 0.6 recoveries
+        # - 1.9 conceded = 27.1 (floored terms estimated per
+        # match from the totals, not floored on the totals)
+        self.assertEqual(total, 27.1)
         self.assertEqual(breakdown["clean sheets"], 12)
-        self.assertEqual(breakdown["saves"], 3)
-        self.assertEqual(breakdown["goals conceded"], -3)
+        self.assertEqual(breakdown["saves"], 1.4)
+        self.assertEqual(breakdown["goals conceded"], -1.9)
 
     def test_defender_with_cards(self):
         stats = {
@@ -57,13 +64,13 @@ class TestFantasyPoints(unittest.TestCase):
             "own_goals": 1, "goals_conceded": 5, "recoveries": 9,
         }
         total, breakdown = fantasy_points(stats, "D")
-        # 5 apps + 4 (60+) + 6 goal + 4 CS (2 * 4/5 = 1.6 -> 2, x4 = 8?)
-        # clean sheets: 2 * 4/5 = 1.6 -> round 2 -> 2 * 4 = 8
-        # recoveries 9 // 3 = 3; yellow -1; red -3; own goal -2;
-        # goals conceded 5 // 2 = 2 -> -2
-        # total = 5 + 4 + 6 + 8 + 3 - 1 - 3 - 2 - 2 = 18
-        self.assertEqual(total, 18)
-        self.assertEqual(breakdown["clean sheets"], 8)
+        # Clean sheets scale by starts/apps without rounding the
+        # count first: 2 * 4/5 = 1.6 sheets x 4 = 6.4 points.
+        # Rounding to 2 sheets invented 1.6 points.
+        # total = 5 + 4 + 6 + 6.4 + 1.4 recoveries - 1.4 conceded
+        #         - 1 yellow - 3 red - 2 own goal = 15.4
+        self.assertEqual(total, 15.4)
+        self.assertEqual(breakdown["clean sheets"], 6.4)
         self.assertEqual(breakdown["red cards"], -3)
 
     def test_no_stats_is_zero(self):

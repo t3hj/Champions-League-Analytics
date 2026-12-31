@@ -31,7 +31,7 @@ numbers can be argued with.
 
 import math
 
-from .points import CLEAN_SHEET_POINTS, GOAL_POINTS
+from .points import CLEAN_SHEET_POINTS, GOAL_POINTS, expected_floor_points
 
 # UEFA Fantasy lists three players at a different position from the
 # ESPN pool: Lamine Yamal, Raphinha and Désiré Doué are forwards in
@@ -68,33 +68,6 @@ def uefa_position(player):
 def _clamp(value, low, high):
     return max(low, min(high, value))
 
-
-def expected_floor_points(mean_count, per_point):
-    """E[floor(X / per_point)] for X ~ Poisson(mean_count).
-
-    Recoveries and saves score 1 per 3, goals conceded cost 1
-    per 2 — all floored per match in the real game. Dividing the
-    mean by 3 (or 2) overstates every one of those terms: a
-    player averaging exactly 3 recoveries does not score a
-    recovery point every game, he scores one in about 58% of
-    games and two in about 8%. E[floor(X/k)] is the sum over
-    points of P(X >= k), P(X >= 2k), ... ."""
-    lam = max(float(mean_count or 0.0), 0.0)
-    if lam == 0.0:
-        return 0.0
-    # Poisson pmf by recurrence, then tail sums at each threshold.
-    pmf = [math.exp(-lam)]
-    while len(pmf) < 200 and (len(pmf) <= lam or pmf[-1] > 1e-12):
-        pmf.append(pmf[-1] * lam / len(pmf))
-    total = 0.0
-    threshold = per_point
-    while threshold < len(pmf):
-        tail = sum(pmf[threshold:])
-        if tail < 1e-9:
-            break
-        total += tail
-        threshold += per_point
-    return total
 
 
 def appearance_probability(stats):

@@ -331,9 +331,12 @@ dashboard, so the two stay consistent.
 
 ## Limitations
 
-- Points are a lower bound on official UCL Fantasy points: outside-the-box
-  goals, Player of the Match and penalties won/conceded are not in the
-  ESPN data.
+- Season fantasy points are an estimate, not a lower bound:
+  outside-the-box goals, Player of the Match and penalties
+  won/conceded are not in the ESPN data, and the per-match floored
+  terms (saves, recoveries, goals conceded) are estimated from
+  season totals with a Poisson floor rather than flooring the
+  total, which overstates them.
 - 60+ minute matches are proxied by starts; clean sheets are scaled by
   starts/appearances.
 - A player scoring twice in one match shows one goal entry in recent

@@ -688,8 +688,10 @@ def format_player_report(store, query):
         )
     total_points, breakdown = fantasy_points(stats_raw, uefa_position(player))
     if total_points:
-        parts = ", ".join(f"{v:+d} {k}" for k, v in breakdown.items())
-        lines.append(f"Fantasy points (UCL, this season): {total_points} ({parts})")
+        parts = ", ".join(f"{v:+g} {k}" for k, v in breakdown.items())
+        lines.append(
+            f"Estimated fantasy points (UCL, this season): "
+            f"{total_points:g} ({parts})")
 
     lines.append("")
     lines.append(format_scout_player(store, player))
