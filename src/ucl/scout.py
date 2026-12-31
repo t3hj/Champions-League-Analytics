@@ -346,9 +346,13 @@ def injury_flag(store, espn_id):
             starts_after = 0
             if updated:
                 parsed_updated = _parse_dt(updated)
-                if parsed_updated is None:
-                    raise ValueError("unparseable updated")
+                # An unparseable "updated" is missing data, not a
+                # reason to crash the whole export: the stale
+                # check above already treats it as no timestamp,
+                # and no starts can be dated against it either.
                 try:
+                    if parsed_updated is None:
+                        raise ValueError("unparseable updated")
                     updated_date = parsed_updated.date()
                     starts_after = sum(
                         1 for s in store.player_starts(espn_id)

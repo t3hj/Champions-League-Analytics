@@ -347,6 +347,17 @@ class TestScout(unittest.TestCase):
         self.assertEqual(
             injury_flag(self.store, "231388")["status"], "OUT")
 
+    def test_injury_flag_corrupt_timestamp_does_not_crash(self):
+        # An unparseable "updated" raised out of injury_flag and
+        # took rank_players and the export with it.
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "OUT",
+              "detail": "Hamstring"}],
+            "uefa.champions", source="fotmob", updated="not-a-date",
+        )
+        self.assertEqual(
+            injury_flag(self.store, "231388")["status"], "OUT")
+
     def test_fixture_difficulty(self):
         fixtures = fixture_difficulty(self.store, "86", count=3)
         self.assertEqual(len(fixtures), 3)
