@@ -881,5 +881,16 @@ class TestExactPickRound26(unittest.TestCase):
             {"G": 1, "D": 0, "M": 0, "F": 0})
         self.assertEqual(picked[0]["entry"]["player"]["espn_id"], 2)
 
+class TestRound30IdentitySpellings(unittest.TestCase):
+    def test_accent_spellings_share_identity_and_club(self):
+        from ucl.xi import _club_key, _player_identity
+
+        a = {"player": {"name": "Pedrínho"},
+             "team_name": "Atlético Madrid"}
+        b = {"player": {"name": " pedrinho "},
+             "team_name": "Atletico  Madrid"}
+        self.assertEqual(_player_identity(a), _player_identity(b))
+        self.assertEqual(_club_key(a), _club_key(b))
+
 if __name__ == "__main__":
     unittest.main()

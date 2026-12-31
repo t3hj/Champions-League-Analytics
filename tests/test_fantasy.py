@@ -559,6 +559,17 @@ class TestExactGainBruteForce(unittest.TestCase):
                             (out_name, cand_name, true_gain,
                              suggestions))
 
+class TestRound30ClubSpellings(unittest.TestCase):
+    def test_accent_and_spacing_spellings_are_one_club(self):
+        squad = _valid_squad()
+        for player, team in zip(squad[:4], [
+                "Atlético Madrid", "Atletico Madrid",
+                "Atlético  Madrid", "ATLETICO MADRID"]):
+            player["team"] = team
+        errors = validate_squad(squad)
+        self.assertTrue(
+            any("maximum 3 per club" in e for e in errors), errors)
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -344,6 +344,23 @@ def _captains_by_day(cluster, chosen):
     return best
 
 
+def _norm_text(value):
+    """A name or club label as identity: case, spacing and
+    accents are how feeds spell one club or footballer, not
+    two. "Atlético Madrid" beside "Atletico Madrid" split
+    the three-per-club cap, and "Pedrínho" beside "Pedrinho"
+    at one club filled two XI slots."""
+    if not isinstance(value, str):
+        return None
+    import unicodedata
+
+    plain = "".join(
+        char for char in unicodedata.normalize("NFKD", value)
+        if not unicodedata.combining(char))
+    key = " ".join(plain.split()).casefold()
+    return key or None
+
+
 def _club_key(entry):
     """Club identity for the three-per-club cap: the club id
     when the pool carries one, else the club name. Keying the
@@ -361,7 +378,7 @@ def _club_key(entry):
         # keying the cap on the raw label let a fourth player
         # from it in whenever the pool carried no club id (the
         # fantasy squad check already normalises this way).
-        return ("name", team_name.strip().casefold())
+        return ("name", _norm_text(team_name))
     espn_id = player.get("espn_id")
     return ("unknown", str(espn_id) if espn_id is not None
             and str(espn_id) != "" else str(id(entry)))
@@ -391,8 +408,8 @@ def _player_identity(entry):
     # club is who he is when no id is carried.
     name = (entry.get("player") or {}).get("name")
     return (
-        ("name", str(name).strip().casefold(), _club_key(entry))
-        if isinstance(name, str) and name.strip()
+        ("name", _norm_text(name), _club_key(entry))
+        if _norm_text(name)
         else ("row", id(entry)))
 
 

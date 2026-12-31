@@ -101,9 +101,12 @@ def _known_club(team):
 def _club_key(team):
     """Club identity for the cap: " Arsenal", "Arsenal " and
     "arsenal" are one club, and counting them as three let a
-    squad hold four from it."""
+    squad hold four from it. Accents and inner spacing are
+    feed spellings too: "Atlético Madrid", "Atletico Madrid"
+    and "Atlético  Madrid" validated as three clubs, so a
+    squad held four from one club with no error at all."""
     known = _known_club(team)
-    return known.casefold() if known else None
+    return _name_key(known) if known else None
 
 
 def _name_key(value):
