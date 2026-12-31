@@ -275,9 +275,12 @@ def _league_averages(store, league):
     rows = store.standings(league)
     if not rows:
         return {"scored_per_game": 1.5, "conceded_per_game": 1.5}
-    played = sum(r["played"] or 0 for r in rows)
-    scored = sum(r["goals_for"] or 0 for r in rows)
-    if played == 0:
+    played = sum(_count(r.get("played")) for r in rows)
+    scored = sum(_count(r.get("goals_for")) for r in rows)
+    if played == 0 or scored == 0:
+        # Corrupt standings (negative goals, no goals at all)
+        # priced every clean sheet at the clamp and every
+        # opponent factor at its ceiling.
         return {"scored_per_game": 1.5, "conceded_per_game": 1.5}
     avg = scored / played
     return {"scored_per_game": avg, "conceded_per_game": avg}
@@ -307,19 +310,34 @@ def _team_defence(store, team_id, league, cache=None):
     matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
     if not matches:
         return {"conceded_per_game": 1.5, "clean_sheet_rate": 0.3}
-    conceded = 0
+    conceded = 0.0
     clean_sheets = 0
+    games = 0
     for match in matches:
-        if str(match["home_id"]) == str(team_id):
-            conceded += match["away_score"] or 0
-            if (match["away_score"] or 0) == 0:
-                clean_sheets += 1
+        if str(match.get("home_id")) == str(team_id):
+            score = match.get("away_score")
+        elif str(match.get("away_id")) == str(team_id):
+            score = match.get("home_score")
         else:
-            conceded += match["home_score"] or 0
-            if (match["home_score"] or 0) == 0:
-                clean_sheets += 1
+            continue
+        # A finished match with no score is missing data, not
+        # a 0-0: it counted as a clean sheet and dragged the
+        # conceded rate down. Corrupt scores are missing too.
+        if score is None or isinstance(score, bool):
+            continue
+        try:
+            score = float(score)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(score) or score < 0:
+            continue
+        games += 1
+        conceded += score
+        if score == 0:
+            clean_sheets += 1
+    if not games:
+        return {"conceded_per_game": 1.5, "clean_sheet_rate": 0.3}
     average = league_averages(store, league, cache=cache)["conceded_per_game"]
-    games = len(matches)
     return {
         "conceded_per_game": (
             conceded + TEAM_PRIOR_GAMES * average
@@ -345,17 +363,32 @@ def _team_attack(store, team_id, league, cache=None):
     matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
     if not matches:
         return {"scored_per_game": 1.5}
-    scored = 0
+    scored = 0.0
+    games = 0
     for match in matches:
-        if str(match["home_id"]) == str(team_id):
-            scored += match["home_score"] or 0
+        if str(match.get("home_id")) == str(team_id):
+            score = match.get("home_score")
+        elif str(match.get("away_id")) == str(team_id):
+            score = match.get("away_score")
         else:
-            scored += match["away_score"] or 0
+            continue
+        if score is None or isinstance(score, bool):
+            continue
+        try:
+            score = float(score)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(score) or score < 0:
+            continue
+        games += 1
+        scored += score
+    if not games:
+        return {"scored_per_game": 1.5}
     average = league_averages(store, league, cache=cache)["scored_per_game"]
     return {
         "scored_per_game": (
             scored + TEAM_PRIOR_GAMES * average
-        ) / (len(matches) + TEAM_PRIOR_GAMES)
+        ) / (games + TEAM_PRIOR_GAMES)
     }
 
 

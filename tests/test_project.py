@@ -389,6 +389,39 @@ class TestProjection(unittest.TestCase):
         self.assertEqual(
             next_fixture(FakeStore(), "1")["espn_id"], "next")
 
+    def test_missing_score_is_not_a_clean_sheet(self):
+        # A finished match with no score counted as 0-0 in the
+        # team rates: a clean sheet nobody kept.
+        from ucl.project import _team_attack, _team_defence
+
+        class FakeStore:
+            def matches_for_team(self, team_id, league=None,
+                                 finished_only=False, since=None):
+                return [
+                    {"home_id": "1", "away_id": "2",
+                     "home_score": None, "away_score": None,
+                     "state": "post", "date": "2026-11-24"},
+                    {"home_id": "1", "away_id": "3",
+                     "home_score": 2, "away_score": 1,
+                     "state": "post", "date": "2026-12-09"},
+                ]
+
+            def standings(self, league):
+                return [{"played": 6, "goals_for": 9}]
+
+            def season_start(self, league=None):
+                return "2026-08-01"
+
+        defence = _team_defence(FakeStore(), "1", "uefa.champions")
+        # One known game, 1 conceded, no clean sheet, shrunk
+        # towards 1.5 over 3 prior games: (1 + 4.5) / 4.
+        self.assertAlmostEqual(defence["conceded_per_game"], 1.375)
+        self.assertAlmostEqual(
+            defence["clean_sheet_rate"], 0.9 / 4)
+        attack = _team_attack(FakeStore(), "1", "uefa.champions")
+        self.assertAlmostEqual(
+            attack["scored_per_game"], (2 + 4.5) / 4)
+
     def test_undated_fixture_is_not_the_next_fixture(self):
         class FakeStore:
             def matches_for_team(self, team_id, league=None):
