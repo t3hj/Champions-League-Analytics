@@ -31,11 +31,15 @@ def watch_list(store, limit=10):
             venue = "away at"
         reasons = []
         def _count(key):
+            import math
+
             try:
                 value = float(stats.get(key) or 0)
             except (TypeError, ValueError):
                 return 0
-            return int(value) if value > 0 else 0
+            # An infinite count crashed int() and took the
+            # whole watch list with it.
+            return int(value) if math.isfinite(value) and value > 0 else 0
 
         goals = _count("goals")
         assists = _count("assists")

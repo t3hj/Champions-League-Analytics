@@ -34,7 +34,22 @@ COMBINED_KEYS = (
 )
 
 
+def _stat(value):
+    """A finite, non-negative stat count. A corrupt value
+    ("x", NaN, -2) crashed the combined summary and the
+    rotation label, or read as a negative tally."""
+    import math
+
+    try:
+        number = float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return number if math.isfinite(number) and number > 0 else 0.0
+
+
 def league_display_name(league):
+    if not isinstance(league, str):
+        return league
     return ALL_COMPETITIONS.get(league, league)
 
 
@@ -46,7 +61,7 @@ def all_comp_summary(store, espn_id):
     combined = {key: 0 for key in COMBINED_KEYS}
     for stats in per_league.values():
         for key in COMBINED_KEYS:
-            combined[key] += float(stats.get(key) or 0)
+            combined[key] += _stat(stats.get(key))
     return {"per_league": per_league, "combined": combined}
 
 
@@ -63,8 +78,8 @@ def rotation_risk(store, espn_id):
     from .project import participation_profile
 
     stats = store.player_stats(espn_id) or {}
-    apps = float(stats.get("appearances") or 0)
-    starts_total = float(stats.get("starts") or 0)
+    apps = _stat(stats.get("appearances"))
+    starts_total = min(_stat(stats.get("starts")), apps)
     if apps == 0:
         return "HIGH", "no UCL appearances yet this season"
     row = store.conn.execute(

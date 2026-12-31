@@ -377,5 +377,22 @@ class TestScout(unittest.TestCase):
         self.assertIsNone(value)
 
 
+    def test_corrupt_stats_do_not_crash_summary_or_rotation(self):
+        class Stub:
+            def all_comp_stats(self, espn_id):
+                return {"uefa.champions": {
+                    "goals": "x", "appearances": float("nan"),
+                    "minutes": -90, "assists": 2}}
+
+            def player_stats(self, espn_id):
+                return {"appearances": "x", "starts": 1}
+
+        summary = all_comp_summary(Stub(), "1")
+        self.assertEqual(summary["combined"]["goals"], 0)
+        self.assertEqual(summary["combined"]["assists"], 2)
+        label, _ = rotation_risk(Stub(), "1")
+        self.assertEqual(label, "HIGH")
+
+
 if __name__ == "__main__":
     unittest.main()
