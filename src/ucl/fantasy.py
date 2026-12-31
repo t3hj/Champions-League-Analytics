@@ -502,7 +502,11 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             team = _club_key(player.get("team"))
             if team:
                 clubs[team] = clubs.get(team, 0) + 1
-        best = None
+        # Every legal candidate, not just the best: keeping one
+        # per starter meant the dedupe below dropped the second
+        # starter who wanted the same star, and his next-best
+        # signing was never considered at all.
+        candidates = []
         for entry in pool:
             if _points(entry) is None:
                 continue
@@ -518,12 +522,8 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 # from elsewhere must not suggest a ruled-out
                 # player as the upgrade.
                 continue
-            # Parsed points, not the raw field: a string "9.0"
-            # in the pool crashed the comparison against a
-            # float, and the gain arithmetic after it.
-            if best is None or _points(entry) > _points(best):
-                best = entry
-        if best is None:
+            candidates.append(entry)
+        if not candidates:
             continue
         bench_best = None
         for player in squad:
@@ -552,14 +552,15 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         # started, if he is the baseline) would field.
         remaining = [points for xi_name, points in xi_points.items()
                      if xi_name != name]
-        captain_gain = (
-            max([_points(best)] + remaining)
-            - max([baseline] + remaining))
-        gain = round(
-            _points(best) - baseline + captain_gain, 2)
-        if gain <= 0:
-            continue
-        suggestions.append(
+        for best in candidates:
+            captain_gain = (
+                max([_points(best)] + remaining)
+                - max([baseline] + remaining))
+            gain = round(
+                _points(best) - baseline + captain_gain, 2)
+            if gain <= 0:
+                continue
+            suggestions.append(
             {
                 "out": name,
                 "out_id": (str(starter.get("player_id")
@@ -590,14 +591,20 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     # the same signing headed the list three times (once per
     # starter he could replace), crowding out every other move
     # and reading as three transfers that cannot all happen.
+    # One per outgoing player too, now that every candidate is
+    # priced: his best remaining signing is the suggestion, and
+    # the runner-up for the same starter is not a second move.
     seen_incoming = set()
+    seen_outgoing = set()
     unique = []
     for suggestion in suggestions:
         key = (("id", suggestion["in_id"]) if suggestion["in_id"]
                else ("name", suggestion["in"], suggestion["in_team"]))
-        if key in seen_incoming:
+        if key in seen_incoming \
+                or suggestion["out"] in seen_outgoing:
             continue
         seen_incoming.add(key)
+        seen_outgoing.add(suggestion["out"])
         unique.append(suggestion)
     limit = _count(limit)
     return unique[:limit] if limit is not None else []

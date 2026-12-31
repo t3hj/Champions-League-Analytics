@@ -491,3 +491,29 @@ class TestRound21CaptainGain(unittest.TestCase):
         self.assertEqual(out[0]["gain"], 6.0)
         self.assertEqual(out[0]["captain_gain"], 1.0)
         self.assertEqual(out[1]["captain_gain"], 0.0)
+
+
+class TestRound23SuggestionDedupe(unittest.TestCase):
+    def test_second_starter_keeps_his_next_best_signing(self):
+        # Both forwards want Star; deduping the same signing
+        # used to drop the second forward entirely instead of
+        # falling back to Next.
+        squad = [
+            {"name": "S1", "position": "F", "team": "A",
+             "player_id": 1},
+            {"name": "S2", "position": "F", "team": "B",
+             "player_id": 2},
+        ]
+        pool = [
+            {"player": "S1", "player_id": 1, "position": "F",
+             "team": "A", "expected_points": 2.0},
+            {"player": "S2", "player_id": 2, "position": "F",
+             "team": "B", "expected_points": 3.0},
+            {"player": "Star", "player_id": 9, "position": "F",
+             "team": "C", "expected_points": 9.0},
+            {"player": "Next", "player_id": 10, "position": "F",
+             "team": "D", "expected_points": 8.0},
+        ]
+        out = suggest_transfers(squad, pool, ["S1", "S2"])
+        self.assertEqual([(s["out"], s["in"]) for s in out],
+                         [("S1", "Star"), ("S2", "Next")])
