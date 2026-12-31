@@ -333,6 +333,24 @@ class TestScout(unittest.TestCase):
         self.assertEqual(flag["status"], "DOUBT")
         self.assertIn("stale injury record", flag["detail"])
 
+    def test_unparseable_return_date_does_not_keep_old_out_current(self):
+        for status in ("OUT", "DOUBT"):
+            class Stub:
+                def injuries_for_player(self, espn_id):
+                    return [{"status": status,
+                             "detail": "Knee injury",
+                             "return_date": "unknown",
+                             "updated": "2026-11-01T00:00:00Z",
+                             "source": "fotmob"}]
+
+                def player_starts(self, espn_id):
+                    return []
+
+            flag = injury_flag(Stub(), "231388")
+            self.assertEqual(flag["status"], "DOUBT", status)
+            self.assertIn("stale injury record", flag["detail"])
+            self.assertNotIn("expected return unknown", flag["detail"])
+
     def test_fresh_suspended_stays_suspended(self):
         from datetime import datetime, timedelta, timezone
         recent = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()

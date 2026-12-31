@@ -296,16 +296,12 @@ def injury_flag(store, espn_id):
         return_date = row.get("return_date")
         if not isinstance(return_date, str) or not return_date.strip():
             return_date = None
-        if return_date and "return" not in detail.lower():
-            pretty = return_date
-            try:
-                from datetime import datetime
-
-                pretty = datetime.fromisoformat(
-                    return_date
-                ).strftime("%d %b %Y")
-            except ValueError:
-                pass
+        # An unparseable return ("unknown") is no return date:
+        # it read as "expected return unknown" and, below, as a
+        # future return that kept an old OUT current forever.
+        parsed_return = _parse_dt(return_date) if return_date else None
+        if parsed_return is not None and "return" not in detail.lower():
+            pretty = parsed_return.strftime("%d %b %Y")
             detail = (
                 f"{detail} — expected return {pretty}".strip(" —")
                 if detail
@@ -317,15 +313,13 @@ def injury_flag(store, espn_id):
         if status == "OUT":
             from datetime import datetime, timezone
             stale = False
-            if return_date:
-                parsed_return = _parse_dt(return_date)
-                if parsed_return is not None:
-                    stale = parsed_return.date() < datetime.now(timezone.utc).date()
+            if parsed_return is not None:
+                stale = parsed_return.date() < datetime.now(timezone.utc).date()
             # Fuzzy FotMob returns ("Early December 2026",
             # "About 1-2 weeks" from its last-updated date) have
             # no return_date; once that window has passed the
             # OUT is unconfirmed, not current.
-            future_return = (bool(return_date) and not stale) or "out for season" in detail.lower()
+            future_return = (parsed_return is not None and not stale) or "out for season" in detail.lower()
             if not stale:
                 import re
                 from datetime import date, timedelta
@@ -402,12 +396,10 @@ def injury_flag(store, espn_id):
             # carry the stale label. Neither becomes "fit".
             from datetime import datetime, timezone
             stale = False
-            if return_date:
-                parsed_return = _parse_dt(return_date)
-                if parsed_return is not None:
-                    stale = parsed_return.date() < datetime.now(timezone.utc).date()
+            if parsed_return is not None:
+                stale = parsed_return.date() < datetime.now(timezone.utc).date()
             updated = row.get("updated")
-            if updated and not stale and not return_date:
+            if updated and not stale and parsed_return is None:
                 parsed_updated = _parse_dt(updated)
                 if parsed_updated is not None:
                     age = datetime.now(timezone.utc) - parsed_updated
