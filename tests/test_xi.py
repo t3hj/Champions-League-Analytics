@@ -838,5 +838,48 @@ class TestExactPickRound23(unittest.TestCase):
             self.assertAlmostEqual(scored, best, places=6)
 
 
+
+class TestExactPickRound26(unittest.TestCase):
+    def _entry(self, pid, points, club):
+        return {"player": {"espn_id": pid, "team_id": club},
+                "team_name": str(club), "expected_points": points}
+
+    def test_duplicate_rows_at_two_positions_both_usable(self):
+        # His best row is in goal (9) beside an 8.9 defender
+        # row, and a 10-point keeper is also available.
+        # Keeping only the best row per player threw the
+        # defender slot away: the pick totalled 10 + 1, not
+        # 10 + 8.9.
+        by_position = {
+            "G": [self._entry(1, 10, 1), self._entry(2, 9, 2)],
+            "D": [self._entry(2, 8.9, 2), self._entry(3, 1, 3)],
+            "M": [], "F": []}
+        picked = _exact_pick(by_position,
+                             {"G": 1, "D": 1, "M": 0, "F": 0})
+        self.assertEqual(
+            sorted((c["position"],
+                    c["entry"]["player"]["espn_id"],
+                    c["expected_points"]) for c in picked),
+            [("D", 2, 8.9), ("G", 1, 10)])
+
+    def test_a_row_cannot_fill_another_position(self):
+        # Only a goalkeeper slot is wanted: his 9-point
+        # defender row must not fill it.
+        by_position = {
+            "G": [self._entry(1, 8, 1), self._entry(2, 1, 2)],
+            "D": [self._entry(2, 9, 2)],
+            "M": [], "F": []}
+        picked = _exact_pick(by_position,
+                             {"G": 1, "D": 0, "M": 0, "F": 0})
+        self.assertEqual(picked[0]["entry"]["player"]["espn_id"], 1)
+
+    def test_fifth_decimal_decides_the_exact_pick(self):
+        picked = _exact_pick(
+            {"G": [self._entry(1, 5.00001, 1),
+                   self._entry(2, 5.00004, 2)],
+             "D": [], "M": [], "F": []},
+            {"G": 1, "D": 0, "M": 0, "F": 0})
+        self.assertEqual(picked[0]["entry"]["player"]["espn_id"], 2)
+
 if __name__ == "__main__":
     unittest.main()

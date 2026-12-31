@@ -380,65 +380,46 @@ def _points(entry):
     return float(raw) if math.isfinite(raw) else None
 
 
+def _player_identity(entry):
+    """Who a pool row is, for the one-slot-per-footballer cap."""
+    espn_id = (entry.get("player") or {}).get("espn_id")
+    if espn_id is not None and str(espn_id) != "":
+        return ("id", str(espn_id))
+    # No id is not a shared identity either: keying on the row
+    # object let the same id-less player fill two slots, while
+    # keying on "None" barred every id-less player. Name plus
+    # club is who he is when no id is carried.
+    name = (entry.get("player") or {}).get("name")
+    return (
+        ("name", str(name).strip().casefold(), _club_key(entry))
+        if isinstance(name, str) and name.strip()
+        else ("row", id(entry)))
+
+
 def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
                 club_caps=None, exclude_ids=None):
     """Highest-total legal pick, exactly, or None if the pool
     cannot fill the formation under the club cap.
 
-    Min-cost flow: source -> club (cap max_per_club) -> player
-    (cost = -projected points) -> position -> sink (cap = the
-    formation count). Eleven augmentations of Bellman-Ford on a
-    graph of a few hundred players is trivial, and unlike the
-    old position-by-position greedy it cannot spend a club's
-    slots on the wrong position. Points are scaled to integer
-    ten-thousandths: at hundredths a handed-in pool differing
-    only in the third decimal (5.004 against 5.001) tied, and
-    the "exact" pick took whichever row came first."""
+    Min-cost flow: source -> club (cap max_per_club) ->
+    player identity (cap 1) -> row (cost = -projected
+    points) -> position -> sink (cap = the formation count).
+    The identity edge is what stops one footballer filling
+    two slots, so
+    every row stays in the graph: keeping only his best row
+    (a 9-point goalkeeper row beside an 8.9-point defender
+    row, with a 10-point keeper also available) threw away
+    the defender slot he could actually fill, and the
+    "exact" pick was not. Eleven augmentations of
+    Bellman-Ford on a graph of a few hundred players is
+    trivial, and unlike the old position-by-position greedy
+    it cannot spend a club's slots on the wrong position.
+    Points are scaled to integer millionths: at
+    ten-thousandths a handed-in pool differing only in the
+    fifth decimal (5.00004 against 5.00001) tied, and the
+    pick took whichever row came first."""
     exclude_ids = exclude_ids or set()
-    # One entry per player: a duplicated pool row (the same
-    # player listed twice) was picked twice, filling two XI
-    # slots with one footballer. Non-finite projections are
-    # dropped rather than crashing the flow or sorting first.
-    import math
 
-    # Keep the best row per player, not the first: the same
-    # player listed as a goalkeeper on 1 point and a defender
-    # on 9 (a stale position row beside the real one) lost the
-    # defender slot entirely, and an id of 0 read as no id, so
-    # two rows for player 0 filled two slots.
-    best_by_player = {}
-    for pos in ("G", "D", "M", "F"):
-        for entry in by_position.get(pos, []):
-            if _points(entry) is None:
-                continue
-            espn_id = (entry.get("player") or {}).get("espn_id")
-            if espn_id is not None and str(espn_id) != "":
-                player_id = ("id", str(espn_id))
-            else:
-                # No id is not a shared identity either: keying
-                # on the row object let the same id-less player
-                # fill two slots, while keying on "None" (the
-                # forced-captain exclusion below) barred every
-                # id-less player from the rest of the XI. Name
-                # plus club is who he is when no id is carried.
-                name = (entry.get("player") or {}).get("name")
-                player_id = (
-                    ("name", str(name).strip().casefold(),
-                     _club_key(entry))
-                    if isinstance(name, str) and name.strip()
-                    else ("row", id(entry)))
-            current = best_by_player.get(player_id)
-            if current is None \
-                    or _points(entry) > _points(current[1]):
-                best_by_player[player_id] = (pos, entry)
-    unique_by_position = {pos: [] for pos in ("G", "D", "M", "F")}
-    for pos, entry in best_by_player.values():
-        unique_by_position[pos].append(entry)
-    by_position = unique_by_position
-    clubs = sorted({
-        _club_key(entry)
-        for entries in by_position.values() for entry in entries
-    })
     def _excluded(entry):
         if id(entry) in exclude_ids:
             return True
@@ -448,22 +429,56 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
         return (espn_id is not None and str(espn_id) != ""
                 and str(espn_id) in exclude_ids)
 
-    players = [
-        (pos, entry)
-        for pos in ("G", "D", "M", "F")
-        for entry in by_position.get(pos, [])
-        if not _excluded(entry)
-    ]
-    # Node ids: 0 source, 1 sink, then clubs, players, positions.
+    # Best row per (player, position): rows that agree on
+    # both are the same slot at different prices, and the
+    # cheaper copy can never be the right pick. Rows at
+    # different positions are different slots and all stay,
+    # under the identity cap. A player listed at two clubs
+    # keeps only his best row: the flow counts the club his
+    # identity node hangs from, and two identity nodes (one
+    # per club) could each send him into the XI.
+    rows_by_identity = {}
+    for pos in ("G", "D", "M", "F"):
+        for entry in by_position.get(pos, []):
+            if _points(entry) is None or _excluded(entry):
+                continue
+            rows_by_identity.setdefault(
+                _player_identity(entry), []).append((pos, entry))
+    players = []
+    for identity, rows in rows_by_identity.items():
+        clubs_of = {_club_key(entry) for _pos, entry in rows}
+        if len(clubs_of) > 1:
+            rows = [max(rows, key=lambda r: _points(r[1]))]
+        best_by_pos = {}
+        for pos, entry in rows:
+            current = best_by_pos.get(pos)
+            if current is None or _points(entry) > _points(current):
+                best_by_pos[pos] = entry
+        players.extend(
+            (pos, entry) for pos, entry in best_by_pos.items())
+    clubs = sorted({_club_key(entry) for _pos, entry in players},
+                   key=str)
+    identities = sorted(
+        {_player_identity(entry) for _pos, entry in players},
+        key=str)
+    identity_club = {}
+    for _pos, entry in players:
+        identity_club[_player_identity(entry)] = _club_key(entry)
+    # Node ids: 0 source, 1 sink, then clubs, identities, rows,
+    # positions.
     club_node = {club: 2 + i for i, club in enumerate(clubs)}
-    player_node = {
-        i: 2 + len(clubs) + i for i in range(len(players))
-    }
+    identity_node = {
+        identity: 2 + len(clubs) + i
+        for i, identity in enumerate(identities)}
+    row_node = {
+        i: 2 + len(clubs) + len(identities) + i
+        for i in range(len(players))}
     pos_node = {
-        pos: 2 + len(clubs) + len(players) + i
+        pos: 2 + len(clubs) + len(identities) + len(players) + i
         for i, pos in enumerate(("G", "D", "M", "F"))
     }
-    graph = [[] for _ in range(2 + len(clubs) + len(players) + 4)]
+    graph = [[] for _ in range(
+        2 + len(clubs) + len(identities) + len(players) + 4)]
 
     def add_edge(u, v, cap, cost):
         graph[u].append([v, cap, cost, len(graph[v])])
@@ -472,12 +487,18 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
     for club in clubs:
         cap = (club_caps or {}).get(club, max_per_club)
         add_edge(0, club_node[club], cap, 0)
+    for identity in identities:
+        # Cap 1 into the identity: one slot per footballer,
+        # whichever of his position rows the flow uses.
+        add_edge(club_node[identity_club[identity]],
+                 identity_node[identity], 1, 0)
     player_edge = {}
     for i, (pos, entry) in enumerate(players):
-        cost = -round(entry["expected_points"] * 10000)
-        add_edge(club_node[_club_key(entry)], player_node[i], 1, cost)
-        player_edge[i] = graph[club_node[_club_key(entry)]][-1]
-        add_edge(player_node[i], pos_node[pos], 1, 0)
+        cost = -round(entry["expected_points"] * 1000000)
+        identity = _player_identity(entry)
+        add_edge(identity_node[identity], row_node[i], 1, cost)
+        player_edge[i] = graph[identity_node[identity]][-1]
+        add_edge(row_node[i], pos_node[pos], 1, 0)
     for pos in ("G", "D", "M", "F"):
         add_edge(pos_node[pos], 1, counts.get(pos, 0), 0)
 
