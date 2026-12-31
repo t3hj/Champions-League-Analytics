@@ -1129,7 +1129,7 @@ function renderFantasy() {
   });
   html += "</div>";
   if (squad.length === 15 && !errors.length) {
-    html += "<p class='fantasy-ok'>Squad complete — 15 players, valid for Matchday " + md + ".</p>";
+    html += "<p class='fantasy-ok'>Squad complete — 15 players, valid for Matchday " + esc(md) + ".</p>";
   } else if (errors.length && squad.length >= 15) {
     html += "<p class='fantasy-err'>" + errors.map(esc).join("<br>") + "</p>";
   } else if (squad.length) {
@@ -1754,7 +1754,7 @@ function renderFantasyMatchday() {
   if (!DATA || !DATA.matchday) { wrap.innerHTML = ""; return; }
   var squad = FSTATE.squad;
   if (squad.length !== 15 || fantasySquadErrors(squad).length) {
-    wrap.innerHTML = "<div class='md-block'><h3>Matchday " + DATA.matchday + " — your team</h3>" +
+    wrap.innerHTML = "<div class='md-block'><h3>Matchday " + esc(DATA.matchday) + " — your team</h3>" +
       "<p class='hint'>Finish your 15-player squad above and your matchday team, captain, transfers and chips appear here.</p></div>";
     return;
   }
@@ -1769,7 +1769,7 @@ function renderFantasyMatchday() {
   var totalWed = capWedPts !== null ? Math.round((xiTotal + capWedPts - cost) * 100) / 100 : null;
   var freeLeft = rec.chip ? "unlimited" : Math.max(0, rec.freeAvailable - rec.transfers.length);
 
-  var html = "<div class='md-block'><h3>Matchday " + md + " — your team</h3>" +
+  var html = "<div class='md-block'><h3>Matchday " + esc(md) + " — your team</h3>" +
     "<p class='hint'>Your starting XI, captains and transfers for this matchday. The captain's points are doubled — you can switch captain from Tuesday to Wednesday after the first night's games.</p>";
 
   // Formation picker.
@@ -1822,7 +1822,7 @@ function renderFantasyMatchday() {
   });
   html += "</ul>";
   if (bench.length) {
-    html += "<p class='hint'>Bench: " + bench.map(function (b) { return esc(b.name) + " (" + b.position + ")"; }).join(" · ") + "</p>";
+    html += "<p class='hint'>Bench: " + bench.map(function (b) { return esc(b.name) + " (" + esc(b.position) + ")"; }).join(" · ") + "</p>";
   }
 
   // Captains.
@@ -2226,19 +2226,26 @@ fetch("data.json?v=" + Date.now())
         : row.status === "PO" ? "Play-offs"
         : row.status === "ZONE" ? "Elimination zone"
         : row.status === "OUT" ? "Out" : "";
+      // Every cell escaped, numbers included: data.json is a
+      // file, not a promise, and a markup-bearing rank or
+      // points value rendered as live HTML. The badge class
+      // comes from the known statuses only — a raw status
+      // broke out of the class attribute, and a missing one
+      // crashed the table render outright.
+      var badgeCls = { R16: "r16", PO: "po", ZONE: "zone", OUT: "out" }[row.status] || "";
       tr.innerHTML =
-        "<td>" + row.rank + "</td>" +
+        "<td>" + esc(row.rank) + "</td>" +
         "<td><span class='team-name'>" + esc(row.team) + "</span></td>" +
-        "<td class='num'>" + row.played + "</td>" +
-        "<td class='num'>" + row.wins + "</td>" +
-        "<td class='num'>" + row.draws + "</td>" +
-        "<td class='num'>" + row.losses + "</td>" +
-        "<td class='num hide-sm'>" + row.goals_for + "</td>" +
-        "<td class='num hide-sm'>" + row.goals_against + "</td>" +
-        "<td class='num'>" + gd + "</td>" +
-        "<td class='num'><strong>" + row.points + "</strong></td>" +
+        "<td class='num'>" + esc(row.played) + "</td>" +
+        "<td class='num'>" + esc(row.wins) + "</td>" +
+        "<td class='num'>" + esc(row.draws) + "</td>" +
+        "<td class='num'>" + esc(row.losses) + "</td>" +
+        "<td class='num hide-sm'>" + esc(row.goals_for) + "</td>" +
+        "<td class='num hide-sm'>" + esc(row.goals_against) + "</td>" +
+        "<td class='num'>" + esc(gd) + "</td>" +
+        "<td class='num'><strong>" + esc(row.points) + "</strong></td>" +
         "<td>" + formPills(row.form) + "</td>" +
-        "<td><span class='badge " + row.status.toLowerCase() + "'>" + label + "</span></td>";
+        "<td><span class='badge " + badgeCls + "'>" + label + "</span></td>";
       tbody.appendChild(tr);
     });
 

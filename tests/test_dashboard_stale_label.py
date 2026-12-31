@@ -236,3 +236,17 @@ class DashboardRound26Test(unittest.TestCase):
 
     def test_manual_transfer_cannot_buy_a_ruled_out_player(self):
         self.assertIn("is ruled out this matchday", self.html)
+
+
+class TableEscapingTest(unittest.TestCase):
+    def test_table_cells_and_matchday_are_escaped(self):
+        # Numbers from data.json are still data: a markup-bearing
+        # rank/points/matchday rendered as live HTML, a raw
+        # status broke out of the badge class attribute, and a
+        # missing status crashed the table render.
+        html = INDEX.read_text(encoding="utf-8")
+        for needle in ("esc(row.rank)", "esc(row.points)",
+                       "esc(DATA.matchday)", "badgeCls"):
+            self.assertIn(needle, html)
+        self.assertNotIn("row.status.toLowerCase()", html)
+        self.assertNotIn('"<td>" + row.rank', html)
