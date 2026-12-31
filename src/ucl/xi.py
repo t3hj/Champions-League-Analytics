@@ -159,14 +159,23 @@ def gameweek_clusters(store, count=3):
             clusters[-1]["fixtures"].append(match)
         else:
             clusters.append({"date": date, "fixtures": [match]})
-    try:
-        count = max(0, int(count))
-    except (TypeError, ValueError, OverflowError):
+    # A fractional/boolean count truncating into clusters, and
+    # a fractional played inventing "Matchday 7.5", are corrupt
+    # input, not a label.
+    if isinstance(count, bool) or not isinstance(count, (int, float)) \
+            or not float(count).is_integer():
         count = 0
-    clusters = clusters[:count]
+    clusters = clusters[:max(0, int(count))]
 
     rows = store.standings(UCL)
-    played = max((r["played"] or 0) for r in rows) if rows else 0
+    played_values = []
+    for r in rows:
+        value = r.get("played") if isinstance(r, dict) else None
+        if (isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and float(value).is_integer() and 0 <= value <= 8):
+            played_values.append(int(value))
+    played = max(played_values) if played_values else 0
     for i, cluster in enumerate(clusters):
         matchday = played + i + 1
         try:
@@ -197,31 +206,64 @@ def _pick_reason(store, entry):
     from .scout import fixture_difficulty, rotation_risk
 
     player = entry["player"]
-    stats = entry["stats"]
+    stats = entry["stats"] if isinstance(entry.get("stats"), dict) else {}
     fixture = entry["fixture"]
     parts = []
-    goals = int(stats.get("goals") or 0)
-    assists = int(stats.get("assists") or 0)
-    apps = int(stats.get("appearances") or 0)
-    if goals >= 3:
+
+    def _count(key):
+        import math
+
+        raw = stats.get(key)
+        if isinstance(raw, bool):
+            return 0
+        try:
+            value = float(raw or 0)
+        except (TypeError, ValueError, OverflowError):
+            return 0
+        return (int(value) if math.isfinite(value) and value > 0
+                and value.is_integer() else 0)
+
+    goals = _count("goals")
+    assists = _count("assists")
+    apps = _count("appearances")
+    if apps and goals >= 3:
         parts.append(f"{goals} goals in {apps} UCL games this season")
-    elif goals >= 1:
+    elif apps and goals >= 1:
         noun = "goal" if goals == 1 else "goals"
         parts.append(f"{goals} {noun} in {apps} games this season")
-    if assists >= 2:
+    if apps and assists >= 2:
         parts.append(f"{assists} assists this season")
-    if stats.get("shots_on_target"):
-        shots = int(stats["shots_on_target"])
+    shots = _count("shots_on_target")
+    if apps and shots:
         noun = "shot" if shots == 1 else "shots"
-        parts.append(f"{shots} {noun} on target")
+        # Season total, labelled: unlabelled it read as recent
+        # form (the watch list was fixed for this; the XI
+        # reason was not).
+        parts.append(f"{shots} {noun} on target this season")
     if fixture is not None:
-        if str(fixture["home_id"]) == str(player.get("team_id")):
-            parts.append(f"home to {fixture['away_name']}")
+        if str(fixture.get("home_id")) == str(player.get("team_id")):
+            parts.append(f"home to {fixture.get('away_name') or '?'}")
+            opponent_id = fixture.get("away_id")
+        elif str(fixture.get("away_id")) == str(player.get("team_id")):
+            parts.append(f"away at {fixture.get('home_name') or '?'}")
+            opponent_id = fixture.get("home_id")
         else:
-            parts.append(f"away at {fixture['home_name']}")
-        difficulty = fixture_difficulty(store, player.get("team_id"), count=1)
-        if difficulty:
-            parts.append(f"fixture {difficulty[0]['rating'].title()}")
+            # Neither side is his club: the old else labelled
+            # him away at a fixture he is not in.
+            opponent_id = None
+        if opponent_id is not None:
+            difficulty = fixture_difficulty(
+                store, player.get("team_id"), count=1)
+            # fixture_difficulty rates the NEXT fixture; for a
+            # later matchday that rating belongs to a different
+            # opponent. Only quote it when it is this fixture.
+            if (difficulty
+                    and str(difficulty[0].get("opponent_id"))
+                    == str(opponent_id)
+                    and (difficulty[0].get("date") or "")[:10]
+                    == (fixture.get("date") or "")[:10]):
+                parts.append(
+                    f"fixture {difficulty[0]['rating'].title()}")
     risk, risk_detail = rotation_risk(store, player["espn_id"])
     if risk == "HIGH":
         parts.append(f"rotation risk — {risk_detail}")
@@ -470,6 +512,25 @@ def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
     return best
 
 
+def _whole_gameweek(gameweek):
+    if isinstance(gameweek, bool) or not isinstance(
+            gameweek, (int, float)) or not float(gameweek).is_integer():
+        return None
+    return int(gameweek)
+
+
+def _entry_position(entry):
+    from .project import uefa_position
+
+    player = entry.get("player") if isinstance(entry, dict) else None
+    return uefa_position(player) if isinstance(player, dict) else None
+
+
+def _entry_status(entry):
+    status = entry.get("injury_status") if isinstance(entry, dict) else None
+    return status.strip().upper() if isinstance(status, str) else None
+
+
 def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
     """Best XI for a gameweek (0 = next). Returns a dict with the
     formation, gameweek label, 11 players with slot coordinates,
@@ -487,8 +548,11 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
     # export builds four (this matchday plus three), and the
     # default of three made gameweek 3 return None, silently
     # dropping the fourth matchday from the dashboard.
+    gameweek = _whole_gameweek(gameweek)
+    if gameweek is None or gameweek < 0:
+        return None
     clusters = gameweek_clusters(store, count=max(3, gameweek + 1))
-    if gameweek < 0 or gameweek >= len(clusters):
+    if gameweek >= len(clusters):
         return None
     cluster = clusters[gameweek]
     fixture_by_team = {}
@@ -513,11 +577,14 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
         # in every formation order tried.)
         if gameweek > 0:
             return True
-        return entry.get("injury_status") not in ("OUT", "SUSPENDED")
+        return _entry_status(entry) not in ("OUT", "SUSPENDED")
 
     by_position = {"G": [], "D": [], "M": [], "F": []}
     for entry in ranked:
-        pos = (entry["player"].get("position") or "").upper()
+        # "GK"/"DEF" aliases and a lowercase "out" in a handed-in
+        # ranked list: the alias was dropped from the pool and
+        # the ruled-out player stayed pickable.
+        pos = _entry_position(entry)
         if pos in by_position and _available(entry):
             by_position[pos].append(entry)
 
@@ -608,8 +675,16 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
     # export builds four (this matchday plus three), and the
     # default of three made gameweek 3 return None, silently
     # dropping the fourth matchday from the dashboard.
+    gameweek = _whole_gameweek(gameweek)
+    if gameweek is None or gameweek < 0:
+        return {}
+    if isinstance(per_position, bool) or not isinstance(
+            per_position, (int, float)) \
+            or not float(per_position).is_integer():
+        per_position = 0
+    per_position = max(0, int(per_position))
     clusters = gameweek_clusters(store, count=max(3, gameweek + 1))
-    if gameweek < 0 or gameweek >= len(clusters):
+    if gameweek >= len(clusters):
         return {}
     cluster = clusters[gameweek]
     fixture_by_team = {}
@@ -621,16 +696,24 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
             store, limit=10000, fixture_by_team=fixture_by_team,
             current_availability=(gameweek == 0))
     out = {"G": [], "D": [], "M": [], "F": []}
+    seen_ids = set()
     for entry in ranked:
         # Same availability rule as best_xi, applied here too:
         # rank_players normally excludes OUT/SUSPENDED for the
         # current matchday, but a ranked list handed in from
         # elsewhere (or an older export) must not put a ruled-out
         # player one swap away from the XI.
-        if gameweek == 0 and entry.get("injury_status") in (
+        if gameweek == 0 and _entry_status(entry) in (
                 "OUT", "SUSPENDED"):
             continue
-        pos = (entry["player"].get("position") or "").upper()
+        player_id = str((entry.get("player") or {}).get("espn_id") or "")
+        if player_id:
+            # A duplicated ranked row offered the same alternate
+            # twice, crowding out a real option.
+            if player_id in seen_ids:
+                continue
+            seen_ids.add(player_id)
+        pos = _entry_position(entry)
         if pos in out and len(out[pos]) < per_position:
             out[pos].append(
                 {
