@@ -259,16 +259,25 @@ class TestGameweeks(unittest.TestCase):
         self.assertNotIn("Mbappé", names)
         self.assertNotEqual(xi["captain"], "Mbappé")
 
-    def test_doubt_player_excluded_from_xi_but_listed_as_alternate(self):
+    def test_doubt_player_stays_eligible_at_discounted_projection(self):
+        # A doubt is discounted in the projection, not vetoed.
+        # With the other leading forwards OUT, discounted Mbappé
+        # still tops the remaining forwards, so he is picked and
+        # flagged, not benched for a fringe certain starter.
         self.store.upsert_injuries(
             [{"athlete_id": "f1", "status": "DOUBT",
-              "detail": "Foot injury", "injury_type": "Foot injury"}],
+              "detail": "Foot injury", "injury_type": "Foot injury"}]
+            + [{"athlete_id": pid, "status": "OUT", "detail": "Out"}
+               for pid in ("f2", "f4", "f7", "f8")],
             "uefa.champions",
             source="api-football",
         )
         xi = best_xi(self.store, formation="4-3-3", gameweek=0)
         names = [s["player"]["name"] for s in xi["players"]]
-        self.assertNotIn("Mbappé", names)
+        self.assertIn("Mbappé", names)
+        mbappe_xi = [s for s in xi["players"]
+                     if s["player"]["name"] == "Mbappé"][0]
+        self.assertIn("doubtful", mbappe_xi["reason"])
         alts = alternates(self.store, gameweek=0, per_position=5)
         mbappe = [a for a in alts["F"] if a["player"] == "Mbappé"]
         self.assertEqual(len(mbappe), 1)

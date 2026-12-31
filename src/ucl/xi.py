@@ -5,11 +5,14 @@ six formations, respecting the UCL Fantasy rule of at most 3 players
 per club. The captain is the highest projected scorer (double
 points in UCL Fantasy).
 
-Injury rule: players recorded OUT or DOUBT are never picked for
-the XI — the out ones cannot score and the doubts are too risky.
-Doubts appear among the alternates instead, flagged as doubtful.
-When no injury data exists for a player, that is not a reason to
-drop them; the pick simply carries no injury signal.
+Injury rule: players recorded OUT are never picked for the XI —
+they cannot score. DOUBT players stay eligible at their
+discounted projection (rank_players already marks a doubt down),
+flagged doubtful in the reason: excluding them as well punished
+the same doubt twice and benched a discounted star for a fringe
+certain starter. When no injury data exists for a player, that
+is not a reason to drop them; the pick simply carries no injury
+signal.
 
 Gameweeks are derived from the fixture calendar: UCL matchdays are
 played over a Tuesday/Wednesday pair, so upcoming fixtures within
@@ -149,7 +152,7 @@ def _days_between(date_a, date_b):
 def _pick_reason(store, entry):
     """One-line reason a player made the XI: form, fixture and
     availability in plain language."""
-    from .scout import availability, fixture_difficulty, rotation_risk
+    from .scout import fixture_difficulty, rotation_risk
 
     player = entry["player"]
     stats = entry["stats"]
@@ -182,9 +185,9 @@ def _pick_reason(store, entry):
         parts.append(f"rotation risk — {risk_detail}")
     elif risk == "MEDIUM":
         parts.append(f"some rotation risk — {risk_detail}")
-    status, _detail = availability(store, player["espn_id"])
-    if status == "DOUBTFUL":
-        parts.append("doubtful")
+    if entry.get("injury_status") == "DOUBT":
+        detail = entry.get("injury_detail") or "doubtful"
+        parts.append(f"doubtful — {detail}")
     return "; ".join(parts) if parts else "steady starter"
 
 
@@ -237,18 +240,17 @@ def best_xi(store, formation="4-3-3", gameweek=0):
 
     ranked = rank_players(store, limit=10000, fixture_by_team=fixture_by_team)
 
-    from .scout import availability
-
     counts = formation_counts(formation)
 
     def _available(entry):
-        # OUT and DOUBT players are not picked: an injured player
-        # cannot score, and a doubt is too risky for a starting XI
-        # (they appear among the alternates instead). "NO DATA"
-        # passes — no injury information is not a reason to drop a
-        # player, it just means the pick carries no injury signal.
-        status, _ = availability(store, entry["player"]["espn_id"])
-        return status not in ("SUSPENDED", "INJURED", "DOUBTFUL")
+        # rank_players has already excluded OUT and SUSPENDED
+        # players, and discounted DOUBT players. A doubt is
+        # therefore eligible here at the discounted projection,
+        # flagged in the reason — the flag is information, not a
+        # second veto on top of the discount. (This also stops
+        # re-running the availability queries for every candidate
+        # in every formation order tried.)
+        return entry.get("injury_status") not in ("OUT", "SUSPENDED")
 
     # Fill the XI position by position, best projected points first,
     # respecting the 3-per-club rule. Which position goes first
