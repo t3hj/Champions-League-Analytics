@@ -373,9 +373,9 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
         with af_patch, fotmob_patch, fpl_patch:
             _refresh_injuries(self.store)
 
-    def test_no_key_runs_fotmob_and_fpl_not_api_football(self):
+    def test_no_key_and_fotmob_opted_in_runs_fotmob_and_fpl(self):
         af_client = Mock()
-        with patch.dict(os.environ):
+        with patch.dict(os.environ, {"UCL_ENABLE_FOTMOB": "1"}):
             os.environ.pop("API_FOOTBALL_KEY", None)
             self._run(af_client)
         af_client.date_injuries.assert_not_called()
@@ -418,7 +418,8 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
         af_client.league_injuries.side_effect = ApiFootballPlanError(
             "Free plans do not have access to this season"
         )
-        with patch.dict(os.environ, {"API_FOOTBALL_KEY": "test-key"}):
+        with patch.dict(os.environ, {"API_FOOTBALL_KEY": "test-key",
+                                     "UCL_ENABLE_FOTMOB": "1"}):
             self._run(af_client)
         self.assertEqual(
             self.store.get_meta("injuries_api_football_date_probe"),
@@ -435,7 +436,7 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
 
         self.fotmob.league_teams.side_effect = FotMobError("down")
         af_client = Mock()
-        with patch.dict(os.environ):
+        with patch.dict(os.environ, {"UCL_ENABLE_FOTMOB": "1"}):
             os.environ.pop("API_FOOTBALL_KEY", None)
             self._run(af_client)
         saka = self.store.injuries_for_player("a1")[0]
@@ -443,6 +444,23 @@ class TestRefreshInjuriesCommand(unittest.TestCase):
         self.assertEqual(saka["status"], "OUT")
         # No league coverage: uninjured players are NO DATA, not
         # AVAILABLE.
+        self.assertNotIn(
+            "league:uefa.champions", self.store.injury_coverage()
+        )
+
+    def test_fotmob_is_off_by_default(self):
+        # FotMob's terms ban automated retrieval; respecting its
+        # bot block is not permission. Without the explicit
+        # opt-in the client is never even called, and non-PL
+        # availability stays unknown rather than scraped.
+        af_client = Mock()
+        with patch.dict(os.environ):
+            os.environ.pop("API_FOOTBALL_KEY", None)
+            os.environ.pop("UCL_ENABLE_FOTMOB", None)
+            self._run(af_client)
+        self.fotmob.league_teams.assert_not_called()
+        saka = self.store.injuries_for_player("a1")[0]
+        self.assertEqual(saka["source"], "fpl")
         self.assertNotIn(
             "league:uefa.champions", self.store.injury_coverage()
         )

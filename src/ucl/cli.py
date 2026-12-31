@@ -352,7 +352,10 @@ def _refresh_injuries(store):
 
     Order: API-Football's `?date=` probe first — the only clean
     UCL-wide source, if its free-plan loophole works — then
-    FotMob for every club, then FPL for the Premier League
+    FotMob for every club (only when UCL_ENABLE_FOTMOB=1: its
+    terms ban automated retrieval, so it is off by default and
+    respecting its bot block was never the same as having
+    permission), then FPL for the Premier League
     clubs (it has exact return dates and chance-of-playing
     percentages). ESPN's injury endpoints return empty lists
     even for teams with known injuries, so they are not called.
@@ -392,10 +395,10 @@ def _refresh_injuries(store):
                 return probe["matched"] > 0
             if probe["probe"] == "plan_error":
                 print("  API-Football ?date= probe refused by the free "
-                      "plan; using FotMob instead.")
+                      "plan; falling through to the other sources.")
             else:
                 print("  API-Football ?date= probe returned no injuries; "
-                      "using FotMob instead.")
+                      "falling through to the other sources.")
             try:
                 summary = refresh_api_football_injuries(
                     store, client, enrich_return_dates=False
@@ -411,7 +414,7 @@ def _refresh_injuries(store):
                 if summary["matched"] > 0:
                     return True
                 print("  API-Football matched nobody — "
-                      "trying FotMob and FPL.")
+                      "trying the other sources.")
     else:
         print("  API-Football: no key set — injury data skipped "
               "(set API_FOOTBALL_KEY to enable it).")
@@ -422,7 +425,12 @@ def _refresh_injuries(store):
     )
     cooldown = fotmob_cooldown_until(store)
     summary = None
-    if cooldown:
+    if os.environ.get("UCL_ENABLE_FOTMOB") != "1":
+        print("  FotMob: skipped — its terms ban automated "
+              "retrieval, so it only runs with UCL_ENABLE_FOTMOB=1 "
+              "set by someone who has permission. Non-Premier-"
+              "League availability stays unknown without it.")
+    elif cooldown:
         # Respect the bot block instead of hammering it daily;
         # the source is retried automatically once this expires.
         print(f"::warning::FotMob bot-blocked — in cooldown until "

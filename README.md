@@ -4,7 +4,7 @@ An evolving football analytics platform that builds data-driven Champions League
 
 **Live dashboard:** https://t3hj.github.io/Champions-League-Analytics/ — no sign-up needed.
 
-**Status:** Live, with honest staleness labels. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days) when the scheduled run succeeds; if a refresh is missed or a source goes stale, the dashboard shows a stale-data banner with the age of each source instead of presenting old data as current. Premier League injury data comes via FPL; non-Premier-League injury records can be weeks old (FotMob is bot-blocked and its block is respected, not bypassed) and are labelled stale on the dashboard — check team news before a deadline, and never read a missing injury badge as "fit": it means no source has reported.
+**Status:** Live, with honest staleness labels. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days) when the scheduled run succeeds; if a refresh is missed or a source goes stale, the dashboard shows a stale-data banner with the age of each source instead of presenting old data as current. Premier League injury data comes via FPL; non-Premier-League injury records can be weeks old or missing entirely (FotMob's terms ban automated retrieval, so it is off by default — see "Licence and data") and are labelled stale or missing on the dashboard — check team news before a deadline, and never read a missing injury badge as "fit": it means no source has reported.
 
 ## What it does
 
@@ -265,10 +265,14 @@ dashboard, so the two stay consistent.
   first via a date-only probe (`/injuries?date=`); if that returns
   real current-season injuries it becomes the primary source, because
   it is the only one of the three with terms that allow this use.
-  FotMob is unofficial and its terms ban automated retrieval, so it
-  lives in its own isolated module with graceful degradation: if it
-  fails, the refresh keeps the previous data and players show
-  "No injury data available" rather than AVAILABLE.
+  FotMob is unofficial and its terms ban automated retrieval, so
+  it is **off by default**: the refresh only calls it when
+  `UCL_ENABLE_FOTMOB=1` is set by someone who has permission.
+  Respecting its bot block was never the same as having
+  permission to scrape it. Without it (and without a working
+  API-Football key) non-Premier-League players show "No injury
+  data available" rather than AVAILABLE — unknown, honestly
+  labelled, instead of scraped.
 - **Cache:** a local SQLite database (`data/ucl.db`) holds teams, standings,
   matches, players, season stats and per-match goal/assist/card events.
 - **Injuries and doubts:** players recorded OUT are excluded from the best
@@ -404,8 +408,9 @@ docs/                   Static dashboard (index.html + data.json)
 ## Injury data (self-sufficient, free only)
 
 Sources in order: API-Football date probe (only if a key is set),
-FotMob (unofficial; if bot-blocked the pipeline respects the block,
-cools down 72h and retries automatically — never bypasses it), and
+FotMob (unofficial, terms ban automated retrieval — off unless
+`UCL_ENABLE_FOTMOB=1`; if bot-blocked the pipeline respects the
+block and cools down 72h, never bypasses it), and
 the official FPL API for Premier League clubs. ESPN injury lists
 are empty and are not trusted. Stale records downgrade OUT to
 DOUBT when their return window passes, and clear after a player
@@ -421,6 +426,16 @@ a key again. A paid plan is not used. Until a free league-wide
 source exists, non-Premier-League availability is labelled stale
 rather than presented as fit.
 
-## Licence
+## Licence and data
 
-MIT — see [LICENSE](LICENSE).
+The code is MIT — see [LICENSE](LICENSE). That licence covers
+this project's code only, not the data it displays:
+`docs/data.json`, player and club names, and the injury records
+remain subject to their providers' terms (ESPN, FotMob, the
+Premier League/FPL and API-Football), and nothing here grants
+any right to reuse them. FotMob's terms ban automated
+retrieval, which is why that source is off by default
+(`UCL_ENABLE_FOTMOB=1` is an explicit opt-in for someone with
+permission). This is an unofficial fan tool, not affiliated
+with or endorsed by UEFA, ESPN, FotMob or the Premier League;
+"Champions League" and club names are used descriptively.
