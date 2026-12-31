@@ -9,7 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.store import Store
 from ucl.xi import (
-    FORMATIONS, _best_pick_with_captain, _exact_pick, _pick_reason,
+    FORMATIONS, _best_pick_with_captain, _captains_by_day,
+    _exact_pick, _pick_reason,
     alternates, best_xi,
     gameweek_clusters,
 )
@@ -583,6 +584,16 @@ class TestExactPickDuplicates(unittest.TestCase):
         self.assertNotIn("gk", names)
         self.assertNotIn("bool", names)
 
+
+    def test_wednesday_only_captain_is_not_tuesday(self):
+        # 2027-01-20 is a Wednesday, 2027-01-21 a Thursday.
+        for date in ("2027-01-20", "2027-01-21"):
+            chosen = [{"entry": {
+                "player": {"name": "Star", "espn_id": "1"},
+                "fixture": {"date": date}}, "expected_points": 5.0}]
+            caps = _captains_by_day({"fixtures": [{"date": date}]}, chosen)
+            self.assertIsNone(caps["tue"], date)
+            self.assertEqual(caps["wed"]["player"], "Star", date)
 
 class TestHandedInRankedList(unittest.TestCase):
     def setUp(self):

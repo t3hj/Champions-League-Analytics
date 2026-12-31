@@ -295,21 +295,28 @@ def _pick_reason(store, entry):
 def _captains_by_day(cluster, chosen):
     """Best captain per day from the chosen XI: {"tue": {"player",
     "expected_points"} | None, "wed": ...}. UCL matchdays are
-    Tue/Wed pairs, so the cluster's earliest fixture date is
-    Tuesday and any later date is Wednesday. A day with no XI
+    Tue/Wed pairs (Thursday on the opening matchday, which is
+    the second night for captain-switch purposes). A day with no XI
     player is None — the captain must be in the XI, and picking
     the best player per day matters because the captain can be
     switched after Tuesday's games."""
-    dates = sorted(
-        {(f.get("date") or "")[:10] for f in cluster["fixtures"] if f.get("date")}
-    )
-    first = dates[0] if dates else None
     best = {"tue": None, "wed": None}
     for choice in chosen:
         fixture = choice["entry"].get("fixture")
         if fixture is None:
             continue
-        day = "tue" if (fixture.get("date") or "")[:10] == first else "wed"
+        # The actual weekday, not the cluster's first date: a
+        # Wednesday-only (or opening Thursday) matchday labelled
+        # its captain "Tuesday", implying a switch after games
+        # that had not happened. Thursday is the second night.
+        from datetime import datetime
+
+        try:
+            weekday = datetime.fromisoformat(
+                (fixture.get("date") or "")[:10]).weekday()
+        except ValueError:
+            continue
+        day = "tue" if weekday == 1 else "wed"
         current = best[day]
         if current is None or choice["expected_points"] > current["expected_points"]:
             best[day] = {
