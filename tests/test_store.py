@@ -288,5 +288,65 @@ class TestMultiSourceInjuries(unittest.TestCase):
         self.assertNotIn("team:359", coverage)
 
 
+class TestStoreGuards(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(Path(self.tmp.name) / "t.db")
+        self.store.upsert_teams(
+            [{"espn_id": "1", "name": "Arsenal"},
+             {"espn_id": "2", "name": "Barcelona"}],
+            "uefa.champions")
+
+    def tearDown(self):
+        self.store.close()
+        self.tmp.cleanup()
+
+    def test_search_wildcards_are_literal(self):
+        self.assertEqual(self.store.find_team("%"), [])
+        self.assertEqual(self.store.find_team("_"), [])
+        self.assertEqual(self.store.find_team(""), [])
+        self.assertEqual(self.store.find_team(None), [])
+        self.assertEqual(len(self.store.find_team("ars")), 1)
+        self.store.upsert_players(
+            [{"espn_id": "9", "name": "Mbappé", "team_id": "1"}])
+        self.assertEqual(self.store.find_player(""), [])
+        self.assertEqual(self.store.find_player(123), [])
+        self.assertEqual(len(self.store.find_player("mbappe")), 1)
+
+    def test_finished_needs_both_scores_and_limits_clamp(self):
+        self.store.upsert_matches([
+            {"espn_id": "m1", "league": "uefa.champions",
+             "date": "2026-09-16T20:00Z", "home_id": "1",
+             "home_name": "A", "home_score": 2, "away_id": "2",
+             "away_name": "B", "away_score": None, "state": "post"},
+            {"espn_id": "m2", "league": "uefa.champions",
+             "date": "2026-09-23T20:00Z", "home_id": "1",
+             "home_name": "A", "home_score": None, "away_id": "2",
+             "away_name": "B", "away_score": None, "state": "pre"},
+        ])
+        self.assertEqual(
+            self.store.matches_for_team("1", finished_only=True), [])
+        self.assertEqual(self.store.upcoming_fixtures(limit=0), [])
+        self.assertEqual(self.store.upcoming_fixtures(limit=-1), [])
+        self.store.record_player_start("9", "m1", "2026-09-16", True)
+        self.store.commit()
+        self.assertEqual(self.store.player_starts("9", limit=0), [])
+        self.assertEqual(self.store.player_starts("9", limit=-1), [])
+        self.assertEqual(len(self.store.player_starts("9")), 1)
+
+    def test_corrupt_stats_and_unranked_standings(self):
+        self.store.conn.execute(
+            "INSERT INTO player_season_stats VALUES "
+            "('9', 'uefa.champions', '{bad')")
+        self.store.conn.commit()
+        self.assertIsNone(self.store.player_stats("9"))
+        self.assertEqual(self.store.all_comp_stats("9"), {})
+        self.store.upsert_standings(
+            [{"espn_id": "1", "rank": None},
+             {"espn_id": "2", "rank": 1}], "uefa.champions")
+        rows = self.store.standings("uefa.champions")
+        self.assertEqual([r["espn_id"] for r in rows], ["2", "1"])
+
+
 if __name__ == "__main__":
     unittest.main()

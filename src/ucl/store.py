@@ -99,6 +99,21 @@ CREATE TABLE IF NOT EXISTS injury_coverage (
 """
 
 
+def _safe_limit(limit, default=None):
+    """A row limit: None means no limit only where the caller
+    allows it; zero means no rows; a negative or corrupt limit
+    is no rows, never SQLite's LIMIT -1 (unlimited)."""
+    if limit is None:
+        return default
+    if isinstance(limit, bool):
+        return 0
+    try:
+        value = int(limit)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    return max(0, value)
+
+
 class Store:
     def __init__(self, db_path=DEFAULT_DB_PATH):
         self.db_path = Path(db_path)
@@ -236,7 +251,8 @@ class Store:
         rows = self.conn.execute(
             "SELECT s.*, t.name, t.abbreviation FROM standings s "
             "JOIN teams t ON t.espn_id = s.espn_id AND t.league = s.league "
-            "WHERE s.league = ? ORDER BY s.rank",
+            "WHERE s.league = ? "
+            "ORDER BY s.rank IS NULL, s.rank",
             (league,),
         ).fetchall()
         return [dict(row) for row in rows]
@@ -254,12 +270,17 @@ class Store:
         """Find a team by name or abbreviation (case-insensitive,
         partial match). A team can be listed under several leagues, so
         results are de-duplicated by team. Returns a list of matches."""
-        pattern = f"%{query.lower()}%"
+        if not isinstance(query, str) or not query.strip():
+            return []
+        escaped = (query.strip().lower()
+                   .replace("\\", "\\\\").replace("%", "\\%")
+                   .replace("_", "\\_"))
+        pattern = f"%{escaped}%"
         rows = self.conn.execute(
             "SELECT espn_id, MIN(name) AS name, "
             "MIN(abbreviation) AS abbreviation, MIN(league) AS league "
-            "FROM teams WHERE lower(name) LIKE ? "
-            "OR lower(abbreviation) LIKE ? "
+            "FROM teams WHERE lower(name) LIKE ? ESCAPE '\\' "
+            "OR lower(abbreviation) LIKE ? ESCAPE '\\' "
             "GROUP BY espn_id ORDER BY name",
             (pattern, pattern),
         ).fetchall()
@@ -336,7 +357,8 @@ class Store:
             query += "AND league = ? "
             params.append(league)
         if finished_only:
-            query += "AND state = 'post' AND home_score IS NOT NULL "
+            query += ("AND state = 'post' AND home_score IS NOT NULL "
+                      "AND away_score IS NOT NULL ")
         if since:
             query += "AND date >= ? "
             params.append(since)
@@ -360,7 +382,7 @@ class Store:
             query += "AND league = ? "
             params.append(league)
         query += "ORDER BY date LIMIT ?"
-        params.append(limit)
+        params.append(_safe_limit(limit, default=20))
         rows = self.conn.execute(query, params).fetchall()
         return [dict(row) for row in rows]
 
@@ -416,7 +438,11 @@ class Store:
                 ch for ch in decomposed if not unicodedata.combining(ch)
             ).lower()
 
-        needle = normalize(query)
+        if not isinstance(query, str) or not query.strip():
+            return []
+        needle = normalize(query.strip())
+        if not needle:
+            return []
         rows = self.conn.execute("SELECT * FROM players ORDER BY name").fetchall()
         return [
             dict(row) for row in rows if needle in normalize(row["name"])
@@ -428,7 +454,13 @@ class Store:
             "WHERE espn_id = ? AND league = ?",
             (str(espn_id), league),
         ).fetchone()
-        return json.loads(row["stats"]) if row else None
+        if not row:
+            return None
+        try:
+            stats = json.loads(row["stats"])
+        except (TypeError, ValueError):
+            return None
+        return stats if isinstance(stats, dict) else None
 
     def all_comp_stats(self, espn_id):
         """Season stats for one player in every cached competition:
@@ -437,7 +469,15 @@ class Store:
             "SELECT league, stats FROM player_season_stats WHERE espn_id = ?",
             (str(espn_id),),
         ).fetchall()
-        return {row["league"]: json.loads(row["stats"]) for row in rows}
+        out = {}
+        for row in rows:
+            try:
+                stats = json.loads(row["stats"])
+            except (TypeError, ValueError):
+                continue
+            if isinstance(stats, dict):
+                out[row["league"]] = stats
+        return out
 
     def record_player_start(self, espn_id, match_id, date, starter):
         self.conn.execute(
@@ -454,9 +494,9 @@ class Store:
             "WHERE espn_id = ? ORDER BY date DESC"
         )
         params = [str(espn_id)]
-        if limit:
+        if limit is not None:
             query += " LIMIT ?"
-            params.append(limit)
+            params.append(_safe_limit(limit))
         rows = self.conn.execute(query, params).fetchall()
         return [dict(row) for row in rows]
 
