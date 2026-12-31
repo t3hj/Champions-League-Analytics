@@ -332,19 +332,37 @@ class Store:
         self.conn.commit()
 
     def season_start(self, league="uefa.champions"):
-        """ISO date the current season started (1 Aug), derived
-        from the latest cached match in the league. The cache
+        """ISO date the current season started (1 July), derived
+        from the latest finished match in the league. The cache
         holds prior seasons; current-season logic must not mix
-        them in."""
-        row = self.conn.execute(
-            "SELECT MAX(date) FROM matches WHERE league = ?", (league,)
-        ).fetchone()
-        latest = row[0] if row else None
-        if not latest:
+        them in. A future fixture must not move the season: once
+        next season's July qualifiers are cached, deriving from
+        the latest match of any state put the start a year ahead
+        and excluded the whole season just played. July matches
+        belong to the season starting that July, so the start is
+        1 July, not 1 August (which excluded July qualifiers
+        from their own season)."""
+        rows = self.conn.execute(
+            "SELECT date, state FROM matches WHERE league = ?",
+            (league,),
+        ).fetchall()
+        def valid(date):
+            if not isinstance(date, str) or len(date) < 7:
+                return False
+            try:
+                year, month = int(date[:4]), int(date[5:7])
+            except ValueError:
+                return False
+            return 1900 < year < 2100 and 1 <= month <= 12
+        finished = [r["date"] for r in rows
+                    if r["state"] == "post" and valid(r["date"])]
+        pool = finished or [r["date"] for r in rows if valid(r["date"])]
+        if not pool:
             return None
+        latest = max(pool)
         year, month = int(latest[:4]), int(latest[5:7])
         start_year = year if month >= 7 else year - 1
-        return f"{start_year}-08-01"
+        return f"{start_year}-07-01"
 
     def matches_for_team(self, team_id, league=None, finished_only=False,
                          since=None):

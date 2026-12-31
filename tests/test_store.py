@@ -348,5 +348,45 @@ class TestStoreGuards(unittest.TestCase):
         self.assertEqual([r["espn_id"] for r in rows], ["2", "1"])
 
 
+class TestSeasonStart(unittest.TestCase):
+    def _store(self, matches):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        store = Store(Path(tmp.name) / "t.db")
+        self.addCleanup(store.close)
+        store.upsert_matches(matches)
+        return store
+
+    def _match(self, mid, date, state):
+        return {"espn_id": mid, "league": "uefa.champions",
+                "date": date, "home_id": "1", "home_name": "A",
+                "home_score": 1 if state == "post" else None,
+                "away_id": "2", "away_name": "B",
+                "away_score": 0 if state == "post" else None,
+                "state": state}
+
+    def test_future_july_fixture_does_not_move_the_season(self):
+        store = self._store([
+            self._match("m1", "2026-09-16T20:00Z", "post"),
+            self._match("m2", "2027-05-29T20:00Z", "pre"),
+            self._match("m3", "2027-07-15T20:00Z", "pre"),
+        ])
+        self.assertEqual(store.season_start(), "2026-07-01")
+
+    def test_july_qualifier_belongs_to_its_own_season(self):
+        store = self._store([
+            self._match("m1", "2026-05-30T20:00Z", "post"),
+            self._match("m2", "2026-07-14T20:00Z", "post"),
+        ])
+        self.assertEqual(store.season_start(), "2026-07-01")
+
+    def test_corrupt_dates_do_not_move_the_season(self):
+        store = self._store([
+            self._match("m1", "2026-09-16T20:00Z", "post"),
+            self._match("m2", "9999-13-01", "post"),
+        ])
+        self.assertEqual(store.season_start(), "2026-07-01")
+
+
 if __name__ == "__main__":
     unittest.main()
