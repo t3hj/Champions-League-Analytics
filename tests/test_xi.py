@@ -468,5 +468,30 @@ class TestExactPick(unittest.TestCase):
                                        msg=str(trial))
 
 
+class TestExactPickDuplicates(unittest.TestCase):
+    def test_same_player_cannot_fill_two_slots(self):
+        def entry(name, team, points):
+            return {"player": {"name": name, "espn_id": name},
+                    "team_name": team, "expected_points": points}
+
+        star = entry("Star", "A", 10.0)
+        by_position = {
+            "G": [entry("gk", "B", 1.0)],
+            "D": [star, dict(star), entry("d2", "C", 1.0),
+                  entry("d3", "D", 1.0), entry("d4", "E", 1.0),
+                  entry("nan", "F", float("nan"))],
+            "M": [entry("m%d" % i, "T%d" % i, 1.0)
+                  for i in range(3)],
+            "F": [entry("f%d" % i, "U%d" % i, 1.0)
+                  for i in range(3)],
+        }
+        picked = _exact_pick(
+            by_position, {"G": 1, "D": 4, "M": 3, "F": 3})
+        names = [c["entry"]["player"]["name"] for c in picked]
+        self.assertEqual(names.count("Star"), 1)
+        self.assertNotIn("nan", names)
+        self.assertEqual(len(names), 11)
+
+
 if __name__ == "__main__":
     unittest.main()

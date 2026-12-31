@@ -273,6 +273,32 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
     slots on the wrong position. Points are scaled to integer
     hundredths (projections are rounded to 2dp upstream)."""
     exclude_ids = exclude_ids or set()
+    # One entry per player: a duplicated pool row (the same
+    # player listed twice) was picked twice, filling two XI
+    # slots with one footballer. Non-finite projections are
+    # dropped rather than crashing the flow or sorting first.
+    import math
+
+    seen_players = set()
+    unique_by_position = {}
+    for pos in ("G", "D", "M", "F"):
+        unique = []
+        for entry in by_position.get(pos, []):
+            player_id = str(
+                (entry.get("player") or {}).get("espn_id")
+                or id(entry))
+            if player_id in seen_players:
+                continue
+            try:
+                points = float(entry["expected_points"])
+            except (TypeError, ValueError, KeyError):
+                continue
+            if not math.isfinite(points):
+                continue
+            seen_players.add(player_id)
+            unique.append(entry)
+        unique_by_position[pos] = unique
+    by_position = unique_by_position
     clubs = sorted({
         entry["team_name"]
         for entries in by_position.values() for entry in entries
@@ -282,6 +308,8 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
         for pos in ("G", "D", "M", "F")
         for entry in by_position.get(pos, [])
         if id(entry) not in exclude_ids
+        and str((entry.get("player") or {}).get("espn_id"))
+        not in exclude_ids
     ]
     # Node ids: 0 source, 1 sink, then clubs, players, positions.
     club_node = {club: 2 + i for i, club in enumerate(clubs)}
@@ -388,7 +416,11 @@ def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
                 entry["team_name"]: max(0, max_per_club - 1)}
             rest = _exact_pick(
                 by_position, rest_counts, max_per_club=max_per_club,
-                club_caps=club_caps, exclude_ids={id(entry)})
+                club_caps=club_caps,
+                exclude_ids={
+                    id(entry),
+                    str((entry.get("player") or {}).get("espn_id")),
+                })
             if rest is None:
                 continue
             pick = rest + [{
