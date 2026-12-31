@@ -45,9 +45,45 @@ CHIP_LABELS = {
 }
 
 
+_POSITION_ALIASES = {
+    "G": "G", "GK": "G", "GOALKEEPER": "G",
+    "D": "D", "DEF": "D", "DEFENDER": "D",
+    "M": "M", "MID": "M", "MIDFIELDER": "M",
+    "F": "F", "FWD": "F", "FORWARD": "F", "ST": "F",
+}
+
+
 def _norm_position(player):
+    # "GK" was an unknown position here while the points and
+    # projection models priced it as a goalkeeper, so a GK
+    # could not be transferred in for a G.
+    if not isinstance(player, dict):
+        return ""
     position = player.get("position")
-    return position.upper() if isinstance(position, str) else ""
+    if not isinstance(position, str):
+        return ""
+    return _POSITION_ALIASES.get(position.strip().upper(), "")
+
+
+def _count(value):
+    """A whole non-negative count, or None. True spent a free
+    transfer and 2.9 transfers cost as 2."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        return int(value) if value.is_integer() and value >= 0 else None
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    return value if isinstance(value, int) and value >= 0 else None
+
+
+def _chip(value):
+    return value.strip().lower() if isinstance(value, str) else None
+
+
+def _players(rows):
+    return [r for r in rows if isinstance(r, dict)] \
+        if isinstance(rows, (list, tuple)) else []
 
 
 def _known_club(team):
@@ -65,6 +101,8 @@ def _identity(player):
     when carried, else name plus club. Name alone called the
     second Pedrinho a duplicate and a transfer out replaced
     both of them."""
+    if not isinstance(player, dict):
+        return ("name", None)
     player_id = player.get("player_id") or player.get("id")
     if player_id:
         return ("id", str(player_id))
@@ -76,6 +114,8 @@ def _identity(player):
 
 
 def _same_player(a, b):
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return False
     a_id = a.get("player_id") or a.get("id")
     b_id = b.get("player_id") or b.get("id")
     if a_id and b_id:
@@ -98,6 +138,11 @@ def validate_squad(squad):
     Returns a list of error strings (empty when the squad is valid).
     Budget is deliberately not checked — there are no real prices."""
     errors = []
+    if not isinstance(squad, (list, tuple)):
+        return ["The squad is not a list of players."]
+    if any(not isinstance(p, dict) for p in squad):
+        errors.append("The squad has a corrupt player row.")
+    squad = _players(squad)
     identities = [_identity(p) for p in squad]
     if len(identities) != len(set(identities)):
         errors.append("The squad has a player twice.")
@@ -142,8 +187,12 @@ def validate_xi(xi_names, squad, formation):
     the formation's position counts, and a goalkeeper in goal.
     Returns a list of error strings (empty when the XI is valid)."""
     errors = []
-    if formation not in FORMATIONS:
+    if not isinstance(formation, str) or formation not in FORMATIONS:
         return [f"Unknown formation '{formation}'."]
+    if not isinstance(xi_names, (list, tuple)) or any(
+            not isinstance(n, str) for n in xi_names):
+        return ["The starting XI is not a list of player names."]
+    squad = _players(squad)
     if len(xi_names) != 11:
         errors.append(f"The starting XI has {len(xi_names)} players, not 11.")
     if len(set(xi_names)) != len(xi_names):
@@ -183,15 +232,18 @@ def free_transfers(prev_record):
     than were available banks one extra for the next matchday.
     A chip matchday banks nothing — every transfer there was free
     already, so there is no unused free transfer to roll over."""
-    if not prev_record:
+    if not isinstance(prev_record, dict) or not prev_record:
         return FREE_TRANSFERS
-    if prev_record.get("chip") in CHIPS:
+    if _chip(prev_record.get("chip")) in CHIPS:
         return FREE_TRANSFERS
-    try:
-        used = max(0, int(prev_record.get("transfers_used") or 0))
-        available = int(
-            prev_record.get("free_available") or FREE_TRANSFERS)
-    except (TypeError, ValueError, OverflowError):
+    used = _count(prev_record.get("transfers_used"))
+    # free_available=0 is a real record, not a missing one:
+    # `or FREE_TRANSFERS` turned it into 2 and banked a third
+    # free transfer that was never earned.
+    raw_available = prev_record.get("free_available")
+    available = (FREE_TRANSFERS if raw_available is None
+                 else _count(raw_available))
+    if used is None or available is None:
         return FREE_TRANSFERS
     available = max(0, min(FREE_TRANSFERS + MAX_ROLLED, available))
     rolled = MAX_ROLLED if used < available else 0
@@ -202,14 +254,16 @@ def transfer_cost(n_transfers, free_available, chip=None):
     """Points a matchday's transfers cost: each transfer beyond the
     free allowance costs 4 points. A Wildcard or Limitless chip
     makes every transfer that matchday free."""
-    if chip in CHIPS:
+    if _chip(chip) in CHIPS:
         return 0
-    try:
-        extra = max(0, max(0, int(n_transfers))
-                    - max(0, int(free_available)))
-    except (TypeError, ValueError, OverflowError):
-        extra = 0
-    return extra * EXTRA_TRANSFER_COST
+    transfers = _count(n_transfers)
+    free = _count(free_available)
+    if transfers is None or free is None:
+        # Corrupt counts price at 0 (the established contract),
+        # but they no longer truncate into a plausible cost:
+        # 2.9 transfers used to cost as 2.
+        return 0
+    return max(0, transfers - free) * EXTRA_TRANSFER_COST
 
 
 def projected_total(xi_points, captain_points):
@@ -219,9 +273,11 @@ def projected_total(xi_points, captain_points):
     `captain_points` the captain's expected points."""
     import math
 
+    if isinstance(xi_points, bool) or isinstance(captain_points, bool):
+        return 0.0
     try:
         total = float(xi_points) + float(captain_points)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
     return round(total, 2) if math.isfinite(total) else 0.0
 
@@ -232,6 +288,9 @@ def apply_transfer(squad, out_name, in_player):
     incoming player must play the same position as the outgoing
     one; raises ValueError otherwise. The original list is not
     changed."""
+    squad = _players(squad)
+    if not isinstance(in_player, dict):
+        raise ValueError("The incoming player is not a player record.")
     out = next((p for p in squad if p.get("name") == out_name), None)
     if out is None:
         raise ValueError(f"{out_name} is not in the squad.")
@@ -243,6 +302,18 @@ def apply_transfer(squad, out_name, in_player):
         )
     if any(_same_player(p, in_player) for p in squad):
         raise ValueError(f"{in_player.get('name')} is already in the squad.")
+    # The club cap binds the resulting squad: apply_transfer
+    # happily built a four-from-one-club squad and left the
+    # breach for a later validation to find.
+    in_club = _known_club(in_player.get("team"))
+    if in_club:
+        club_count = sum(
+            1 for p in squad
+            if p is not out and _known_club(p.get("team")) == in_club)
+        if club_count >= MAX_PER_CLUB:
+            raise ValueError(
+                f"That would be {club_count + 1} players from "
+                f"{in_club} (maximum {MAX_PER_CLUB} per club).")
     replaced = []
     done = False
     for player in squad:
@@ -283,11 +354,25 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     import math
 
     def _points(entry):
+        if not isinstance(entry, dict):
+            return None
+        raw = entry.get("expected_points")
+        if isinstance(raw, bool):
+            return None
         try:
-            value = float(entry.get("expected_points"))
-        except (TypeError, ValueError):
+            value = float(raw)
+        except (TypeError, ValueError, OverflowError):
             return None
         return value if math.isfinite(value) else None
+
+    squad = _players(squad)
+    pool = [e for e in _players(pool)
+            if isinstance(e.get("player"), str) and e.get("player")]
+    if not isinstance(xi_names, (list, tuple)):
+        return []
+    # A duplicated XI name suggested the same transfer twice.
+    xi_names = list(dict.fromkeys(
+        n for n in xi_names if isinstance(n, str)))
 
     # Identity, not name alone: two Pedrinhos at different clubs
     # are two footballers. Keying the pool by name let the second
@@ -329,9 +414,15 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             xi_entries.append(match)
     def _ruled_out(entry):
         disc = entry.get("discipline")
+        status = entry.get("injury_status")
+        # Lowercase "out" was suggested as the upgrade, and a
+        # suspended flag of "false" (text) ruled a fit player
+        # out by truthiness.
         return (
-            entry.get("injury_status") in ("OUT", "SUSPENDED")
-            or (isinstance(disc, dict) and disc.get("suspended"))
+            (isinstance(status, str)
+             and status.strip().upper() in ("OUT", "SUSPENDED"))
+            or (isinstance(disc, dict)
+                and disc.get("suspended") is True)
         )
 
     suggestions = []
@@ -427,15 +518,12 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "gain": gain,
                 "in_points": _points(best),
                 "out_points": out_points,
-                "in_team": best["team"],
+                "in_team": best.get("team"),
                 "in_doubt": best.get("injury_status") == "DOUBT",
                 "baseline_points": baseline,
                 "bench_alternative": bench_name,
             }
         )
     suggestions.sort(key=lambda s: s["gain"], reverse=True)
-    try:
-        limit = max(0, int(limit))
-    except (TypeError, ValueError, OverflowError):
-        limit = 0
-    return suggestions[:limit]
+    limit = _count(limit)
+    return suggestions[:limit] if limit is not None else []

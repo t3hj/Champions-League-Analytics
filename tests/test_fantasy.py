@@ -385,5 +385,30 @@ class TestIdentityCollisions(unittest.TestCase):
         self.assertEqual(out[0]["gain"], 7.0)
 
 
+    def test_gk_alias_and_zero_free_available(self):
+        # "GK" was unknown here while other models priced it
+        # as a goalkeeper; free_available=0 became 2 via `or`
+        # and banked an unearned third free transfer.
+        squad = [_player("A", "GK", "X")]
+        self.assertFalse(any("unknown position" in e
+                             for e in validate_squad(squad)))
+        self.assertEqual(free_transfers(
+            {"transfers_used": 0, "free_available": 0}), 2)
+        self.assertEqual(transfer_cost(5, 0, chip="Wildcard"), 0)
+        self.assertEqual(transfer_cost(2.9, 0), 0)
+
+    def test_apply_transfer_enforces_club_cap(self):
+        squad = [_player("P%d" % i, "M",
+                         "Same" if i < 3 else "T%d" % i)
+                 for i in range(15)]
+        with self.assertRaises(ValueError):
+            apply_transfer(squad, "P5", _player("New", "M", "Same"))
+
+    def test_corrupt_rows_do_not_crash_validation(self):
+        self.assertTrue(validate_squad(["junk"]))
+        self.assertTrue(validate_xi([["A"]], [], "4-3-3"))
+        self.assertTrue(validate_xi([], [], ["4-3-3"]))
+
+
 if __name__ == "__main__":
     unittest.main()
