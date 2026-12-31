@@ -4,7 +4,7 @@ An evolving football analytics platform that builds data-driven Champions League
 
 **Live dashboard:** https://t3hj.github.io/Champions-League-Analytics/ — no sign-up needed.
 
-**Status:** Live. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days). Premier League injury data is fresh via FPL; non-Premier-League injury records can be stale and are labelled as such on the dashboard — check team news before a deadline.
+**Status:** Live, with honest staleness labels. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days) when the scheduled run succeeds; if a refresh is missed or a source goes stale, the dashboard shows a stale-data banner with the age of each source instead of presenting old data as current. Premier League injury data comes via FPL; non-Premier-League injury records can be weeks old (FotMob is bot-blocked and its block is respected, not bypassed) and are labelled stale on the dashboard — check team news before a deadline, and never read a missing injury badge as "fit": it means no source has reported.
 
 ## What it does
 
@@ -395,3 +395,7 @@ now; the pipeline detects that and says so instead of asking for
 a key again. A paid plan is not used. Until a free league-wide
 source exists, non-Premier-League availability is labelled stale
 rather than presented as fit.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
