@@ -60,6 +60,17 @@ class StaleLabelTest(unittest.TestCase):
             'entry.injury_status !== "OUT" && entry.injury_status !== "DOUBT"',
             self.html)
 
+    def test_banner_sits_above_the_hero_stats(self):
+        # A warning below the headline numbers is read after them.
+        self.assertLess(self.html.index('id="stale-banner"'),
+                        self.html.index('class="hero-stats"'))
+
+    def test_missing_coverage_and_past_matchday_warn(self):
+        self.assertIn("Non-PL injury data: no coverage", self.html)
+        self.assertIn(
+            "Non-Premier-League injury coverage is missing", self.html)
+        self.assertIn("has already been played", self.html)
+
     def test_duplicate_banner_warnings_are_shown_once(self):
         self.assertIn("warnings.indexOf(warning) === index", self.html)
 

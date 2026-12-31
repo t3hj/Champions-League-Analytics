@@ -429,13 +429,13 @@
     <div class="eyebrow"><span class="dot"></span> UEFA Champions League · 2026/27 <span class="badge po" id="md-pill">League phase</span></div>
     <h1>Champions League <span class="grad">Analytics</span></h1>
     <p class="lede">Best projected XI, league table and the players to watch — built on UCL Fantasy scoring, refreshed automatically after matchdays.</p>
+    <div class="stale-banner" id="stale-banner" role="alert"></div>
     <div class="hero-stats">
       <div class="stat"><div class="k" id="stat-xi-k">Best XI</div><div class="v" id="stat-xi">—</div><div class="s" id="stat-xi-sub">projected points</div></div>
       <div class="stat"><div class="k">Top projection</div><div class="v" id="stat-top">—</div><div class="s" id="stat-top-sub">projected points</div></div>
       <div class="stat"><div class="k">Table leader</div><div class="v" id="stat-leader">—</div><div class="s" id="stat-leader-sub">after the latest matchday</div></div>
     </div>
     <p class="meta" id="generated">Loading…</p>
-    <div class="stale-banner" id="stale-banner" role="alert"></div>
   </header>
 
   <main>
@@ -1621,7 +1621,9 @@ fetch("data.json?v=" + Date.now())
         .sort(function (a, b) { return b - a; })[0];
       gen.textContent += " · Premier League injury data as of " +
         (plUpdated || new Date(data.injuries_updated)).toLocaleString();
-      if (leagueCov && leagueCov.updated) {
+      if (!leagueCov || !leagueCov.updated) {
+        gen.textContent += " · Non-PL injury data: no coverage";
+      } else {
         var leagueAt = new Date(leagueCov.updated);
         var leagueStale = isNaN(leagueAt) ||
           Date.now() - leagueAt.getTime() >= 3 * 24 * 60 * 60 * 1000;
@@ -1679,6 +1681,20 @@ fetch("data.json?v=" + Date.now())
         warnings.push(label + " is " + age + since +
           ", so availability for those clubs may be out of date.");
       });
+      // Missing coverage is not fresh coverage: with no league
+      // scope, non-Premier-League availability is unknown even
+      // when the Premier League clubs updated today, and the
+      // header used to simply omit the non-PL line.
+      if (!coverage["league:uefa.champions"]) {
+        warnings.push("Non-Premier-League injury coverage is missing, so availability for those clubs is unknown, not fit.");
+      }
+      // A matchday whose dates have all passed is history, however
+      // fresh the export timestamp is.
+      var mdDates = (data.matchday_dates && data.matchday_dates.dates) || [];
+      var lastMd = mdDates.slice().sort().pop();
+      if (lastMd && lastMd < new Date().toISOString().slice(0, 10)) {
+        warnings.push("The matchday below (" + (data.matchday_label || lastMd) + ") has already been played — the XI and projections are for a past matchday.");
+      }
       // Several clubs sharing one stale timestamp produce the
       // same sentence once per club; show each warning once.
       warnings = warnings.filter(function (warning, index) {
