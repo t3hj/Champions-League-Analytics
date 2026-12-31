@@ -693,3 +693,35 @@ class TestUefaPosition(unittest.TestCase):
             uefa_position({"name": "Harry Kane", "position": "F"}), "F")
         self.assertIsNone(uefa_position({"name": "Unknown"}))
         self.assertIsNone(uefa_position(None))
+
+
+class TestFractionalCountsAndUnknownPosition(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.store = Store(self.tmp.name)
+        _seed(self.store)
+
+    def tearDown(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def test_fractional_goals_are_no_goals_in_the_projection(self):
+        # 2.9 goals priced a forward above a real 2-goal forward
+        # here while the points engine read it as corrupt.
+        from ucl.project import shrunk_per90
+
+        self.assertLess(shrunk_per90(2.9, 90, "F", "goals"),
+                        shrunk_per90(2, 90, "F", "goals"))
+        self.assertEqual(
+            appearance_probability(
+                {"appearances": 2.9, "starts": 2, "minutes": 180}),
+            0.15)
+
+    def test_unknown_position_gets_no_projection(self):
+        player = {"espn_id": "7", "position": "?", "team_id": "86"}
+        total, breakdown = expected_points(
+            self.store, player,
+            {"appearances": 5, "starts": 5, "minutes": 450,
+             "assists": 5, "recoveries": 25})
+        self.assertIsNone(total)
+        self.assertIsNone(breakdown)

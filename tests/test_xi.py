@@ -613,54 +613,38 @@ class TestHandedInRankedList(unittest.TestCase):
         self.assertIn("7 shots on target this season", reason)
 
 
+
+class TestExactPickPrecisionAndClusterDates(unittest.TestCase):
+    def test_third_decimal_decides_the_exact_pick(self):
+        def entry(pid, points):
+            return {"player": {"espn_id": pid, "team_id": pid},
+                    "team_name": str(pid), "expected_points": points}
+
+        picked = _exact_pick(
+            {"G": [entry(1, 5.001), entry(2, 5.004)],
+             "D": [], "M": [], "F": []},
+            {"G": 1, "D": 0, "M": 0, "F": 0})
+        self.assertEqual(picked[0]["entry"]["player"]["espn_id"], 2)
+
+    def test_unreadable_fixture_date_is_no_matchday(self):
+        class FakeStore:
+            def upcoming_fixtures(self, league=None, limit=200):
+                return [
+                    {"date": "2027-13-99T20:00Z", "home_id": "1",
+                     "away_id": "2"},
+                    {"date": "2027-01-19T20:00Z", "home_id": "1",
+                     "away_id": "2"},
+                    {"date": "2027-01-20T20:00Z", "home_id": "3",
+                     "away_id": "4"},
+                ]
+
+            def standings(self, league):
+                return [{"played": 6}]
+
+        clusters = gameweek_clusters(FakeStore(), count=3)
+        self.assertEqual(len(clusters), 1)
+        self.assertEqual(clusters[0]["matchday"], 7)
+        self.assertEqual(len(clusters[0]["fixtures"]), 2)
+
 if __name__ == "__main__":
     unittest.main()
-
-
-class TestHandedInRankedList(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.store = Store(f"{self.tmp.name}/ucl.db")
-        _seed(self.store)
-
-    def tearDown(self):
-        self.store.close()
-        self.tmp.cleanup()
-
-    def _entry(self, pid, pos, status=None):
-        return {
-            "player": {"espn_id": pid, "name": pid, "position": pos,
-                       "team_id": "86"},
-            "stats": {"appearances": 5, "goals": 1},
-            "fixture": {"home_id": "86", "away_id": "83",
-                        "home_name": "Real Madrid",
-                        "away_name": "Barcelona",
-                        "date": "2026-12-09T20:00Z"},
-            "team_name": "Real Madrid", "expected_points": 5.0,
-            "injury_status": status, "injury_detail": None,
-            "discipline": None,
-        }
-
-    def test_alternates_alias_dedupe_and_lowercase_out(self):
-        ranked = [self._entry("g1", "GK"), self._entry("g1", "GK"),
-                  self._entry("d1", "DEF", status="out"),
-                  self._entry("d2", "DEF")]
-        out = alternates(self.store, ranked=ranked)
-        self.assertEqual([r["player_id"] for r in out["G"]], ["g1"])
-        self.assertEqual([r["player_id"] for r in out["D"]], ["d2"])
-
-    def test_fractional_gameweek_is_no_gameweek(self):
-        self.assertIsNone(best_xi(self.store, gameweek=0.5))
-        self.assertEqual(alternates(self.store, gameweek=True), {})
-
-    def test_pick_reason_neither_side_and_season_shots(self):
-        entry = self._entry("x1", "M")
-        entry["fixture"] = {"home_id": "83", "away_id": "148",
-                            "home_name": "Barcelona",
-                            "away_name": "PSV Eindhoven",
-                            "date": "2026-12-08T20:00Z"}
-        entry["stats"] = {"appearances": 5, "goals": 1,
-                          "shots_on_target": 7}
-        reason = _pick_reason(self.store, entry)
-        self.assertNotIn("away at", reason)
-        self.assertIn("7 shots on target this season", reason)

@@ -149,6 +149,13 @@ def gameweek_clusters(store, count=3):
         date = (match.get("date") or "")[:10]
         if not date:
             continue
+        # An unreadable date ("2027-13-99") formed a phantom
+        # matchday of its own, labelled with the raw string,
+        # and pushed every real matchday one label later.
+        try:
+            datetime.fromisoformat(date)
+        except ValueError:
+            continue
         # Two days from the cluster's first date, not one: the
         # opening matchday runs Tue-Thu, and the Thursday
         # fixtures formed a phantom next matchday of their own,
@@ -341,7 +348,9 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
     graph of a few hundred players is trivial, and unlike the
     old position-by-position greedy it cannot spend a club's
     slots on the wrong position. Points are scaled to integer
-    hundredths (projections are rounded to 2dp upstream)."""
+    ten-thousandths: at hundredths a handed-in pool differing
+    only in the third decimal (5.004 against 5.001) tied, and
+    the "exact" pick took whichever row came first."""
     exclude_ids = exclude_ids or set()
     # One entry per player: a duplicated pool row (the same
     # player listed twice) was picked twice, filling two XI
@@ -401,7 +410,7 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
         add_edge(0, club_node[club], cap, 0)
     player_edge = {}
     for i, (pos, entry) in enumerate(players):
-        cost = -round(entry["expected_points"] * 100)
+        cost = -round(entry["expected_points"] * 10000)
         add_edge(club_node[_club_key(entry)], player_node[i], 1, cost)
         player_edge[i] = graph[club_node[_club_key(entry)]][-1]
         add_edge(player_node[i], pos_node[pos], 1, 0)

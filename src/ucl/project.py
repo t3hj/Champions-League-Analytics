@@ -89,6 +89,16 @@ def _count(value):
     return number if math.isfinite(number) and number > 0 else 0.0
 
 
+def _whole_count(value):
+    """A whole event count, or zero. 2.9 goals is corrupt data,
+    not a rate: it priced a forward at 0.92 goals per 90 here
+    while the points engine and every display surface already
+    read the same field as no count at all. Minutes are not an
+    event count and keep using _count."""
+    number = _count(value)
+    return number if number.is_integer() else 0.0
+
+
 
 def appearance_probability(stats):
     """Probability the player features in the next game.
@@ -99,8 +109,8 @@ def appearance_probability(stats):
     and the appearance count itself therefore both count, with the
     estimate shrunk towards 0.5 until there is a real sample.
     """
-    apps = _count(stats.get("appearances"))
-    starts = min(_count(stats.get("starts")), apps)
+    apps = _whole_count(stats.get("appearances"))
+    starts = min(_whole_count(stats.get("starts")), apps)
     minutes = _count(stats.get("minutes"))
     if apps == 0:
         return 0.15
@@ -138,8 +148,8 @@ def participation_profile(store, player, stats, team_matches=None,
     usable records falls back to season shares alone, and with
     no team context at all to appearance_probability().
     """
-    apps = _count(stats.get("appearances"))
-    starts = min(_count(stats.get("starts")), apps)
+    apps = _whole_count(stats.get("appearances"))
+    starts = min(_whole_count(stats.get("starts")), apps)
     minutes = _count(stats.get("minutes"))
     if team_matches is None:
         team_matches = store.matches_for_team(
@@ -266,7 +276,7 @@ def shrunk_per90(total, minutes, position, key):
     """Per-90 rate shrunk towards the positional prior."""
     prior = POSITION_PRIORS.get(position, POSITION_PRIORS["M"])[key]
     nineties = _count(minutes) / 90.0
-    return (_count(total) + prior * PRIOR_90S) / (nineties + PRIOR_90S)
+    return (_whole_count(total) + prior * PRIOR_90S) / (nineties + PRIOR_90S)
 
 
 def league_averages(store, league="uefa.champions", cache=None):
@@ -511,7 +521,14 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
     # UEFA position, not raw ESPN: rank_players rewrites it, but
     # a direct caller passing Yamal would price his goals as a
     # forward's (4) instead of a midfielder's (5).
-    position = uefa_position(player) or ""
+    position = uefa_position(player)
+    if position is None:
+        # No position is not a midfielder with free assists and
+        # recoveries: an unlabelled player ranked on appearance
+        # points alone and reached the watch list priced as a
+        # position he may not play. No projection until the
+        # feed labels him.
+        return None, None
     minutes = _count(stats.get("minutes"))
 
     if participation is None:
@@ -692,7 +709,7 @@ def rank_players(store, limit=20, fixture_by_team=None,
         stats = store.player_stats(player["espn_id"]) or {}
         # Parsed, not truthiness: appearances "0" or -1 is
         # truthy and ranked a player who never played.
-        if not _count(stats.get("appearances")):
+        if not _whole_count(stats.get("appearances")):
             continue
         participation = participation_profile(
             store, player, stats,
