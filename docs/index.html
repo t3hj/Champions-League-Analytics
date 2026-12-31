@@ -1312,12 +1312,26 @@ function fantasySuggestions(rec) {
       if (!best || p.expected_points > best.expected_points) best = p;
     });
     if (!best) return;
-    var gain = Math.round((best.expected_points - mine.expected_points) * 100) / 100;
+    // Gain over the best option already owned at this position
+    // (starter or bench cover): starting the bench man is free,
+    // so a transfer only gains the excess over him. Mirrors
+    // fantasy.suggest_transfers.
+    var baseline = mine.expected_points, benchAlt = null;
+    FSTATE.squad.forEach(function (s) {
+      if (rec.xi.indexOf(s.name) !== -1) return;
+      var entry = POOL[s.name];
+      if (!entry || entry.position !== mine.position) return;
+      if (entry.expected_points > baseline) {
+        baseline = entry.expected_points; benchAlt = s.name;
+      }
+    });
+    var gain = Math.round((best.expected_points - baseline) * 100) / 100;
     if (gain <= 0) return;
     out.push({
       out: name, in: best.player, gain: gain,
       inPoints: best.expected_points, outPoints: mine.expected_points,
-      inTeam: best.team, inDoubt: best.injury_status === "DOUBT"
+      inTeam: best.team, inDoubt: best.injury_status === "DOUBT",
+      baselinePoints: baseline, benchAlternative: benchAlt
     });
   });
   out.sort(function (a, b) { return b.gain - a.gain; });
@@ -1478,19 +1492,19 @@ function renderFantasyMatchday() {
   // Suggestions measured against his own XI.
   var suggs = fantasySuggestions(rec);
   html += "<h3 style='margin-top:18px'>Moves for your squad</h3>" +
-    "<p class='hint'>Suggested swaps measured against your starting XI — biggest projected gain first. Using one counts as a transfer, with the same free-transfer and −4 pt rules.</p>";
+    "<p class='hint'>Suggested swaps, biggest projected gain first. Gain is one matchday, gross — before any −4 transfer cost and captain effects — and measured against the best option you already own at that position, bench cover included. Using one counts as a transfer.</p>";
   if (suggs.length) {
     html += "<ul class='xi-list'>";
     suggs.forEach(function (s) {
       html += "<li><span><span class='xname'>" + esc(s.out) + " → " + esc(s.in) + "</span>" +
         (s.inDoubt ? " <span class='badge doubt'>DOUBT</span>" : "") +
-        "<br><span class='xsub'>" + esc(s.inTeam) + " · " + s.outPoints.toFixed(2) + " → " + s.inPoints.toFixed(2) + " pts</span></span>" +
+        "<br><span class='xsub'>" + esc(s.inTeam) + " · " + s.outPoints.toFixed(2) + " → " + s.inPoints.toFixed(2) + " pts" + (s.benchAlternative ? " · bench cover " + esc(s.benchAlternative) + " already projects " + s.baselinePoints.toFixed(2) : "") + "</span></span>" +
         "<span class='xpts'>+" + s.gain.toFixed(2) + "</span>" +
         "<button class='mini-btn' data-use-suggestion='" + esc(s.out) + "|" + esc(s.in) + "'>Use</button></li>";
     });
     html += "</ul>";
   } else {
-    html += "<p class='hint'>No swap in the pool projects higher than your current starters — your XI is already the best available by expected points.</p>";
+    html += "<p class='hint'>No swap in the projected pool beats your current starters and bench cover at their positions. Budget is not checked (no published prices), so this is not a claim that the squad is optimal.</p>";
   }
 
   // Chips.

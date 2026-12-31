@@ -228,6 +228,21 @@ class TestSuggestions(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertEqual(out[0]["in"], "FW Other")
 
+    def test_gain_measured_against_bench_cover(self):
+        # Bench forward FW Three projects 8.6, starter FW One
+        # 8.0, target 9.0: starting the bench man is free, so
+        # the transfer gains 0.4, not 1.0.
+        squad = _valid_squad()
+        pool = self._pool() + [
+            {"player": "FW Three", "position": "F",
+             "team": "Bayern Munich", "expected_points": 8.6},
+        ]
+        out = suggest_transfers(squad, pool, ["FW One"])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["gain"], 0.4)
+        self.assertEqual(out[0]["bench_alternative"], "FW Three")
+        self.assertEqual(out[0]["baseline_points"], 8.6)
+
     def test_player_missing_from_pool_skipped(self):
         squad = _valid_squad()
         self.assertEqual(suggest_transfers(squad, self._pool(), ["Ghost"]), [])

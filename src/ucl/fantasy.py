@@ -201,7 +201,14 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     are flagged so the dashboard can show the doubt. A suggestion
     never breaks the 3-per-club rule: a candidate whose club would
     reach 4 players in the squad (after the outgoing player leaves)
-    is skipped."""
+    is skipped.
+
+    Gain is measured against the best option already owned at
+    that position — the starter or the best bench cover — not
+    the starter alone: if the bench forward already projects
+    above the starter, starting him is free and a transfer only
+    gains the excess over him. Gain is one matchday, gross:
+    before any -4 transfer cost and before captain effects."""
     in_squad = {p.get("name") for p in squad}
     points = {}
     for entry in pool:
@@ -234,7 +241,26 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 best = entry
         if best is None:
             continue
-        gain = round(best["expected_points"] - mine["expected_points"], 2)
+        bench_best = None
+        for player in squad:
+            if player.get("name") in xi_names:
+                continue
+            entry = points.get(player.get("name"))
+            if entry is None:
+                continue
+            if (entry.get("position") or "").upper() != pos:
+                continue
+            if (bench_best is None
+                    or entry["expected_points"]
+                    > bench_best["expected_points"]):
+                bench_best = entry
+        baseline = mine["expected_points"]
+        bench_name = None
+        if (bench_best is not None
+                and bench_best["expected_points"] > baseline):
+            baseline = bench_best["expected_points"]
+            bench_name = bench_best["player"]
+        gain = round(best["expected_points"] - baseline, 2)
         if gain <= 0:
             continue
         suggestions.append(
@@ -246,6 +272,8 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "out_points": mine["expected_points"],
                 "in_team": best["team"],
                 "in_doubt": best.get("injury_status") == "DOUBT",
+                "baseline_points": baseline,
+                "bench_alternative": bench_name,
             }
         )
     suggestions.sort(key=lambda s: s["gain"], reverse=True)
