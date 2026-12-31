@@ -28,6 +28,7 @@ one; 1 and 2 are the ones after that.
 """
 
 from .espn import UCL
+from .models import canonical_id, name_key
 from .project import expected_points, rank_players
 
 MAX_PER_CLUB = 3
@@ -151,16 +152,17 @@ def gameweek_clusters(store, count=3):
         # the same match twice in the matchday, and a stale
         # second fixture for a club in the same cluster
         # overwrote his real one in fixture_by_team below.
-        espn_id = match.get("espn_id")
+        espn_id = canonical_id(match.get("espn_id"))
         identity = (
-            ("id", str(espn_id)) if espn_id
+            ("id", espn_id) if espn_id is not None
             else ("fixture", (match.get("date") or "")[:10],
-                  str(match.get("home_id")),
-                  str(match.get("away_id"))))
+                  canonical_id(match.get("home_id")),
+                  canonical_id(match.get("away_id"))))
         if identity in seen_fixtures:
             continue
         seen_fixtures.add(identity)
-        if str(match.get("home_id")) == str(match.get("away_id")):
+        if canonical_id(match.get("home_id")) is not None and \
+                canonical_id(match.get("home_id")) == canonical_id(match.get("away_id")):
             continue
         date = (match.get("date") or "")[:10]
         if not date:
@@ -265,10 +267,10 @@ def _pick_reason(store, entry):
         # reason was not).
         parts.append(f"{shots} {noun} on target this season")
     if fixture is not None:
-        if str(fixture.get("home_id")) == str(player.get("team_id")):
+        if canonical_id(fixture.get("home_id")) is not None and canonical_id(fixture.get("home_id")) == canonical_id(player.get("team_id")):
             parts.append(f"home to {fixture.get('away_name') or '?'}")
             opponent_id = fixture.get("away_id")
-        elif str(fixture.get("away_id")) == str(player.get("team_id")):
+        elif canonical_id(fixture.get("away_id")) is not None and canonical_id(fixture.get("away_id")) == canonical_id(player.get("team_id")):
             parts.append(f"away at {fixture.get('home_name') or '?'}")
             opponent_id = fixture.get("home_id")
         else:
@@ -282,8 +284,8 @@ def _pick_reason(store, entry):
             # later matchday that rating belongs to a different
             # opponent. Only quote it when it is this fixture.
             if (difficulty
-                    and str(difficulty[0].get("opponent_id"))
-                    == str(opponent_id)
+                    and canonical_id(difficulty[0].get("opponent_id"))
+                    == canonical_id(opponent_id)
                     and (difficulty[0].get("date") or "")[:10]
                     == (fixture.get("date") or "")[:10]):
                 parts.append(
@@ -350,8 +352,7 @@ def _captains_by_day(cluster, chosen):
             espn_id = choice["entry"]["player"].get("espn_id")
             best[day] = {
                 "player": choice["entry"]["player"]["name"],
-                "player_id": (str(espn_id) if espn_id is not None
-                              and str(espn_id) != "" else None),
+                "player_id": canonical_id(espn_id),
                 "expected_points": choice["expected_points"],
                 "date": (fixture.get("date") or "")[:10] or None,
             }
@@ -359,20 +360,7 @@ def _captains_by_day(cluster, chosen):
 
 
 def _norm_text(value):
-    """A name or club label as identity: case, spacing and
-    accents are how feeds spell one club or footballer, not
-    two. "Atlético Madrid" beside "Atletico Madrid" split
-    the three-per-club cap, and "Pedrínho" beside "Pedrinho"
-    at one club filled two XI slots."""
-    if not isinstance(value, str):
-        return None
-    import unicodedata
-
-    plain = "".join(
-        char for char in unicodedata.normalize("NFKD", value)
-        if not unicodedata.combining(char))
-    key = " ".join(plain.split()).casefold()
-    return key or None
+    return name_key(value)
 
 
 def _club_key(entry):
@@ -382,9 +370,9 @@ def _club_key(entry):
     club capped at three, and two distinct clubs sharing a name
     into one; an unknown club is not one big club."""
     player = entry.get("player") or {}
-    team_id = player.get("team_id")
-    if team_id is not None and str(team_id) != "":
-        return ("id", str(team_id))
+    team_id = canonical_id(player.get("team_id"))
+    if team_id is not None:
+        return ("id", team_id)
     team_name = entry.get("team_name")
     if isinstance(team_name, str) and team_name.strip() \
             and team_name.strip() != "?":
@@ -393,9 +381,9 @@ def _club_key(entry):
         # from it in whenever the pool carried no club id (the
         # fantasy squad check already normalises this way).
         return ("name", _norm_text(team_name))
-    espn_id = player.get("espn_id")
-    return ("unknown", str(espn_id) if espn_id is not None
-            and str(espn_id) != "" else str(id(entry)))
+    espn_id = canonical_id(player.get("espn_id"))
+    return ("unknown", espn_id if espn_id is not None
+            else str(id(entry)))
 
 
 def _points(entry):
@@ -413,9 +401,9 @@ def _points(entry):
 
 def _player_identity(entry):
     """Who a pool row is, for the one-slot-per-footballer cap."""
-    espn_id = (entry.get("player") or {}).get("espn_id")
-    if espn_id is not None and str(espn_id) != "":
-        return ("id", str(espn_id))
+    espn_id = canonical_id((entry.get("player") or {}).get("espn_id"))
+    if espn_id is not None:
+        return ("id", espn_id)
     # No id is not a shared identity either: keying on the row
     # object let the same id-less player fill two slots, while
     # keying on "None" barred every id-less player. Name plus
@@ -454,11 +442,11 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
     def _excluded(entry):
         if id(entry) in exclude_ids:
             return True
-        espn_id = (entry.get("player") or {}).get("espn_id")
+        espn_id = canonical_id(
+            (entry.get("player") or {}).get("espn_id"))
         # str(None) is "None": excluding an id-less captain by
         # that string barred every other id-less player too.
-        return (espn_id is not None and str(espn_id) != ""
-                and str(espn_id) in exclude_ids)
+        return espn_id is not None and espn_id in exclude_ids
 
     # Best row per (player, position): rows that agree on
     # both are the same slot at different prices, and the
@@ -614,13 +602,14 @@ def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
             rest_counts[pos] -= 1
             club_caps = {
                 _club_key(entry): max(0, max_per_club - 1)}
-            captain_id = (entry.get("player") or {}).get("espn_id")
+            captain_id = canonical_id(
+                (entry.get("player") or {}).get("espn_id"))
             rest = _exact_pick(
                 by_position, rest_counts, max_per_club=max_per_club,
                 club_caps=club_caps,
                 exclude_ids={id(entry)} | (
-                    {str(captain_id)} if captain_id is not None
-                    and str(captain_id) != "" else set()))
+                    {captain_id} if captain_id is not None
+                    else set()))
             if rest is None:
                 continue
             pick = rest + [{
@@ -639,8 +628,8 @@ def _fixture_by_team(cluster):
     row came last, not the match actually coming up."""
     fixture_by_team = {}
     for fixture in cluster["fixtures"]:
-        fixture_by_team.setdefault(str(fixture["home_id"]), fixture)
-        fixture_by_team.setdefault(str(fixture["away_id"]), fixture)
+        fixture_by_team.setdefault(canonical_id(fixture.get("home_id")), fixture)
+        fixture_by_team.setdefault(canonical_id(fixture.get("away_id")), fixture)
     return fixture_by_team
 
 def _whole_gameweek(gameweek):
@@ -852,8 +841,7 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
         # name-plus-club identity, as in the XI pick: keying
         # dedupe on the id alone offered an id-less player
         # twice, then crashed reading the missing id back.
-        player_id = (str(espn_id) if espn_id is not None
-                     and str(espn_id) != "" else None)
+        player_id = canonical_id(espn_id)
         identity = _player_identity(entry)
         if identity in seen_ids:
             continue

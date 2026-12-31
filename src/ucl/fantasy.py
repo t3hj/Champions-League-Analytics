@@ -30,6 +30,7 @@ versioned JSON object (see the "My UCL Fantasy team" section of the
 README for the state shape and the sync plan).
 """
 
+from .models import canonical_id, name_key
 from .xi import FORMATIONS
 
 SQUAD_COUNTS = {"G": 2, "D": 5, "M": 5, "F": 3}
@@ -78,7 +79,13 @@ def _count(value):
 
 
 def _chip(value):
-    return value.strip().lower() if isinstance(value, str) else None
+    # "wild-card" and "wild card" are the Wildcard: exact
+    # matching charged four points a transfer for a chip
+    # week and banked a free transfer after it.
+    if not isinstance(value, str):
+        return None
+    return value.strip().lower().replace("-", "").replace("_", "") \
+        .replace(" ", "")
 
 
 def _players(rows):
@@ -110,27 +117,16 @@ def _club_key(team):
 
 
 def _name_key(value):
-    """A name as identity: case, spacing and accents are how
-    feeds spell one footballer, not two. " pedrinho" beside
-    "Pedrinho" validated as two squad players."""
-    if not isinstance(value, str):
-        return None
-    import unicodedata
-
-    plain = "".join(
-        char for char in unicodedata.normalize("NFKD", value)
-        if not unicodedata.combining(char))
-    key = " ".join(plain.split()).casefold()
-    return key or None
+    return name_key(value)
 
 
 def _player_id(player):
-    # Id 0 is an id; True is not.
+    # Id 0 is an id; True is not. 0 and 0.0 are the same id:
+    # str() split them and the squad held him twice.
     for key in ("player_id", "id"):
-        value = player.get(key)
-        if value is not None and not isinstance(value, bool) \
-                and str(value) != "":
-            return str(value)
+        value = canonical_id(player.get(key))
+        if value is not None:
+            return value
     return None
 
 

@@ -600,6 +600,37 @@ class TestRound30NamelessPlayers(unittest.TestCase):
                 _valid_squad(), "GK One",
                 {"position": "G", "team": "Chelsea"})
 
+class TestIdentitySpellings(unittest.TestCase):
+    def test_id_type_variants_are_one_player(self):
+        # Id 0 beside 0.0 validated as two squad players.
+        squad = [{"name": f"P{i}", "position": pos,
+                  "team": f"T{i}", "id": i}
+                 for i, pos in enumerate(
+                     ["G", "G"] + ["D"] * 5 + ["M"] * 5 + ["F"] * 3)]
+        squad[1] = dict(squad[0], name="Other", team="Tx", id=0.0)
+        self.assertIn("The squad has a player twice.",
+                      validate_squad(squad))
+
+    def test_chip_spellings_are_the_chip(self):
+        self.assertEqual(transfer_cost(5, 2, "wild-card"), 0)
+        self.assertEqual(transfer_cost(5, 2, "Wild Card"), 0)
+        self.assertEqual(free_transfers(
+            {"chip": "wild_card", "transfers_used": 0,
+             "free_available": 2}), 2)
+
+    def test_name_folds_beyond_nfkd(self):
+        squad = [{"name": "Sørloth", "position": "F",
+                  "team": "Paris Saint-Germain"}]
+        # The outgoing spelling finds him; a namesake spelling
+        # of the incoming player is already in the squad.
+        squad.append({"name": "Jean Pierre", "position": "F",
+                      "team": "Y"})
+        with self.assertRaises(ValueError):
+            apply_transfer(squad, "Sorloth",
+                           {"name": "Jean-Pierre",
+                            "position": "F", "team": "Z"})
+
+
 if __name__ == "__main__":
     unittest.main()
 

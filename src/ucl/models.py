@@ -5,8 +5,58 @@ in the local cache (see store.py). No network access happens here.
 """
 
 import math
+import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timezone
+
+
+def canonical_id(value):
+    """An id as identity, or None when there is no id.
+
+    1, 1.0, "1", "01" and " 1 " are one player/club/fixture:
+    keying identity on str(value) split them, so a duplicated
+    row filled two XI slots and a fourth player from one club
+    passed the cap whenever the copies disagreed on type.
+    Id 0 is an id; True and a fractional number are not."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        return str(int(value)) if math.isfinite(value) \
+            and value.is_integer() else None
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        return str(int(text)) if re.fullmatch(r"-?\d+", text) \
+            else text
+    return None
+
+
+_NAME_FOLDS = {"ø": "o", "ł": "l", "đ": "d", "ß": "ss",
+               "æ": "ae", "œ": "oe", "þ": "th", "ı": "i",
+               "ð": "d", "ŋ": "n", "ħ": "h", "ŧ": "t"}
+
+
+def name_key(value):
+    """A name or club label as identity: case, spacing,
+    accents and punctuation are how feeds spell one
+    footballer or club, not two. NFKD alone leaves ø/ł/æ
+    unfolded, so "Sørloth" beside "Sorloth" and
+    "Jean-Pierre" beside "Jean Pierre" were two players."""
+    if not isinstance(value, str):
+        return None
+    folded = "".join(
+        _NAME_FOLDS.get(char, char) for char in value.lower())
+    plain = "".join(
+        char for char in unicodedata.normalize("NFKD", folded)
+        if not unicodedata.combining(char))
+    plain = plain.replace("-", " ").replace("'", "") \
+        .replace("\u2019", "").replace(".", "")
+    key = " ".join(plain.split()).casefold()
+    return key or None
 
 
 def instant(value):

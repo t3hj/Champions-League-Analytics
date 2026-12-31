@@ -42,7 +42,7 @@ numbers can be argued with.
 
 import math
 
-from .models import instant
+from .models import canonical_id, instant
 from .points import CLEAN_SHEET_POINTS, GOAL_POINTS, expected_floor_points
 
 # UEFA Fantasy lists three players at a different position from the
@@ -225,18 +225,18 @@ def participation_profile(store, player, stats, team_matches=None,
     )[:3]
     known_recent = [
         m for m in recent
-        if roster_counts.get(str(m["espn_id"]), 0) >= 34
-        or str(m["espn_id"]) in starts_by_match
+        if roster_counts.get(canonical_id(m["espn_id"]), 0) >= 34
+        or canonical_id(m["espn_id"]) in starts_by_match
     ]
     # No usable roster record at all for a player who has played
     # means the summaries were never fetched for him — do not
     # read absence as being dropped.
-    if not any(str(m["espn_id"]) in starts_by_match
+    if not any(canonical_id(m["espn_id"]) in starts_by_match
                for m in team_matches):
         known_recent = []
     recent_starts = sum(
         1 for m in known_recent
-        if starts_by_match.get(str(m["espn_id"]))
+        if starts_by_match.get(canonical_id(m["espn_id"]))
     )
     season_start_share = _clamp(starts / team_games, 0.0, 1.0)
     if known_recent:
@@ -375,14 +375,14 @@ def _unique_team_matches(matches, team_id):
     seen = set()
     unique = []
     for match in matches:
-        if str(match.get("home_id")) == str(match.get("away_id")):
+        if canonical_id(match.get("home_id")) == canonical_id(match.get("away_id")):
             continue
         espn_id = match.get("espn_id")
         identity = (
-            ("id", str(espn_id)) if espn_id
+            ("id", canonical_id(espn_id)) if espn_id
             else ("fixture", match.get("date"),
-                  str(match.get("home_id")),
-                  str(match.get("away_id"))))
+                  canonical_id(match.get("home_id")),
+                  canonical_id(match.get("away_id"))))
         if identity in seen:
             continue
         seen.add(identity)
@@ -394,11 +394,11 @@ def team_defence(store, team_id, league="uefa.champions", cache=None):
     """A team's UCL defensive record: goals conceded per game and
     clean-sheet rate, from finished cached matches, shrunk towards
     the league average (see TEAM_PRIOR_GAMES)."""
-    if cache is not None and ("defence", str(team_id), league) in cache:
-        return cache[("defence", str(team_id), league)]
+    if cache is not None and ("defence", canonical_id(team_id), league) in cache:
+        return cache[("defence", canonical_id(team_id), league)]
     result = _team_defence(store, team_id, league, cache)
     if cache is not None:
-        cache[("defence", str(team_id), league)] = result
+        cache[("defence", canonical_id(team_id), league)] = result
     return result
 
 
@@ -428,9 +428,9 @@ def _team_defence(store, team_id, league, cache=None):
     clean_sheets = 0
     games = 0
     for match in matches:
-        if str(match.get("home_id")) == str(team_id):
+        if canonical_id(match.get("home_id")) == canonical_id(team_id):
             score = match.get("away_score")
-        elif str(match.get("away_id")) == str(team_id):
+        elif canonical_id(match.get("away_id")) == canonical_id(team_id):
             score = match.get("home_score")
         else:
             continue
@@ -460,11 +460,11 @@ def _team_defence(store, team_id, league, cache=None):
 def team_attack(store, team_id, league="uefa.champions", cache=None):
     """A team's UCL attacking record: goals scored per game, shrunk
     towards the league average (see TEAM_PRIOR_GAMES)."""
-    if cache is not None and ("attack", str(team_id), league) in cache:
-        return cache[("attack", str(team_id), league)]
+    if cache is not None and ("attack", canonical_id(team_id), league) in cache:
+        return cache[("attack", canonical_id(team_id), league)]
     result = _team_attack(store, team_id, league, cache)
     if cache is not None:
-        cache[("attack", str(team_id), league)] = result
+        cache[("attack", canonical_id(team_id), league)] = result
     return result
 
 
@@ -477,9 +477,9 @@ def _team_attack(store, team_id, league, cache=None):
     scored = 0.0
     games = 0
     for match in matches:
-        if str(match.get("home_id")) == str(team_id):
+        if canonical_id(match.get("home_id")) == canonical_id(team_id):
             score = match.get("home_score")
-        elif str(match.get("away_id")) == str(team_id):
+        elif canonical_id(match.get("away_id")) == canonical_id(team_id):
             score = match.get("away_score")
         else:
             continue
@@ -517,7 +517,7 @@ def next_fixture(store, team_id, league="uefa.champions"):
         if m.get("state") in (None, "pre")
         # A club cannot play itself: a self-fixture priced the
         # team as its own opponent, home factor and all.
-        and str(m.get("home_id")) != str(m.get("away_id"))
+        and canonical_id(m.get("home_id")) != canonical_id(m.get("away_id"))
         and not (m.get("date")
                  and str(m["date"])[:10] < latest_played)
     ]
@@ -621,11 +621,11 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
     per90_reds = shrunk_per90(
         stats.get("red_cards"), minutes, position, "red_cards")
 
-    if str(fixture["home_id"]) == str(player.get("team_id")):
+    if canonical_id(fixture.get("home_id")) is not None and canonical_id(fixture.get("home_id")) == canonical_id(player.get("team_id")):
         opponent_id = fixture["away_id"]
         home_factor = 1.1
         is_home = True
-    elif str(fixture["away_id"]) == str(player.get("team_id")):
+    elif canonical_id(fixture.get("away_id")) is not None and canonical_id(fixture.get("away_id")) == canonical_id(player.get("team_id")):
         opponent_id = fixture["home_id"]
         home_factor = 0.95
         is_home = False
@@ -778,17 +778,17 @@ def rank_players(store, limit=20, fixture_by_team=None,
         (store.season_start() or "",),
     ):
         match = dict(row)
-        team_matches.setdefault(str(match["home_id"]), []).append(match)
-        team_matches.setdefault(str(match["away_id"]), []).append(match)
+        team_matches.setdefault(canonical_id(match["home_id"]), []).append(match)
+        team_matches.setdefault(canonical_id(match["away_id"]), []).append(match)
     starts_by_player = {}
     roster_counts = {}
     for espn_id, match_id, starter in store.conn.execute(
         "SELECT espn_id, match_id, starter FROM player_match_starts"
     ):
-        starts_by_player.setdefault(str(espn_id), {})[str(match_id)] = (
+        starts_by_player.setdefault(canonical_id(espn_id), {})[canonical_id(match_id)] = (
             bool(starter))
-        roster_counts[str(match_id)] = (
-            roster_counts.get(str(match_id), 0) + 1)
+        roster_counts[canonical_id(match_id)] = (
+            roster_counts.get(canonical_id(match_id), 0) + 1)
     # Team and league rates are identical for every player in
     # this run; without the cache each projection re-queried the
     # standings and both teams' match lists.
@@ -797,7 +797,7 @@ def rank_players(store, limit=20, fixture_by_team=None,
     for row in players:
         player = dict(row)
         player["position"] = uefa_position(player)
-        if str(player.get("team_id")) in out:
+        if canonical_id(player.get("team_id")) in out:
             continue
         flag = injury_flag(store, player["espn_id"])
         if (current_availability and flag is not None
@@ -813,13 +813,13 @@ def rank_players(store, limit=20, fixture_by_team=None,
             continue
         participation = participation_profile(
             store, player, stats,
-            team_matches=team_matches.get(str(player.get("team_id")), []),
+            team_matches=team_matches.get(canonical_id(player.get("team_id")), []),
             starts_by_match=starts_by_player.get(
-                str(player["espn_id"]), {}),
+                canonical_id(player["espn_id"]), {}),
             roster_counts=roster_counts,
         )
         if fixture_by_team is not None:
-            fixture = fixture_by_team.get(str(player.get("team_id")))
+            fixture = fixture_by_team.get(canonical_id(player.get("team_id")))
             if fixture is None:
                 continue
             total, breakdown = expected_points(

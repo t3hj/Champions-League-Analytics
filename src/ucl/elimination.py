@@ -14,6 +14,8 @@ players are excluded from the stat checker, watch list and
 projections.
 """
 
+from .models import canonical_id
+
 LEAGUE_PHASE_MATCHES = 8
 LEAGUE_PHASE_TEAMS = 36
 UCL = "uefa.champions"
@@ -52,9 +54,11 @@ def _rows(store):
     rows = []
     seen = set()
     for row in store.standings(UCL) or []:
-        if not isinstance(row, dict) or row.get("espn_id") is None:
+        if not isinstance(row, dict):
             continue
-        key = str(row["espn_id"])
+        key = canonical_id(row.get("espn_id"))
+        if key is None:
+            continue
         if key in seen:
             continue
         seen.add(key)
@@ -135,8 +139,8 @@ def _knockout_ties(store, team_id):
         and m["state"].strip().lower() == "post"
         and m.get("home_id") is not None
         and m.get("away_id") is not None
-        and str(m["home_id"]) != str(m["away_id"])
-        and str(team_id) in (str(m["home_id"]), str(m["away_id"]))
+        and canonical_id(m["home_id"]) != canonical_id(m["away_id"])
+        and canonical_id(team_id) in (canonical_id(m["home_id"]), canonical_id(m["away_id"]))
     ]
     # One row per leg: a duplicated first leg read as a
     # completed two-legged tie and eliminated the loser of a
@@ -144,9 +148,9 @@ def _knockout_ties(store, team_id):
     seen = set()
     unique = []
     for match in matches:
-        espn_id = match.get("espn_id")
+        espn_id = canonical_id(match.get("espn_id"))
         identity = (
-            ("id", str(espn_id)) if espn_id
+            ("id", espn_id) if espn_id is not None
             else ("fixture", match.get("date"),
                   str(match.get("home_id")),
                   str(match.get("away_id"))))
@@ -157,7 +161,7 @@ def _knockout_ties(store, team_id):
     matches = unique
     ties = {}
     for match in matches:
-        pair = tuple(sorted([str(match["home_id"]), str(match["away_id"])]))
+        pair = tuple(sorted([canonical_id(match["home_id"]), canonical_id(match["away_id"])]))
         # Round names arrive with feed casing/spacing per leg:
         # "Round of 16" and "round  of 16" grouped as two
         # one-leg ties, so the loser was never eliminated.
@@ -190,11 +194,11 @@ def _tie_loser(tie_matches, team_id):
             # score crashed the aggregate; True, 1.5, -5 and
             # infinity all summed into a verdict.
             return None, None
-        if str(match.get("home_id")) == str(team_id):
+        if canonical_id(match.get("home_id")) is not None and canonical_id(match.get("home_id")) == canonical_id(team_id):
             team_goals += home_score
             opp_goals += away_score
             opponent_id = match.get("away_id")
-        elif str(match.get("away_id")) == str(team_id):
+        elif canonical_id(match.get("away_id")) is not None and canonical_id(match.get("away_id")) == canonical_id(team_id):
             team_goals += away_score
             opp_goals += home_score
             opponent_id = match.get("home_id")
@@ -203,15 +207,15 @@ def _tie_loser(tie_matches, team_id):
             # handed them the away side's goals.
             return None, None
     if team_goals < opp_goals:
-        return str(team_id), f"lost the tie ({team_goals}-{opp_goals} on aggregate)"
+        return canonical_id(team_id), f"lost the tie ({team_goals}-{opp_goals} on aggregate)"
     return None, None
 
 
 def team_status(store, team_id):
     """Returns (status, detail) where status is 'active' or
     'eliminated'."""
-    rows = {str(r["espn_id"]): r for r in _rows(store)}
-    row = rows.get(str(team_id))
+    rows = {canonical_id(r["espn_id"]): r for r in _rows(store)}
+    row = rows.get(canonical_id(team_id))
     if row is None:
         return "active", "no standings data"
     rank = _number(row.get("rank"), 1, LEAGUE_PHASE_TEAMS)
@@ -231,7 +235,7 @@ def team_status(store, team_id):
             max_points = points + 3 * (LEAGUE_PHASE_MATCHES - played)
             ahead = sum(
                 1 for r in rows.values()
-                if str(r["espn_id"]) != str(team_id)
+                if canonical_id(r["espn_id"]) != canonical_id(team_id)
                 and (_valid_points(r) or 0) > max_points
             )
         if ahead >= 24:
@@ -257,7 +261,7 @@ def team_status(store, team_id):
         if len(tie_matches) != legs:
             continue
         loser, detail = _tie_loser(tie_matches, team_id)
-        if loser == str(team_id):
+        if loser is not None and loser == canonical_id(team_id):
             return "eliminated", f"{detail} in the {round_name}"
     return "active", "still in the competition"
 
@@ -266,7 +270,7 @@ def eliminated_teams(store):
     """Set of espn_ids of eliminated teams."""
     rows = _rows(store)
     return {
-        str(row["espn_id"])
+        canonical_id(row["espn_id"])
         for row in rows
         if team_status(store, row["espn_id"])[0] == "eliminated"
     }

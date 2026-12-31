@@ -926,5 +926,33 @@ class TestRound30CaptainsAndAlternates(unittest.TestCase):
             [(row["player"], row["player_id"]) for row in out["D"]],
             [("Dup", None), ("Other", None)])
 
+class TestIdSpellings(unittest.TestCase):
+    def _entry(self, name, pts, team_id, espn_id):
+        return {"player": {"name": name, "team_id": team_id,
+                           "espn_id": espn_id},
+                "team_name": "Arsenal", "expected_points": pts}
+
+    def test_club_cap_counts_id_spellings_as_one_club(self):
+        # team_id 1, 1.0, "1" and "01" split the cap, so
+        # four from one club filled the pick.
+        by_pos = {"G": [], "M": [], "F": [], "D": [
+            self._entry(f"D{i}", 10 - i, tid, 100 + i)
+            for i, tid in enumerate((1, 1.0, "1", "01"))] + [
+            self._entry("Other", 1, 2, 200)]}
+        pick = _exact_pick(by_pos, {"G": 0, "D": 4, "M": 0, "F": 0})
+        names = [c["entry"]["player"]["name"] for c in pick]
+        self.assertIn("Other", names)
+        self.assertEqual(len(names), 4)
+
+    def test_player_id_spellings_fill_one_slot(self):
+        by_pos = {"G": [], "M": [], "F": [], "D": [
+            self._entry("Star", 9, 1, 7),
+            self._entry("Star", 8, 2, "07"),
+            self._entry("Other", 1, 3, 8)]}
+        pick = _exact_pick(by_pos, {"G": 0, "D": 2, "M": 0, "F": 0})
+        names = [c["entry"]["player"]["name"] for c in pick]
+        self.assertEqual(sorted(names), ["Other", "Star"])
+
+
 if __name__ == "__main__":
     unittest.main()
