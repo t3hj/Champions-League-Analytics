@@ -79,10 +79,10 @@ class TestFantasyPoints(unittest.TestCase):
         self.assertEqual(total, 0)
         self.assertEqual(breakdown, {})
 
-    def test_unknown_position_defaults_to_forward_goals(self):
+    def test_unknown_position_is_not_a_forward(self):
         stats = {"appearances": 1, "starts": 1, "goals": 1}
         total, _ = fantasy_points(stats, None)
-        self.assertEqual(total, 1 + 1 + 4)
+        self.assertEqual(total, 1 + 1)
 
 
 
@@ -168,6 +168,17 @@ class TestCorruptCounts(unittest.TestCase):
         self.assertEqual(PlayerSeasonStats(
             espn_id="1", minutes=900, goals=9).per_90["goals"], 0.9)
 
+
+    def test_unknown_position_goals_are_not_forward_goals(self):
+        total, breakdown = fantasy_points(
+            {"appearances": 1, "starts": 1, "goals": 2}, "X")
+        self.assertNotIn("goals", breakdown)
+        self.assertEqual(total, 2)
+
+    def test_fractional_clean_sheets_score_nothing(self):
+        _, breakdown = fantasy_points(
+            {"appearances": 2, "starts": 2, "clean_sheets": 1.5}, "D")
+        self.assertNotIn("clean sheets", breakdown)
 
     def test_fractional_counts_score_nothing(self):
         total, breakdown = fantasy_points(

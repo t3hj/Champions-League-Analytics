@@ -38,11 +38,16 @@ def watch_list(store, limit=10):
             continue
         reasons = []
         def _count(key):
+            return _count_value(stats.get(key))
+
+        def _count_value(raw):
             import math
 
+            if isinstance(raw, bool):
+                return 0
             try:
-                value = float(stats.get(key) or 0)
-            except (TypeError, ValueError):
+                value = float(raw or 0)
+            except (TypeError, ValueError, OverflowError):
                 return 0
             # An infinite count crashed int() and took the
             # whole watch list with it.
@@ -61,9 +66,11 @@ def watch_list(store, limit=10):
             reasons.append(f"{goals} goals in {apps} UCL games this season")
         elif apps and goals >= 2:
             reasons.append(f"{goals} goals in {apps} games this season")
-        if assists >= 3:
+        # Assists/shots with no appearances are the same feed
+        # glitch as goals with none; only goals were gated.
+        if apps and assists >= 3:
             reasons.append(f"{assists} assists this season")
-        if _count("shots_on_target"):
+        if apps and _count("shots_on_target"):
             reasons.append(
                 f"{_count('shots_on_target')} shots on target this season"
             )
@@ -71,16 +78,20 @@ def watch_list(store, limit=10):
         participation = entry.get("participation")
         if not isinstance(participation, dict):
             participation = {}
-        recent_games = _count(participation.get("recent_games"))
-        recent_starts = _count(participation.get("recent_starts"))
+        # Participation figures are values, not stats keys:
+        # passing them to _count looked the number up as a key
+        # in stats, found nothing, and the rotation-risk reason
+        # could never fire.
+        recent_games = _count_value(participation.get("recent_games"))
+        recent_starts = _count_value(participation.get("recent_starts"))
         if (recent_games and recent_starts <= recent_games
                 and recent_starts / recent_games <= 0.34):
             reasons.append(
                 "rotation risk — started "
                 f"{recent_starts} of last "
                 f"{recent_games} UCL games, "
-                f"{_count(participation.get('minutes'))} minutes in "
-                f"{_count(participation.get('team_games'))} team games"
+                f"{_count_value(participation.get('minutes'))} minutes in "
+                f"{_count_value(participation.get('team_games'))} team games"
             )
         if entry.get("injury_status") == "DOUBT":
             detail = entry.get("injury_detail") or "doubtful"

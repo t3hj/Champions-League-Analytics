@@ -158,17 +158,16 @@ def fantasy_points(stats, position):
     breakdown = {}
     breakdown["appearances"] = apps * 1
     breakdown["60+ minutes"] = starts * 1
-    breakdown["goals"] = _int(stats, "goals") * GOAL_POINTS.get(pos, 4)
+    # An unknown position is not a forward: defaulting to 4
+    # priced a positionless player's goals at the forward rate
+    # while his clean sheets scored as no position at all.
+    breakdown["goals"] = _int(stats, "goals") * GOAL_POINTS.get(pos, 0)
     breakdown["assists"] = _int(stats, "assists") * 3
 
-    raw_cs = stats.get("clean_sheets")
-    try:
-        clean_sheets = 0.0 if isinstance(raw_cs, bool) \
-            else float(raw_cs or 0)
-    except (TypeError, ValueError, OverflowError):
-        clean_sheets = 0.0
-    if not math.isfinite(clean_sheets) or clean_sheets < 0:
-        clean_sheets = 0.0
+    # A fractional clean-sheet count is corrupt like every
+    # other fractional season count here: 1.5 clean sheets in
+    # 2 games scored 6.0 defender points.
+    clean_sheets = float(_int(stats, "clean_sheets"))
     if apps:
         # More clean sheets than appearances is a feed glitch,
         # not a 99-clean-sheet defender: cap at appearances

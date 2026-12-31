@@ -639,6 +639,34 @@ class TestParticipation(unittest.TestCase):
         self.assertLess(by_name["Fringe Star"]["expected_points"], 3.5)
 
 
+class TestWatchListReasons(unittest.TestCase):
+    def test_rotation_risk_reason_can_fire(self):
+        from unittest import mock
+
+        from ucl import picks
+
+        entry = {
+            "player": {"team_id": "1", "name": "Fringe"},
+            "stats": {"goals": 0, "assists": 5, "appearances": 0,
+                      "shots_on_target": 9},
+            "fixture": {"home_id": "1", "away_id": "2",
+                        "home_name": "A", "away_name": "B"},
+            "team_name": "A", "expected_points": 5.0,
+            "participation": {"recent_games": 3, "recent_starts": 0,
+                              "minutes": 20, "team_games": 6},
+            "injury_status": None, "injury_detail": None,
+        }
+        with mock.patch.object(picks, "rank_players",
+                               return_value=[entry]):
+            result = picks.watch_list(None, limit=1)
+        reason = result[0]["reason"]
+        self.assertIn("rotation risk", reason)
+        self.assertIn("started 0 of last 3", reason)
+        # No appearances: assists/shots are a feed glitch, not a reason.
+        self.assertNotIn("assists", reason)
+        self.assertNotIn("shots on target", reason)
+
+
 class TestUefaPosition(unittest.TestCase):
     def test_overrides_beat_the_espn_position_everywhere(self):
         from ucl.project import uefa_position
