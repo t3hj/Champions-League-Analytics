@@ -427,6 +427,13 @@ class TestIdentityCollisions(unittest.TestCase):
         self.assertEqual(
             free_transfers({"transfers_used": float("inf")}), 2)
         self.assertEqual(transfer_cost(float("inf"), 2), 0)
+        # "²" isdigit() but int() rejects it; a 5000-digit
+        # count crashes int() on the conversion limit.
+        self.assertEqual(transfer_cost("²", 2), 0)
+        self.assertEqual(transfer_cost("9" * 5000, 2), 0)
+        self.assertEqual(free_transfers(
+            {"transfers_used": "²", "free_available": 2}), 2)
+        self.assertEqual(suggest_transfers([], [], [], "²"), [])
 
     def test_suggestion_for_unknown_club_and_string_points(self):
         squad = [

@@ -200,6 +200,8 @@ class TestElimination(unittest.TestCase):
         self.assertIsNone(_number(24.5, 1, 36))
         self.assertIsNone(_number(99, 0, 8))
         self.assertEqual(_number("8", 0, 8), 8)
+        self.assertIsNone(_number("²", 0, 8))
+        self.assertIsNone(_number("9" * 5000, 0, 8))
 
     def test_corrupt_tie_scores_are_undecided(self):
         from ucl.elimination import _tie_loser

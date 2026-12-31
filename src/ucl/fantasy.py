@@ -73,8 +73,15 @@ def _count(value):
         return None
     if isinstance(value, float):
         return int(value) if value.is_integer() and value >= 0 else None
-    if isinstance(value, str) and value.strip().isdigit():
-        return int(value.strip())
+    if isinstance(value, str):
+        text = value.strip()
+        # "²".isdigit() is True but int() rejects it, and a
+        # 5000-digit string crashes int() on the conversion
+        # limit: a corrupt count is None, never a traceback
+        # out of transfer_cost/free_transfers/suggest.
+        if text.isdecimal() and len(text) <= 18:
+            return int(text)
+        return None
     return value if isinstance(value, int) and value >= 0 else None
 
 

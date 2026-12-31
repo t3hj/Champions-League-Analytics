@@ -31,7 +31,10 @@ def _number(value, low=0, high=None):
         return None
     if isinstance(value, str):
         value = value.strip()
-        if not value.lstrip("-").isdigit():
+        # Same corrupt-count shapes as fantasy._count:
+        # "²" isdigit() but not int()-able, and a huge
+        # digit string crashes int() on its limit.
+        if not value.lstrip("-").isdecimal() or len(value) > 19:
             return None
         value = int(value)
     if isinstance(value, float):
