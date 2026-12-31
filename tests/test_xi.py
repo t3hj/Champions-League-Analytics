@@ -627,6 +627,19 @@ class TestHandedInRankedList(unittest.TestCase):
         self.assertEqual([r["player_id"] for r in out["G"]], ["g1"])
         self.assertEqual([r["player_id"] for r in out["D"]], ["d2"])
 
+    def test_alternates_are_top_by_projection_not_input_order(self):
+        low = self._entry(0, "MID")
+        low["expected_points"] = 1.0
+        high = self._entry("m9", "MID")
+        high["expected_points"] = 9.0
+        mid = self._entry("m5", "MID")
+        mid["expected_points"] = 5.0
+        out = alternates(
+            self.store, per_position=2,
+            ranked=[low, dict(low), high, mid])
+        self.assertEqual(
+            [r["player_id"] for r in out["M"]], ["m9", "m5"])
+
     def test_alternates_drop_corrupt_projections(self):
         bad = self._entry("g9", "GK")
         bad["expected_points"] = float("inf")

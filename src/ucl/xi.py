@@ -772,6 +772,15 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
             matchdays_ahead=gameweek)
     out = {"G": [], "D": [], "M": [], "F": []}
     seen_ids = set()
+    # Top alternatives means top by projection, not first in
+    # whatever order a handed-in ranking arrived in: an
+    # unsorted list filled the swap options with its first
+    # rows and dropped the best alternate entirely.
+    ranked = sorted(
+        (entry for entry in ranked if isinstance(entry, dict)),
+        key=lambda entry: (
+            _points(entry) is not None, _points(entry) or 0.0),
+        reverse=True)
     for entry in ranked:
         # Same availability rule as best_xi, applied here too:
         # rank_players normally excludes OUT/SUSPENDED for the
@@ -781,7 +790,11 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
         if gameweek == 0 and _entry_status(entry) in (
                 "OUT", "SUSPENDED"):
             continue
-        player_id = str((entry.get("player") or {}).get("espn_id") or "")
+        espn_id = (entry.get("player") or {}).get("espn_id")
+        # Id 0 is an id: `or ""` read it as none, so his
+        # duplicated row offered him twice.
+        player_id = (str(espn_id) if espn_id is not None
+                     and str(espn_id) != "" else "")
         if player_id:
             # A duplicated ranked row offered the same alternate
             # twice, crowding out a real option.
