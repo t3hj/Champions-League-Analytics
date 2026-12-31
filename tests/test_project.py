@@ -267,6 +267,10 @@ class TestProjection(unittest.TestCase):
         self.assertIn("6 goals in 5 UCL games this season", picks[0]["reason"])
         self.assertIn("Barcelona", picks[0]["reason"])
 
+    def test_rank_limit_fractional_or_boolean_is_no_rows(self):
+        self.assertEqual(rank_players(self.store, limit=1.9), [])
+        self.assertEqual(rank_players(self.store, limit=True), [])
+
     def test_watch_list_limit_means_what_it_says(self):
         from ucl.picks import watch_list
 
@@ -305,6 +309,15 @@ class TestProjection(unittest.TestCase):
         # (True * 0.8 = 0.8 is not a boolean).
         self.assertIsInstance(top["breakdown"]["is_home"], bool)
         self.assertEqual(top["breakdown"]["opponent"], "83")
+        # The headline is the sum of the discounted parts:
+        # positive parts scale by 0.8, negative by 1.2, so
+        # discounting the total separately did not add up.
+        parts = sum(
+            top["breakdown"][key] for key in (
+                "appearance", "goals", "assists", "clean sheet",
+                "saves", "recoveries", "yellow cards", "red cards",
+                "goals conceded") if key in top["breakdown"])
+        self.assertAlmostEqual(top["expected_points"], parts, places=2)
     def test_uefa_position_override_for_yamal(self):
         # Lamine Yamal is a forward in the ESPN pool but a
         # midfielder in the UEFA Fantasy game; the override must

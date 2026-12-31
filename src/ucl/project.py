@@ -80,9 +80,11 @@ def _count(value):
     """A finite, non-negative count from a stats field. Negative
     or non-finite feed values crashed appearance_probability
     (apps=-2 divided by zero) or priced negative goals."""
+    if isinstance(value, bool):
+        return 0.0
     try:
         number = float(value or 0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
     return number if math.isfinite(number) and number > 0 else 0.0
 
@@ -370,7 +372,11 @@ def _team_defence(store, team_id, league, cache=None):
             score = float(score)
         except (TypeError, ValueError):
             continue
-        if not math.isfinite(score) or score < 0:
+        # A fractional score is corrupt, not 1.5 goals conceded:
+        # it dragged the defence/attack rate to a record no
+        # match produced.
+        if (not math.isfinite(score) or score < 0
+                or not score.is_integer()):
             continue
         games += 1
         conceded += score
@@ -421,7 +427,11 @@ def _team_attack(store, team_id, league, cache=None):
             score = float(score)
         except (TypeError, ValueError):
             continue
-        if not math.isfinite(score) or score < 0:
+        # A fractional score is corrupt, not 1.5 goals conceded:
+        # it dragged the defence/attack rate to a record no
+        # match produced.
+        if (not math.isfinite(score) or score < 0
+                or not score.is_integer()):
             continue
         games += 1
         scored += score
@@ -577,7 +587,7 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
 
     breakdown = {
         "appearance": round(prob + prob_60, 2),
-        "goals": round(expected_goals * GOAL_POINTS.get(position, 4), 2),
+        "goals": round(expected_goals * GOAL_POINTS.get(position, 0), 2),
         "assists": round(expected_assists * 3, 2),
         "clean sheet": round(
             cs_prob * CLEAN_SHEET_POINTS.get(position, 0), 2
@@ -717,13 +727,24 @@ def rank_players(store, limit=20, fixture_by_team=None,
             def _doubt(value):
                 return value * 0.8 if value >= 0 else value * 1.2
 
-            total = round(_doubt(total), 2)
             breakdown = dict(breakdown)
             for key in ("appearance", "goals", "assists",
                         "clean sheet", "saves", "recoveries",
                         "yellow cards", "red cards", "goals conceded"):
                 if key in breakdown:
                     breakdown[key] = round(_doubt(breakdown[key]), 2)
+            # The total is the sum of the discounted parts, not
+            # the discounted sum: positive parts scale by 0.8 and
+            # negative parts by 1.2, so discounting the total
+            # separately left a breakdown that did not add up
+            # to the headline (10 - 2 read as 6.4 over parts
+            # summing to 5.6).
+            total = round(sum(
+                breakdown[key] for key in (
+                    "appearance", "goals", "assists", "clean sheet",
+                    "saves", "recoveries", "yellow cards",
+                    "red cards", "goals conceded")
+                if key in breakdown), 2)
         team = store.get_team(player.get("team_id"))
         fixture = store.get_match(breakdown["fixture_id"])
         ranked.append(
@@ -742,8 +763,9 @@ def rank_players(store, limit=20, fixture_by_team=None,
             }
         )
     ranked.sort(key=lambda r: r["expected_points"], reverse=True)
-    try:
-        limit = max(0, int(limit))
-    except (TypeError, ValueError, OverflowError):
+    # A fractional or boolean limit is corrupt, not truncated:
+    # limit=2.9 returned 2 and limit=True returned 1.
+    if isinstance(limit, bool) or not isinstance(limit, (int, float)) \
+            or not float(limit).is_integer():
         limit = 0
-    return ranked[:limit]
+    return ranked[:max(0, int(limit))]
