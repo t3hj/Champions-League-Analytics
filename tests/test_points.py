@@ -194,6 +194,31 @@ class TestCorruptCounts(unittest.TestCase):
         self.assertEqual(breakdown["red cards"], -3)
         self.assertEqual(total, -3)
 
+    def test_every_count_is_bounded_by_appearances(self):
+        # Cards were bounded but nothing else was: 99 goals
+        # in one appearance scored 396, 99 penalty saves
+        # 495, 9,999 recoveries over three thousand.
+        _, breakdown = fantasy_points(
+            {"appearances": 1, "starts": 1, "goals": 99,
+             "assists": 99, "own_goals": 99,
+             "penalties_missed": 99, "recoveries": 9999}, "F")
+        self.assertEqual(breakdown["goals"], 8 * 4)
+        self.assertEqual(breakdown["assists"], 8 * 3)
+        self.assertEqual(breakdown["own goals"], -8)
+        self.assertEqual(breakdown["penalties missed"], -8)
+        self.assertLess(breakdown["recoveries"], 21)
+        _, breakdown = fantasy_points(
+            {"appearances": 1, "starts": 1,
+             "penalties_saved": 99, "saves": 9999,
+             "goals_conceded": 99}, "G")
+        self.assertEqual(breakdown["penalties saved"], 20)
+        self.assertLess(breakdown["saves"], 11)
+        self.assertGreater(breakdown["goals conceded"], -11)
+        # A real haul is untouched.
+        _, breakdown = fantasy_points(
+            {"appearances": 6, "starts": 6, "goals": 9}, "F")
+        self.assertEqual(breakdown["goals"], 36)
+
 
 if __name__ == "__main__":
     unittest.main()

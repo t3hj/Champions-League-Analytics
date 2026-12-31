@@ -155,14 +155,24 @@ def fantasy_points(stats, position):
     # scored 11 points for a player who never played.
     starts = min(starts, apps)
 
+    def _bounded(key, per_appearance):
+        # Every count is bounded by appearances, as cards
+        # already were: 99 goals in one appearance scored
+        # 396 points, 99 penalty saves 495, and 9,999
+        # recoveries over three thousand. The caps are far
+        # above anything a footballer has done in a match
+        # (five goals is the UCL record), so real totals are
+        # untouched and only feed glitches are trimmed.
+        return min(_int(stats, key), per_appearance * apps)
+
     breakdown = {}
     breakdown["appearances"] = apps * 1
     breakdown["60+ minutes"] = starts * 1
     # An unknown position is not a forward: defaulting to 4
     # priced a positionless player's goals at the forward rate
     # while his clean sheets scored as no position at all.
-    breakdown["goals"] = _int(stats, "goals") * GOAL_POINTS.get(pos, 0)
-    breakdown["assists"] = _int(stats, "assists") * 3
+    breakdown["goals"] = _bounded("goals", 8) * GOAL_POINTS.get(pos, 0)
+    breakdown["assists"] = _bounded("assists", 8) * 3
 
     # A fractional clean-sheet count is corrupt like every
     # other fractional season count here: 1.5 clean sheets in
@@ -178,10 +188,10 @@ def fantasy_points(stats, position):
     breakdown["clean sheets"] = round(
         clean_sheets * CLEAN_SHEET_POINTS.get(pos, 0), 1)
 
-    def floored_total(key, per_point):
+    def floored_total(key, per_point, per_appearance):
         """Estimated season points from a per-match floored term,
         given only the season total (see module docstring)."""
-        total_count = _int(stats, key)
+        total_count = _bounded(key, per_appearance)
         if not apps or not total_count:
             return 0.0
         return round(
@@ -190,12 +200,13 @@ def fantasy_points(stats, position):
     # Saves and penalty saves are goalkeeper points in the rules
     # above; a forward with a stray saves count scored them too.
     if pos == "G":
-        breakdown["saves"] = floored_total("saves", 3)
-        breakdown["penalties saved"] = _int(stats, "penalties_saved") * 5
-    breakdown["recoveries"] = floored_total("recoveries", 3)
+        breakdown["saves"] = floored_total("saves", 3, 30)
+        breakdown["penalties saved"] = _bounded("penalties_saved", 4) * 5
+    breakdown["recoveries"] = floored_total("recoveries", 3, 60)
 
     if pos in ("G", "D"):
-        breakdown["goals conceded"] = -floored_total("goals_conceded", 2)
+        breakdown["goals conceded"] = -floored_total(
+            "goals_conceded", 2, 20)
     # Cards are bounded by appearances: at most two yellows
     # (the second is the red) and one red per match. A feed
     # glitch recording 99 of each in one appearance scored
@@ -204,8 +215,8 @@ def fantasy_points(stats, position):
         _int(stats, "yellow_cards"), 2 * apps)
     breakdown["red cards"] = -min(
         _int(stats, "red_cards"), apps) * 3
-    breakdown["own goals"] = -_int(stats, "own_goals") * 2
-    breakdown["penalties missed"] = -_int(stats, "penalties_missed") * 2
+    breakdown["own goals"] = -_bounded("own_goals", 4) * 2
+    breakdown["penalties missed"] = -_bounded("penalties_missed", 4) * 2
 
     total = round(sum(breakdown.values()), 1)
     return total, {k: v for k, v in breakdown.items() if v != 0}
