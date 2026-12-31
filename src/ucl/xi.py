@@ -309,10 +309,14 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB):
     ]
 
 
-def best_xi(store, formation="4-3-3", gameweek=0):
+def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
     """Best XI for a gameweek (0 = next). Returns a dict with the
     formation, gameweek label, 11 players with slot coordinates,
-    the captain and the total (captain's points doubled)."""
+    the captain and the total (captain's points doubled).
+    Pass ranked (rank_players output for this gameweek's
+    fixtures) to reuse one ranking across formations — the
+    export used to re-rank every player for each of the six
+    formations in each of four gameweeks."""
     if formation not in FORMATIONS:
         raise ValueError(
             f"Unknown formation '{formation}'. "
@@ -327,7 +331,9 @@ def best_xi(store, formation="4-3-3", gameweek=0):
         fixture_by_team[str(fixture["home_id"])] = fixture
         fixture_by_team[str(fixture["away_id"])] = fixture
 
-    ranked = rank_players(store, limit=10000, fixture_by_team=fixture_by_team)
+    if ranked is None:
+        ranked = rank_players(
+            store, limit=10000, fixture_by_team=fixture_by_team)
 
     counts = formation_counts(formation)
 
@@ -422,7 +428,8 @@ def best_xi(store, formation="4-3-3", gameweek=0):
     }
 
 
-def alternates(store, formation="4-3-3", gameweek=0, per_position=15):
+def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
+               ranked=None):
     """Top alternatives per position for the given gameweek, for
     swapping players on the dashboard. Returns
     {position: [{player, team, expected_points, reason}]}."""
@@ -434,7 +441,9 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15):
     for fixture in cluster["fixtures"]:
         fixture_by_team[str(fixture["home_id"])] = fixture
         fixture_by_team[str(fixture["away_id"])] = fixture
-    ranked = rank_players(store, limit=10000, fixture_by_team=fixture_by_team)
+    if ranked is None:
+        ranked = rank_players(
+            store, limit=10000, fixture_by_team=fixture_by_team)
     out = {"G": [], "D": [], "M": [], "F": []}
     for entry in ranked:
         pos = (entry["player"].get("position") or "").upper()

@@ -314,10 +314,20 @@ def build_payload(store):
             ],
         }
 
-    for i in range(len(clusters)):
+    for i, cluster in enumerate(clusters):
+        # One ranking per gameweek, reused for every formation
+        # and the alternates instead of re-ranking the whole
+        # pool 28 times per export.
+        fixture_by_team = {}
+        for fixture in cluster["fixtures"]:
+            fixture_by_team[str(fixture["home_id"])] = fixture
+            fixture_by_team[str(fixture["away_id"])] = fixture
+        ranked = rank_players(
+            store, limit=10000, fixture_by_team=fixture_by_team)
         by_formation = {}
         for formation in sorted(FORMATIONS):
-            xi_json = _xi_json(best_xi(store, formation=formation, gameweek=i))
+            xi_json = _xi_json(best_xi(
+                store, formation=formation, gameweek=i, ranked=ranked))
             if xi_json is not None:
                 by_formation[formation] = xi_json
         if not by_formation:
@@ -329,13 +339,13 @@ def build_payload(store):
                 by_formation.values(), key=lambda x: x["total_points"]
             )
             payload["xi_by_formation"] = by_formation
-            payload["alternates"] = alternates(store, gameweek=0)
+            payload["alternates"] = alternates(store, gameweek=0, ranked=ranked)
         else:
             payload["upcoming_xi"].append(
                 {
                     "label": clusters[i]["label"],
                     "formations": by_formation,
-                    "alternates": alternates(store, gameweek=i),
+                    "alternates": alternates(store, gameweek=i, ranked=ranked),
                 }
             )
     return payload

@@ -231,6 +231,16 @@ class TestGameweeks(unittest.TestCase):
         self.assertEqual(xi["label"], "Matchday 7 (Tue 19 Jan 2027)")
         self.assertEqual(len(xi["players"]), 11)
 
+    def test_best_xi_reuses_a_supplied_ranking(self):
+        # An empty supplied ranking means no XI, proving the
+        # export's shared ranking is used instead of re-ranking.
+        xi = best_xi(self.store, formation="4-3-3", gameweek=0,
+                     ranked=[])
+        self.assertTrue(xi["short"])
+        self.assertEqual(
+            alternates(self.store, gameweek=0, ranked=[]),
+            {"G": [], "D": [], "M": [], "F": []})
+
     def test_best_xi_out_of_range(self):
         self.assertIsNone(best_xi(self.store, gameweek=5))
 
