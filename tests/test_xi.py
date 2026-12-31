@@ -686,5 +686,93 @@ class TestExactPickPrecisionAndClusterDates(unittest.TestCase):
         self.assertEqual(clusters[0]["matchday"], 7)
         self.assertEqual(len(clusters[0]["fixtures"]), 2)
 
+class TestExactPickRound23(unittest.TestCase):
+    def _entry(self, pid, points, club, team_id=None):
+        return {"player": {"espn_id": pid, "team_id": team_id},
+                "team_name": club, "expected_points": points}
+
+    def test_club_name_variants_do_not_dodge_the_cap(self):
+        # No club ids in the pool: " Arsenal", "arsenal" and
+        # "ARSENAL " are one club, so the fourth of them cannot
+        # join the other three.
+        by_position = {
+            "G": [self._entry(1, 9, " Arsenal"),
+                  self._entry(2, 1, "Chelsea")],
+            "D": [self._entry(3, 9, "arsenal"),
+                  self._entry(4, 9, "ARSENAL "),
+                  self._entry(5, 9, "Arsenal"),
+                  self._entry(6, 1, "Chelsea")],
+            "M": [], "F": []}
+        picked = _exact_pick(by_position,
+                             {"G": 1, "D": 3, "M": 0, "F": 0})
+        names = [c["entry"]["team_name"].strip().casefold()
+                 for c in picked]
+        self.assertLessEqual(names.count("arsenal"), 3)
+
+    def test_duplicated_player_keeps_his_best_row(self):
+        # Listed as a 1-point goalkeeper and a 9-point defender,
+        # he is the defender; first-row-wins left no defender.
+        by_position = {
+            "G": [self._entry(1, 1, "A", team_id=1),
+                  self._entry(2, 2, "B", team_id=2)],
+            "D": [self._entry(1, 9, "A", team_id=1)],
+            "M": [], "F": []}
+        picked = _exact_pick(by_position,
+                             {"G": 1, "D": 1, "M": 0, "F": 0})
+        self.assertEqual(
+            sorted((c["position"], c["expected_points"])
+                   for c in picked),
+            [("D", 9), ("G", 2)])
+
+    def test_player_id_zero_is_an_id(self):
+        by_position = {
+            "G": [self._entry(0, 5, "A", team_id=1),
+                  self._entry(0, 4, "B", team_id=2),
+                  self._entry(3, 1, "C", team_id=3)],
+            "D": [], "M": [], "F": []}
+        picked = _exact_pick(by_position,
+                             {"G": 2, "D": 0, "M": 0, "F": 0})
+        self.assertEqual(
+            sorted(c["entry"]["player"]["espn_id"] for c in picked),
+            [0, 3])
+
+    def test_captain_pick_matches_brute_force_on_seeded_pools(self):
+        # The forced-captain shortcut claims exactness; check it
+        # against every legal XI on seeded small pools.
+        import itertools
+        import random
+        from collections import Counter
+
+        rng = random.Random(23)
+        counts = {"G": 1, "D": 2, "M": 2, "F": 1}
+        for _trial in range(200):
+            by_position = {pos: [] for pos in "GDMF"}
+            pid = 0
+            for pos in "GDMF":
+                for _i in range(rng.randint(3, 6)):
+                    pid += 1
+                    club = rng.randint(1, 5)
+                    by_position[pos].append(self._entry(
+                        pid, round(rng.uniform(0, 10), 3),
+                        str(club), team_id=club))
+            picked = _best_pick_with_captain(by_position, counts)
+            scored = (sum(c["expected_points"] for c in picked)
+                      + max(c["expected_points"] for c in picked))
+            best = None
+            for combo in itertools.product(*[
+                    itertools.combinations(by_position[pos],
+                                           counts[pos])
+                    for pos in "GDMF"]):
+                flat = [e for group in combo for e in group]
+                if max(Counter(
+                        e["player"]["team_id"]
+                        for e in flat).values()) > 3:
+                    continue
+                total = (sum(e["expected_points"] for e in flat)
+                         + max(e["expected_points"] for e in flat))
+                best = total if best is None else max(best, total)
+            self.assertAlmostEqual(scored, best, places=6)
+
+
 if __name__ == "__main__":
     unittest.main()

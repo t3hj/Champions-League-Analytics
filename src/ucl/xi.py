@@ -339,9 +339,16 @@ def _club_key(entry):
     if team_id is not None and str(team_id) != "":
         return ("id", str(team_id))
     team_name = entry.get("team_name")
-    if team_name and team_name != "?":
-        return ("name", str(team_name))
-    return ("unknown", str(player.get("espn_id") or id(entry)))
+    if isinstance(team_name, str) and team_name.strip() \
+            and team_name.strip() != "?":
+        # " Arsenal", "arsenal" and "Arsenal " are one club;
+        # keying the cap on the raw label let a fourth player
+        # from it in whenever the pool carried no club id (the
+        # fantasy squad check already normalises this way).
+        return ("name", team_name.strip().casefold())
+    espn_id = player.get("espn_id")
+    return ("unknown", str(espn_id) if espn_id is not None
+            and str(espn_id) != "" else str(id(entry)))
 
 
 def _points(entry):
@@ -378,21 +385,26 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
     # dropped rather than crashing the flow or sorting first.
     import math
 
-    seen_players = set()
-    unique_by_position = {}
+    # Keep the best row per player, not the first: the same
+    # player listed as a goalkeeper on 1 point and a defender
+    # on 9 (a stale position row beside the real one) lost the
+    # defender slot entirely, and an id of 0 read as no id, so
+    # two rows for player 0 filled two slots.
+    best_by_player = {}
     for pos in ("G", "D", "M", "F"):
-        unique = []
         for entry in by_position.get(pos, []):
-            player_id = str(
-                (entry.get("player") or {}).get("espn_id")
-                or id(entry))
-            if player_id in seen_players:
-                continue
             if _points(entry) is None:
                 continue
-            seen_players.add(player_id)
-            unique.append(entry)
-        unique_by_position[pos] = unique
+            espn_id = (entry.get("player") or {}).get("espn_id")
+            player_id = (str(espn_id) if espn_id is not None
+                         and str(espn_id) != "" else str(id(entry)))
+            current = best_by_player.get(player_id)
+            if current is None \
+                    or _points(entry) > _points(current[1]):
+                best_by_player[player_id] = (pos, entry)
+    unique_by_position = {pos: [] for pos in ("G", "D", "M", "F")}
+    for pos, entry in best_by_player.values():
+        unique_by_position[pos].append(entry)
     by_position = unique_by_position
     clubs = sorted({
         _club_key(entry)
