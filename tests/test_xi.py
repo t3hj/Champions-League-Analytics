@@ -514,5 +514,30 @@ class TestExactPickDuplicates(unittest.TestCase):
         self.assertEqual(len(names), 11)
 
 
+    def test_unknown_clubs_are_not_one_club_under_the_cap(self):
+        # Four defenders whose clubs are unknown ("?") but whose
+        # team ids differ: keying the cap by team_name merged
+        # them into one club and no legal pick existed.
+        def entry(name, team_id, points):
+            return {"player": {"name": name, "espn_id": name,
+                               "team_id": team_id},
+                    "team_name": "?", "expected_points": points}
+
+        by_position = {
+            "G": [], "M": [], "F": [],
+            "D": [entry("d%d" % i, str(i), 10.0 - i)
+                  for i in range(4)],
+        }
+        picked = _exact_pick(
+            by_position, {"G": 0, "D": 4, "M": 0, "F": 0})
+        self.assertIsNotNone(picked)
+        self.assertEqual(len(picked), 4)
+        # Same club id still caps at three, whatever the name.
+        by_position["D"] = [
+            entry("d%d" % i, "7", 10.0 - i) for i in range(4)]
+        self.assertIsNone(_exact_pick(
+            by_position, {"G": 0, "D": 4, "M": 0, "F": 0}))
+
+
 if __name__ == "__main__":
     unittest.main()

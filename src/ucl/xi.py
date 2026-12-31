@@ -260,6 +260,22 @@ def _captains_by_day(cluster, chosen):
     return best
 
 
+def _club_key(entry):
+    """Club identity for the three-per-club cap: the club id
+    when the pool carries one, else the club name. Keying the
+    cap by name alone merged every unknown club ("?") into one
+    club capped at three, and two distinct clubs sharing a name
+    into one; an unknown club is not one big club."""
+    player = entry.get("player") or {}
+    team_id = player.get("team_id")
+    if team_id is not None and str(team_id) != "":
+        return ("id", str(team_id))
+    team_name = entry.get("team_name")
+    if team_name and team_name != "?":
+        return ("name", str(team_name))
+    return ("unknown", str(player.get("espn_id") or id(entry)))
+
+
 def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
                 club_caps=None, exclude_ids=None):
     """Highest-total legal pick, exactly, or None if the pool
@@ -300,7 +316,7 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
         unique_by_position[pos] = unique
     by_position = unique_by_position
     clubs = sorted({
-        entry["team_name"]
+        _club_key(entry)
         for entries in by_position.values() for entry in entries
     })
     players = [
@@ -332,8 +348,8 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
     player_edge = {}
     for i, (pos, entry) in enumerate(players):
         cost = -round(entry["expected_points"] * 100)
-        add_edge(club_node[entry["team_name"]], player_node[i], 1, cost)
-        player_edge[i] = graph[club_node[entry["team_name"]]][-1]
+        add_edge(club_node[_club_key(entry)], player_node[i], 1, cost)
+        player_edge[i] = graph[club_node[_club_key(entry)]][-1]
         add_edge(player_node[i], pos_node[pos], 1, 0)
     for pos in ("G", "D", "M", "F"):
         add_edge(pos_node[pos], 1, counts.get(pos, 0), 0)
@@ -423,7 +439,7 @@ def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
             rest_counts = dict(counts)
             rest_counts[pos] -= 1
             club_caps = {
-                entry["team_name"]: max(0, max_per_club - 1)}
+                _club_key(entry): max(0, max_per_club - 1)}
             rest = _exact_pick(
                 by_position, rest_counts, max_per_club=max_per_club,
                 club_caps=club_caps,
