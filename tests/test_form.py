@@ -148,6 +148,13 @@ class TestCanonicalIdentityRound32(unittest.TestCase):
         self.assertIsNone(canonical_id(1e308))
         self.assertEqual(name_key("Jean_Pierre"), name_key("Jean Pierre"))
         self.assertEqual(name_key("O`Neil"), name_key("O'Neil"))
+        self.assertEqual(canonical_id("1.0"), "1")
+        self.assertEqual(canonical_id("ABC"), canonical_id("abc"))
+        self.assertEqual(
+            name_key("Jean\u2014Pierre"), name_key("Jean Pierre"))
+        self.assertEqual(name_key("Al\u00b7Sadd"), name_key("Al Sadd"))
+        self.assertEqual(
+            name_key("O\u02bcNeil"), name_key("O'Neil"))
         self.assertEqual(
             instant("2026-11-24T22:00z"),
             instant("2026-11-24T22:00Z"))

@@ -37,7 +37,9 @@ def canonical_id(value):
         # "+01" is id 1 with a sign, and a 5000-digit string
         # crashed int() the same way; normalise by stripping
         # zeros instead of converting, so any length is safe.
-        match = re.fullmatch(r"([+-]?)(\d+)", text)
+        # "1.0" is id 1 spelled as a float string, the
+        # string twin of the 1.0 float handled above.
+        match = re.fullmatch(r"([+-]?)(\d+)(?:\.0+)?", text)
         if match:
             digits = match.group(2).lstrip("0") or "0"
             # Unicode decimal digits are the same number.
@@ -47,7 +49,9 @@ def canonical_id(value):
             if digits == "0":
                 return "0"
             return ("-" if match.group(1) == "-" else "") + digits
-        return text
+        # A non-numeric id's case is a feed spelling too:
+        # "ABC" and "abc" keyed as two clubs/players.
+        return text.casefold()
     return None
 
 
@@ -69,9 +73,14 @@ def name_key(value):
     plain = "".join(
         char for char in unicodedata.normalize("NFKD", folded)
         if not unicodedata.combining(char))
-    plain = plain.replace("-", " ").replace("_", " ") \
-        .replace("'", "").replace("`", "") \
-        .replace("\u2019", "").replace(".", "")
+    # Dash and middle-dot variants are the hyphen/space
+    # another feed writes ("Jean—Pierre", "Al·Sadd"), and
+    # the modifier-letter apostrophe is O'Neil's too.
+    for dash in "-_\u2010\u2011\u2012\u2013\u2014\u00b7\u2027/":
+        plain = plain.replace(dash, " ")
+    plain = plain.replace("'", "").replace("`", "") \
+        .replace("\u2019", "").replace("\u02bc", "") \
+        .replace("\u2032", "").replace(".", "")
     key = " ".join(plain.split()).casefold()
     return key or None
 
