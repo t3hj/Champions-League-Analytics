@@ -228,9 +228,10 @@ def _pick_reason(store, entry):
     availability in plain language."""
     from .scout import fixture_difficulty, rotation_risk
 
-    player = entry["player"]
+    player = entry.get("player") if isinstance(
+        entry.get("player"), dict) else {}
     stats = entry["stats"] if isinstance(entry.get("stats"), dict) else {}
-    fixture = entry["fixture"]
+    fixture = entry.get("fixture")
     parts = []
 
     def _count(key):
@@ -287,7 +288,10 @@ def _pick_reason(store, entry):
                     == (fixture.get("date") or "")[:10]):
                 parts.append(
                     f"fixture {difficulty[0]['rating'].title()}")
-    risk, risk_detail = rotation_risk(store, player["espn_id"])
+    risk, risk_detail = (
+        rotation_risk(store, player.get("espn_id"))
+        if store is not None and player.get("espn_id") is not None
+        else (None, ""))
     if risk == "HIGH":
         parts.append(f"rotation risk — {risk_detail}")
     elif risk == "MEDIUM":
@@ -332,12 +336,22 @@ def _captains_by_day(cluster, chosen):
                 (fixture.get("date") or "")[:10]).weekday()
         except ValueError:
             continue
-        day = "tue" if weekday == 1 else "wed"
+        # A Monday/Friday fixture is not a matchday night:
+        # labelling it "wed" promised a captain switch after
+        # games that are not part of this matchday at all.
+        if weekday == 1:
+            day = "tue"
+        elif weekday in (2, 3):
+            day = "wed"
+        else:
+            continue
         current = best[day]
         if current is None or choice["expected_points"] > current["expected_points"]:
+            espn_id = choice["entry"]["player"].get("espn_id")
             best[day] = {
                 "player": choice["entry"]["player"]["name"],
-                "player_id": str(choice["entry"]["player"]["espn_id"]),
+                "player_id": (str(espn_id) if espn_id is not None
+                              and str(espn_id) != "" else None),
                 "expected_points": choice["expected_points"],
                 "date": (fixture.get("date") or "")[:10] or None,
             }
@@ -828,17 +842,22 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
         if gameweek == 0 and _entry_status(entry) in (
                 "OUT", "SUSPENDED"):
             continue
-        espn_id = (entry.get("player") or {}).get("espn_id")
+        player = entry.get("player")
+        if not isinstance(player, dict) \
+                or not _norm_text(player.get("name")):
+            continue
+        espn_id = player.get("espn_id")
         # Id 0 is an id: `or ""` read it as none, so his
-        # duplicated row offered him twice.
+        # duplicated row offered him twice. No id at all is
+        # name-plus-club identity, as in the XI pick: keying
+        # dedupe on the id alone offered an id-less player
+        # twice, then crashed reading the missing id back.
         player_id = (str(espn_id) if espn_id is not None
-                     and str(espn_id) != "" else "")
-        if player_id:
-            # A duplicated ranked row offered the same alternate
-            # twice, crowding out a real option.
-            if player_id in seen_ids:
-                continue
-            seen_ids.add(player_id)
+                     and str(espn_id) != "" else None)
+        identity = _player_identity(entry)
+        if identity in seen_ids:
+            continue
+        seen_ids.add(identity)
         pos = _entry_position(entry)
         # An infinite or text projection is not a swap option:
         # it headed the alternates list above every real one.
@@ -847,9 +866,9 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
         if pos in out and len(out[pos]) < per_position:
             out[pos].append(
                 {
-                    "player": entry["player"]["name"],
-                    "player_id": str(entry["player"]["espn_id"]),
-                    "team": entry["team_name"],
+                    "player": player["name"],
+                    "player_id": player_id,
+                    "team": entry.get("team_name") or "?",
                     "expected_points": entry["expected_points"],
                     "reason": _pick_reason(store, entry),
                     "injury_status": entry.get("injury_status"),

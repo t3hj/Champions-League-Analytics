@@ -892,5 +892,39 @@ class TestRound30IdentitySpellings(unittest.TestCase):
         self.assertEqual(_player_identity(a), _player_identity(b))
         self.assertEqual(_club_key(a), _club_key(b))
 
+class TestRound30CaptainsAndAlternates(unittest.TestCase):
+    def test_monday_fixture_is_not_a_matchday_night(self):
+        chosen = [{
+            "entry": {"fixture": {"date": "2027-01-04"},
+                      "player": {"name": "A"}},
+            "expected_points": 5.0,
+        }]
+        self.assertEqual(
+            _captains_by_day({}, chosen),
+            {"tue": None, "wed": None})
+
+    def test_id_less_alternate_offered_once(self):
+        import ucl.xi as xi_module
+
+        def entry(name, points):
+            return {
+                "player": {"name": name, "position": "D"},
+                "team_name": "T", "expected_points": points,
+                "stats": {}, "fixture": None,
+            }
+
+        original = xi_module.gameweek_clusters
+        xi_module.gameweek_clusters = lambda store, count=3: [
+            {"label": "MD1", "date": "2027-01-05", "fixtures": []}]
+        try:
+            out = alternates(
+                None, ranked=[entry("Dup", 9.0), entry("Dup", 8.0),
+                              entry("Other", 7.0)])
+        finally:
+            xi_module.gameweek_clusters = original
+        self.assertEqual(
+            [(row["player"], row["player_id"]) for row in out["D"]],
+            [("Dup", None), ("Other", None)])
+
 if __name__ == "__main__":
     unittest.main()
