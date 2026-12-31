@@ -49,11 +49,16 @@ def _stat(value):
     rotation label, or read as a negative tally."""
     import math
 
+    if isinstance(value, bool):
+        return 0.0
     try:
         number = float(value or 0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
-    return number if math.isfinite(number) and number > 0 else 0.0
+    # Season counts are whole: 2.9 goals in the combined
+    # summary was a tally no match produced.
+    return (number if math.isfinite(number) and number > 0
+            and number.is_integer() else 0.0)
 
 
 def league_display_name(league):
@@ -105,8 +110,11 @@ def rotation_risk(store, espn_id):
             "MEDIUM" if ratio >= 0.5 else "HIGH")
         return label, (
             f"starts {starts_total:.0f} of {apps:.0f} UCL appearances")
-    app_share = apps / team_games
-    start_share = starts_total / team_games
+    # Appearances can exceed this club's games after a mid-season
+    # move (stats follow the player); a share above 1 read as
+    # the safest place in the team.
+    app_share = min(apps / team_games, 1.0)
+    start_share = min(starts_total / team_games, 1.0)
     recent_share = (
         recent_starts / recent_games if recent_games else start_share)
     if recent_share >= 0.67 and start_share >= 0.6:
@@ -121,7 +129,7 @@ def rotation_risk(store, espn_id):
         label = "MEDIUM"
     detail = (
         f"{apps:.0f} appearances, {starts_total:.0f} starts and "
-        f"{float(stats.get('minutes') or 0):.0f} minutes in "
+        f"{_stat(stats.get('minutes')):.0f} minutes in "
         f"{team_games} team games"
     )
     if recent_games:
@@ -140,13 +148,18 @@ def discipline(store, espn_id):
     def _cards(key):
         # A corrupt count ("x", NaN, -2) crashed the export or
         # read as a clean record with a negative tally.
+        if isinstance(stats.get(key), bool):
+            return 0
         try:
             value = float(stats.get(key) or 0)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return 0
         import math
 
-        return int(value) if math.isfinite(value) and value > 0 else 0
+        # 2.9 yellows truncating to 2 invented a ban-risk flag;
+        # True read as one yellow.
+        return (int(value) if math.isfinite(value) and value > 0
+                and value.is_integer() else 0)
 
     yellows = _cards("yellow_cards")
     reds = _cards("red_cards")
@@ -273,6 +286,9 @@ def injury_flag(store, espn_id):
             status = "DOUBT"
         elif raw == "SUSPENDED":
             status = "SUSPENDED"
+        elif raw in ("AVAILABLE", "FIT", "ACTIVE"):
+            # A row explicitly saying fit is not a doubt.
+            continue
         else:
             status = "DOUBT"
         detail = _text(row.get("detail")) or _text(
@@ -330,10 +346,18 @@ def injury_flag(store, espn_id):
                     mon = {v[:3]: k for k, v in
                            ((i + 1, n) for i, n in enumerate(months))}.get(m2.group(4))
                     if mon:
-                        base = date(int(m2.group(5)), mon, int(m2.group(3)))
-                        stale = base + timedelta(
-                            weeks=int(m2.group(2))) < datetime.now(
-                            timezone.utc).date()
+                        try:
+                            # "last updated 99 Nov" crashed the
+                            # whole flag; a corrupt fuzzy date is
+                            # no date, and a huge week count
+                            # overflowed timedelta the same way.
+                            base = date(int(m2.group(5)), mon,
+                                        int(m2.group(3)))
+                            stale = base + timedelta(
+                                weeks=min(int(m2.group(2)), 520)) < \
+                                datetime.now(timezone.utc).date()
+                        except (ValueError, OverflowError):
+                            pass
             updated = row.get("updated")
             if updated and not stale and not future_return:
                 parsed_updated = _parse_dt(updated)
@@ -403,20 +427,40 @@ def injury_flag(store, espn_id):
 
 
 def _injury_coverage_for_player(store, espn_id):
-    """Has a real injury source reported for this player? Coverage
-    is a whole league (API-Football) or one team (FPL). ESPN
-    fetches never set coverage: its empty lists are known to be
-    missing data, not proof of fitness."""
+    """Has a real injury source reported for this player, recently?
+    Coverage is a whole league (API-Football) or one team (FPL).
+    ESPN fetches never set coverage: its empty lists are known to
+    be missing data, not proof of fitness. Returns "fresh",
+    "stale" or None: a coverage row from last month used to make
+    every unlisted player AVAILABLE indefinitely, the same stale
+    claim the dashboard banner exists to prevent. Three days is
+    the freshness window store.injuries_for_player already uses
+    for a complete sweep."""
+    from datetime import datetime, timezone
+
     coverage = store.injury_coverage()
-    if f"league:{UCL}" in coverage:
-        return True
+    scopes = [f"league:{UCL}"]
     player = store.conn.execute(
         "SELECT team_id FROM players WHERE espn_id = ?",
         (str(espn_id),),
     ).fetchone()
     if player and player["team_id"]:
-        return f"team:{player['team_id']}" in coverage
-    return False
+        scopes.append(f"team:{player['team_id']}")
+    present = [coverage[scope] for scope in scopes if scope in coverage]
+    if not present:
+        return None
+    for row in present:
+        try:
+            updated = datetime.fromisoformat(
+                str(row.get("updated")).replace("Z", "+00:00"))
+            if updated.tzinfo is None:
+                updated = updated.replace(tzinfo=timezone.utc)
+            age = (datetime.now(timezone.utc) - updated).total_seconds()
+        except (TypeError, ValueError):
+            continue
+        if -3600 <= age < 3 * 86400:
+            return "fresh"
+    return "stale"
 
 
 def availability(store, espn_id):
@@ -443,8 +487,11 @@ def availability(store, espn_id):
         if flag["status"] == "DOUBT":
             return "DOUBTFUL", flag["detail"]
         return "SUSPENDED", flag["detail"]
-    if _injury_coverage_for_player(store, espn_id):
+    coverage = _injury_coverage_for_player(store, espn_id)
+    if coverage == "fresh":
         return "AVAILABLE", "no injury recorded in the latest injury data"
+    if coverage == "stale":
+        return "NO DATA", "Injury data is stale — availability unconfirmed"
     return "NO DATA", "No injury data available"
 
 
@@ -454,10 +501,10 @@ def fixture_difficulty(store, team_id, count=3):
     opponent, rank, home, date, rating (EASY/MEDIUM/HARD) and a
     1-3 score (1 = easiest)."""
     standings = {str(r["espn_id"]): r for r in store.standings(UCL)}
-    try:
-        count = max(0, int(count))
-    except (TypeError, ValueError, OverflowError):
+    if isinstance(count, bool) or not isinstance(count, (int, float)) \
+            or not float(count).is_integer():
         count = 0
+    count = max(0, int(count))
     fixtures = []
     matches = store.matches_for_team(team_id, league=UCL)
     # Same stale-fixture rule as next_fixture: a "pre" fixture
@@ -482,7 +529,19 @@ def fixture_difficulty(store, team_id, count=3):
     # with no date was priced as the next match ahead of the
     # dated one actually coming up.
     upcoming.sort(key=lambda m: (not m.get("date"), m.get("date") or ""))
-    for match in upcoming[:count]:
+    # One row per fixture: a duplicated cache row listed the
+    # same match three times as the next three fixtures.
+    seen_fixtures = set()
+    unique_upcoming = []
+    for match in upcoming:
+        identity = (str(match.get("espn_id")) if match.get("espn_id")
+                    else (match.get("date"), str(match.get("home_id")),
+                          str(match.get("away_id"))))
+        if identity in seen_fixtures:
+            continue
+        seen_fixtures.add(identity)
+        unique_upcoming.append(match)
+    for match in unique_upcoming[:count]:
         if str(match["home_id"]) == str(team_id):
             opponent_id, is_home = match["away_id"], True
             opponent_name = match["away_name"]
@@ -493,14 +552,18 @@ def fixture_difficulty(store, team_id, count=3):
         # A corrupt rank (NaN, "x", 0, 99) is no rank: NaN
         # clamped to the easiest score there is, and 99 was
         # silently read as 36th. Unknown rates as average.
+        if isinstance(rank, bool):
+            rank = None
         try:
-            rank = float(rank)
-        except (TypeError, ValueError):
+            rank = float(rank) if rank is not None else None
+        except (TypeError, ValueError, OverflowError):
             rank = None
         if rank is not None:
             import math
 
-            if not math.isfinite(rank) or not 1 <= rank <= 36:
+            # True was rank 1 (hardest) and 1.5 truncated to it.
+            if (not math.isfinite(rank) or not 1 <= rank <= 36
+                    or not rank.is_integer()):
                 rank = None
             else:
                 rank = int(rank)

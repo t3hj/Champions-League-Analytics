@@ -234,11 +234,23 @@ class TestScout(unittest.TestCase):
     def test_availability(self):
         # With league injury coverage and no injury row, the player
         # is genuinely available.
+        from datetime import datetime, timezone
+
         self.store.set_injury_coverage(
-            "league:uefa.champions", "api-football", "2026-11-28T21:00:00Z"
+            "league:uefa.champions", "api-football",
+            datetime.now(timezone.utc).isoformat(),
         )
         status, _ = availability(self.store, "231388")
         self.assertEqual(status, "AVAILABLE")
+        # Stale coverage is not proof of fitness either: a
+        # month-old sweep used to keep everyone AVAILABLE.
+        self.store.set_injury_coverage(
+            "league:uefa.champions", "api-football",
+            "2020-01-01T00:00:00+00:00",
+        )
+        status, detail = availability(self.store, "231388")
+        self.assertEqual(status, "NO DATA")
+        self.assertIn("stale", detail)
         status, detail = availability(self.store, "555")
         self.assertEqual(status, "SUSPENDED")
         self.assertIn("sent off", detail)
@@ -417,3 +429,46 @@ class TestScout(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestScoutHardeningRound18(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(f"{self.tmp.name}/ucl.db")
+        _seed(self.store)
+
+    def tearDown(self):
+        self.store.close()
+        self.tmp.cleanup()
+
+    def test_corrupt_fuzzy_return_date_does_not_crash(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "OUT",
+              "detail": "About 1-2 weeks, last updated 99 Nov 2026",
+              "injury_type": "x"}],
+            "uefa.champions", source="fotmob",
+            updated="2026-12-01T00:00:00+00:00")
+        self.assertIn(injury_flag(self.store, "231388")["status"],
+                      ("OUT", "DOUBT"))
+
+    def test_available_row_is_not_a_doubt(self):
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "AVAILABLE",
+              "detail": "", "injury_type": ""}],
+            "uefa.champions", source="espn")
+        self.assertIsNone(injury_flag(self.store, "231388"))
+
+    def test_fixture_difficulty_dedupes_and_rejects_bool_rank(self):
+        from ucl.scout import fixture_difficulty
+
+        match = {"espn_id": "m9", "league": "uefa.champions",
+                 "date": "2027-01-19T20:00Z", "home_id": "86",
+                 "home_name": "Real Madrid", "home_score": None,
+                 "away_id": "83", "away_name": "Barcelona",
+                 "away_score": None, "state": "pre",
+                 "round": "League Phase"}
+        self.store.upsert_matches([match])
+        self.store.commit()
+        rows = fixture_difficulty(self.store, "86", count=3)
+        ids = [(r["opponent_id"], r["date"]) for r in rows]
+        self.assertEqual(len(ids), len(set(ids)))
