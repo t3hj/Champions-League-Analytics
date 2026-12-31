@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-30T14:55:53.485298+00:00",
-  "exported_at": "2026-12-30T14:55:53.716391+00:00",
+  "exported_at": "2026-12-31T15:01:57.738509+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -10947,7 +10947,7 @@
       "expected_points": 2.28,
       "fixture": "at Internazionale (A)",
       "injury_status": "DOUBT",
-      "injury_detail": "Unspecified injury - 75% chance of playing",
+      "injury_detail": "Leg injury - 75% chance of playing",
       "fixture_date": "2027-01-19",
       "fixture_rating": 2.7,
       "breakdown": {
@@ -12866,6 +12866,43 @@
         "appearance_probability": 0.526,
         "expected_minutes": 44.8,
         "prob_60": 0.526
+      }
+    },
+    {
+      "player": "Joshua Zirkzee",
+      "player_id": "276327",
+      "position": "F",
+      "team": "Manchester United",
+      "expected_points": 2.03,
+      "fixture": "vs Bayern Munich (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 1.8,
+      "breakdown": {
+        "appearance": 0.96,
+        "goals": 0.71,
+        "assists": 0.36,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 5,
+        "starts": 2,
+        "minutes": 190,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.43,
+        "appearance_probability": 0.715,
+        "expected_minutes": 30.5,
+        "prob_60": 0.242
       }
     },
     {
@@ -16316,43 +16353,6 @@
       }
     },
     {
-      "player": "Joshua Zirkzee",
-      "player_id": "276327",
-      "position": "F",
-      "team": "Manchester United",
-      "expected_points": 1.62,
-      "fixture": "vs Bayern Munich (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Illness - 75% chance of playing",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.8,
-      "breakdown": {
-        "appearance": 0.77,
-        "goals": 0.57,
-        "assists": 0.29,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 2,
-        "minutes": 190,
-        "recent_starts": 2,
-        "recent_games": 3,
-        "start_probability": 0.43,
-        "appearance_probability": 0.715,
-        "expected_minutes": 30.5,
-        "prob_60": 0.242
-      }
-    },
-    {
       "player": "Krystof Danek",
       "player_id": "306899",
       "position": "M",
@@ -17576,6 +17576,43 @@
       }
     },
     {
+      "player": "Alysson",
+      "player_id": "382839",
+      "position": "F",
+      "team": "Aston Villa",
+      "expected_points": 1.5,
+      "fixture": "vs Borussia Dortmund (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.8,
+      "breakdown": {
+        "appearance": 0.97,
+        "goals": 0.29,
+        "assists": 0.24,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 6,
+        "starts": 2,
+        "minutes": 204,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.336,
+        "appearance_probability": 0.779,
+        "expected_minutes": 32.1,
+        "prob_60": 0.189
+      }
+    },
+    {
       "player": "Jeremie Frimpong",
       "player_id": "281119",
       "position": "D",
@@ -17721,43 +17758,6 @@
         "appearance_probability": 0.43,
         "expected_minutes": 33.3,
         "prob_60": 0.43
-      }
-    },
-    {
-      "player": "Mason Mount",
-      "player_id": "231167",
-      "position": "M",
-      "team": "Manchester United",
-      "expected_points": 1.47,
-      "fixture": "vs Bayern Munich (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Unspecified injury - 75% chance of playing",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.8,
-      "breakdown": {
-        "appearance": 0.78,
-        "goals": 0.53,
-        "assists": 0.14,
-        "clean sheet": 0.03
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 2,
-        "minutes": 249,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.336,
-        "appearance_probability": 0.779,
-        "expected_minutes": 36.1,
-        "prob_60": 0.189
       }
     },
     {
@@ -19464,43 +19464,6 @@
       }
     },
     {
-      "player": "Víctor Muñoz",
-      "player_id": "397545",
-      "position": "F",
-      "team": "Liverpool",
-      "expected_points": 1.3,
-      "fixture": "at Internazionale (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 2.7,
-      "breakdown": {
-        "appearance": 0.96,
-        "goals": 0.25,
-        "assists": 0.09,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 5,
-        "starts": 2,
-        "minutes": 180,
-        "recent_starts": 2,
-        "recent_games": 3,
-        "start_probability": 0.43,
-        "appearance_probability": 0.715,
-        "expected_minutes": 29.7,
-        "prob_60": 0.242
-      }
-    },
-    {
       "player": "Miguel Freckleton",
       "player_id": "354730",
       "position": "D",
@@ -19906,6 +19869,43 @@
         "appearance_probability": 0.573,
         "expected_minutes": 14.9,
         "prob_60": 0.082
+      }
+    },
+    {
+      "player": "David Moses",
+      "player_id": "256751",
+      "position": "M",
+      "team": "Slavia Prague",
+      "expected_points": 1.23,
+      "fixture": "at FC Porto (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.6,
+      "breakdown": {
+        "appearance": 0.86,
+        "goals": 0.19,
+        "assists": 0.11,
+        "clean sheet": 0.07
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 3,
+        "starts": 3,
+        "minutes": 261,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.431,
+        "appearance_probability": 0.431,
+        "expected_minutes": 40.1,
+        "prob_60": 0.431
       }
     }
   ],
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2026-12-30T14:55:53.484280+00:00",
+  "injuries_updated": "2026-12-31T15:01:57.613659+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23734,23 +23734,23 @@
     },
     "team:359": {
       "source": "fpl",
-      "updated": "2026-12-30T14:55:52.480081+00:00"
+      "updated": "2026-12-31T15:01:56.951839+00:00"
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2026-12-30T14:55:52.480081+00:00"
+      "updated": "2026-12-31T15:01:56.951839+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2026-12-30T14:55:52.480081+00:00"
+      "updated": "2026-12-31T15:01:56.951839+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2026-12-30T14:55:52.480081+00:00"
+      "updated": "2026-12-31T15:01:56.951839+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2026-12-30T14:55:52.480081+00:00"
+      "updated": "2026-12-31T15:01:56.951839+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 742.9,
+        "age_hours": 767.0,
         "status": "critical"
       },
       {
         "source": "fpl",
         "scope": "team:359",
-        "updated": "2026-12-30T14:55:52.480081+00:00",
+        "updated": "2026-12-31T15:01:56.951839+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
@@ -23800,6 +23800,14 @@
       "position": "M",
       "team": "Aston Villa",
       "detail": "Unspecified injury - Expected back 16 Jan — expected return 16 Jan 2027",
+      "source": "fpl"
+    },
+    {
+      "player": "Mason Mount",
+      "player_id": "231167",
+      "position": "M",
+      "team": "Manchester United",
+      "detail": "Unspecified injury - Unknown return date",
       "source": "fpl"
     },
     {
