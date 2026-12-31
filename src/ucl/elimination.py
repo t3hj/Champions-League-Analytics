@@ -50,6 +50,11 @@ def _tie_loser(tie_matches, team_id):
     opp_goals = 0
     opponent_id = None
     for match in tie_matches:
+        if match.get("home_score") is None or match.get("away_score") is None:
+            # A finished match with no score recorded is missing
+            # data, not a 0-0: counting it as one decided ties
+            # (and eliminated teams) on a feed gap.
+            return None, None
         if str(match["home_id"]) == str(team_id):
             team_goals += match["home_score"] or 0
             opp_goals += match["away_score"] or 0
@@ -70,7 +75,7 @@ def team_status(store, team_id):
     row = rows.get(str(team_id))
     if row is None:
         return "active", "no standings data"
-    rank = row["rank"] or 99
+    rank = row["rank"]
     if not league_phase_complete(store):
         # Mathematically eliminated: even winning every remaining
         # game cannot lift the team into the top 24, because at
@@ -88,12 +93,12 @@ def team_status(store, team_id):
             return "eliminated", (
                 f"cannot reach the top 24 (max {max_points} pts)"
             )
-        if rank >= 25:
+        if rank is not None and rank >= 25:
             return "active", "in the elimination zone"
-        if rank <= 8:
+        if rank is not None and rank <= 8:
             return "active", "round of 16 zone"
         return "active", "knockout play-off zone"
-    if rank >= 25:
+    if rank is not None and rank >= 25:
         return "eliminated", f"finished #{rank} in the league phase"
     for (round_name, _pair), tie_matches in _knockout_ties(store, team_id).items():
         if len(tie_matches) < 2 and "final" not in round_name.lower():

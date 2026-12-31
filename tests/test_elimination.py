@@ -117,5 +117,19 @@ class TestElimination(unittest.TestCase):
         self.assertEqual(team_status(self.store, "1")[0], "active")
 
 
+
+    def test_tie_with_a_missing_score_is_undecided(self):
+        # A finished leg with no score recorded counted as 0-0
+        # and eliminated the team on a feed gap.
+        from ucl.elimination import _tie_loser
+
+        loser, _ = _tie_loser(
+            [{"home_id": "1", "away_id": "2",
+              "home_score": None, "away_score": 2},
+             {"home_id": "2", "away_id": "1",
+              "home_score": 0, "away_score": 0}], "1")
+        self.assertIsNone(loser)
+
+
 if __name__ == "__main__":
     unittest.main()
