@@ -515,6 +515,9 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
                     "reason": _pick_reason(store, entry),
                     "injury_status": entry.get("injury_status"),
                     "injury_detail": entry.get("injury_detail"),
+                    # Without this the dashboard swap dropped the
+                    # ban-risk flag the XI slot was showing.
+                    "discipline": entry.get("discipline"),
                 }
             )
     return out

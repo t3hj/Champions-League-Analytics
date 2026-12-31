@@ -75,6 +75,14 @@ class StaleLabelTest(unittest.TestCase):
         self.assertNotIn("best valid 15", self.html)
         self.assertIn("not a proven best squad", self.html)
 
+    def test_swap_clears_stale_day_captains_and_keeps_discipline(self):
+        self.assertIn("workingXi.captains = null", self.html)
+        self.assertIn("discipline: alt.discipline || null", self.html)
+
+    def test_club_cap_relaxed_xi_is_warned_about(self):
+        self.assertIn("workingXi.club_cap_relaxed", self.html)
+        self.assertIn("breaks the 3-players-per-club rule", self.html)
+
     def test_duplicate_banner_warnings_are_shown_once(self):
         self.assertIn("warnings.indexOf(warning) === index", self.html)
 

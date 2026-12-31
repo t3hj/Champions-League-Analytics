@@ -665,6 +665,9 @@ function renderXi() {
     "<span class='cap'>" + esc(workingXi.label) + " · " + esc(workingXi.formation) +
     " · " + workingXi.total_points_no_captain.toFixed(2) + " before the captain's double<br>" +
     "Captain: <strong>" + esc(workingXi.captain) + " (C)</strong></span>" +
+    (workingXi.club_cap_relaxed
+      ? "<span class='cap'>Warning: this XI breaks the 3-players-per-club rule — the pool could not fill a legal XI.</span>"
+      : "") +
     captainLine();
   workingXi.players.forEach(function (slot, i) {
     var el = document.createElement("button");
@@ -750,8 +753,12 @@ function showSwap(index) {
         player: alt.player, position: slotPos.position, team: alt.team,
         x: slotPos.x, y: slotPos.y, expected_points: alt.expected_points,
         reason: alt.reason, captain: false,
-        injury_status: alt.injury_status || null, injury_detail: alt.injury_detail || null
+        injury_status: alt.injury_status || null, injury_detail: alt.injury_detail || null,
+        discipline: alt.discipline || null
       };
+      // The Tue/Wed captain picks were computed for the original
+      // XI; after a swap they can name a player no longer in it.
+      workingXi.captains = null;
       recomputeTotals();
       renderXi();
     });
