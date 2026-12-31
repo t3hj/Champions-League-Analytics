@@ -139,7 +139,12 @@ def fantasy_points(stats, position):
     pos = {"GK": "G", "DEF": "D", "MID": "M", "FWD": "F"}.get(pos, pos)
     if not isinstance(stats, dict):
         stats = {}
-    apps = _int(stats, "appearances")
+    # A UCL season is at most 17 matches; a corrupt
+    # appearances count scaled every bounded term with it
+    # (a billion appearances scored six billion points).
+    # Cap well above any real season, like the per-match
+    # bounds below.
+    apps = min(_int(stats, "appearances"), 25)
     if not apps:
         # No appearances, no points of any kind: goals, assists
         # and cards recorded against zero appearances are a feed

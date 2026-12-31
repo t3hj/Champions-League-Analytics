@@ -218,6 +218,13 @@ class TestCorruptCounts(unittest.TestCase):
         _, breakdown = fantasy_points(
             {"appearances": 6, "starts": 6, "goals": 9}, "F")
         self.assertEqual(breakdown["goals"], 36)
+        # Appearances themselves are bounded: a corrupt
+        # billion scaled every term above with it.
+        total, breakdown = fantasy_points(
+            {"appearances": 10 ** 9, "starts": 10 ** 9,
+             "goals": 10 ** 9}, "F")
+        self.assertEqual(breakdown["appearances"], 25)
+        self.assertLess(total, 1000)
 
 
 if __name__ == "__main__":
