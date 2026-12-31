@@ -1602,10 +1602,26 @@ fetch("data.json?v=" + Date.now())
       ? "Data as of " + new Date(data.generated_at).toLocaleString()
       : "No data yet.";
     if (data.injuries_updated) {
-      var leagueCov = (data.injury_coverage || {})["league:uefa.champions"];
-      gen.textContent += " · Premier League injury data as of " + new Date(data.injuries_updated).toLocaleString();
+      var coverageAll = data.injury_coverage || {};
+      var leagueCov = coverageAll["league:uefa.champions"];
+      // injuries_updated stamps when ANY injury source landed, so
+      // it must not label Premier League data fresh on its own:
+      // use the newest per-club (team:) coverage time for PL, and
+      // only call non-PL data stale once it is actually old
+      // (same three-day threshold as the banner below).
+      var plUpdated = Object.keys(coverageAll)
+        .filter(function (scope) { return scope.indexOf("team:") === 0; })
+        .map(function (scope) { return new Date(coverageAll[scope].updated); })
+        .filter(function (at) { return !isNaN(at); })
+        .sort(function (a, b) { return b - a; })[0];
+      gen.textContent += " · Premier League injury data as of " +
+        (plUpdated || new Date(data.injuries_updated)).toLocaleString();
       if (leagueCov && leagueCov.updated) {
-        gen.textContent += " · Non-PL injury data as of " + new Date(leagueCov.updated).toLocaleDateString() + " (stale)";
+        var leagueAt = new Date(leagueCov.updated);
+        var leagueStale = isNaN(leagueAt) ||
+          Date.now() - leagueAt.getTime() >= 3 * 24 * 60 * 60 * 1000;
+        gen.textContent += " · Non-PL injury data as of " +
+          leagueAt.toLocaleDateString() + (leagueStale ? " (stale)" : "");
       }
     }
     // Honest staleness: the full refresh runs Wednesdays and
@@ -1653,6 +1669,11 @@ fetch("data.json?v=" + Date.now())
           " (last updated " + at.toLocaleDateString() + ")";
         warnings.push(label + " is " + age + since +
           ", so availability for those clubs may be out of date.");
+      });
+      // Several clubs sharing one stale timestamp produce the
+      // same sentence once per club; show each warning once.
+      warnings = warnings.filter(function (warning, index) {
+        return warnings.indexOf(warning) === index;
       });
       if (warnings.length) {
         var banner = document.getElementById("stale-banner");
