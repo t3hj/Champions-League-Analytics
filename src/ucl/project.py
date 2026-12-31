@@ -55,10 +55,14 @@ def uefa_position(player):
     ESPN position: the CLI player report used the raw one, so
     Yamal's goals were priced as a forward's (4) there and a
     midfielder's (5) in the projections."""
-    override = UEFA_POSITION_OVERRIDES.get((player or {}).get("name"))
+    if player is None:
+        return None
+    if not isinstance(player, dict):
+        player = dict(player)  # sqlite3.Row from the export
+    override = UEFA_POSITION_OVERRIDES.get(player.get("name"))
     if override:
         return override
-    return ((player or {}).get("position") or "").upper() or None
+    return (player.get("position") or "").upper() or None
 
 
 def _clamp(value, low, high):
