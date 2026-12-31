@@ -179,6 +179,15 @@ class TestProjection(unittest.TestCase):
         self.assertGreater(defence["clean_sheet_rate"], 0.0)
         self.assertLess(defence["clean_sheet_rate"], 0.3)
 
+    def test_rate_cache_reused_within_a_run(self):
+        cache = {}
+        first = team_attack(self.store, "86", cache=cache)
+        second = team_attack(self.store, "86", cache=cache)
+        self.assertIs(first, second)
+        # Without a cache the rate is recomputed, not shared.
+        self.assertIsNot(team_attack(self.store, "86"), first)
+        self.assertEqual(team_attack(self.store, "86"), first)
+
     def test_clean_sheet_probability_has_home_edge(self):
         home = clean_sheet_probability(self.store, "86", "83", True)
         away = clean_sheet_probability(self.store, "86", "83", False)

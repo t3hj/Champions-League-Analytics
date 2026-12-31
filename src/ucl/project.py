@@ -226,9 +226,20 @@ def shrunk_per90(total, minutes, position, key):
     return (float(total or 0) + prior * PRIOR_90S) / (nineties + PRIOR_90S)
 
 
-def league_averages(store, league="uefa.champions"):
+def league_averages(store, league="uefa.champions", cache=None):
     """Average goals scored and conceded per game across the league,
-    from the cached standings."""
+    from the cached standings. Pass a cache dict to reuse the
+    result across one ranking run (the standings do not change
+    mid-run); without one every call re-queries."""
+    if cache is not None and ("league", league) in cache:
+        return cache[("league", league)]
+    result = _league_averages(store, league)
+    if cache is not None:
+        cache[("league", league)] = result
+    return result
+
+
+def _league_averages(store, league):
     rows = store.standings(league)
     if not rows:
         return {"scored_per_game": 1.5, "conceded_per_game": 1.5}
@@ -248,10 +259,19 @@ def league_averages(store, league="uefa.champions"):
 TEAM_PRIOR_GAMES = 3.0
 
 
-def team_defence(store, team_id, league="uefa.champions"):
+def team_defence(store, team_id, league="uefa.champions", cache=None):
     """A team's UCL defensive record: goals conceded per game and
     clean-sheet rate, from finished cached matches, shrunk towards
     the league average (see TEAM_PRIOR_GAMES)."""
+    if cache is not None and ("defence", str(team_id), league) in cache:
+        return cache[("defence", str(team_id), league)]
+    result = _team_defence(store, team_id, league, cache)
+    if cache is not None:
+        cache[("defence", str(team_id), league)] = result
+    return result
+
+
+def _team_defence(store, team_id, league, cache=None):
     matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
     if not matches:
         return {"conceded_per_game": 1.5, "clean_sheet_rate": 0.3}
@@ -266,7 +286,7 @@ def team_defence(store, team_id, league="uefa.champions"):
             conceded += match["home_score"] or 0
             if (match["home_score"] or 0) == 0:
                 clean_sheets += 1
-    average = league_averages(store, league)["conceded_per_game"]
+    average = league_averages(store, league, cache=cache)["conceded_per_game"]
     games = len(matches)
     return {
         "conceded_per_game": (
@@ -278,9 +298,18 @@ def team_defence(store, team_id, league="uefa.champions"):
     }
 
 
-def team_attack(store, team_id, league="uefa.champions"):
+def team_attack(store, team_id, league="uefa.champions", cache=None):
     """A team's UCL attacking record: goals scored per game, shrunk
     towards the league average (see TEAM_PRIOR_GAMES)."""
+    if cache is not None and ("attack", str(team_id), league) in cache:
+        return cache[("attack", str(team_id), league)]
+    result = _team_attack(store, team_id, league, cache)
+    if cache is not None:
+        cache[("attack", str(team_id), league)] = result
+    return result
+
+
+def _team_attack(store, team_id, league, cache=None):
     matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
     if not matches:
         return {"scored_per_game": 1.5}
@@ -290,7 +319,7 @@ def team_attack(store, team_id, league="uefa.champions"):
             scored += match["home_score"] or 0
         else:
             scored += match["away_score"] or 0
-    average = league_averages(store, league)["scored_per_game"]
+    average = league_averages(store, league, cache=cache)["scored_per_game"]
     return {
         "scored_per_game": (
             scored + TEAM_PRIOR_GAMES * average
@@ -310,14 +339,14 @@ def next_fixture(store, team_id, league="uefa.champions"):
     return upcoming[0]
 
 
-def clean_sheet_probability(store, team_id, opponent_id, is_home=True):
+def clean_sheet_probability(store, team_id, opponent_id, is_home=True, cache=None):
     """Probability the team keeps a clean sheet against this
     opponent: own defensive record against the opponent's attack,
     blended towards the league-average rate, with a home edge
     (x1.12 at home, x0.90 away)."""
-    averages = league_averages(store)
-    opp_attack = team_attack(store, opponent_id)
-    own_defence = team_defence(store, team_id)
+    averages = league_averages(store, cache=cache)
+    opp_attack = team_attack(store, opponent_id, cache=cache)
+    own_defence = team_defence(store, team_id, cache=cache)
     attack_ratio = opp_attack["scored_per_game"] / max(
         averages["scored_per_game"], 0.1
     )
@@ -332,7 +361,7 @@ def clean_sheet_probability(store, team_id, opponent_id, is_home=True):
     return _clamp(blended * (1.12 if is_home else 0.90), 0.05, 0.8)
 
 
-def expected_points(store, player, stats, fixture=None, participation=None):
+def expected_points(store, player, stats, fixture=None, participation=None, cache=None):
     """Expected UCL Fantasy points for the player's next fixture.
     Returns (total, breakdown) or (None, None) if the player has no
     next fixture. Pass a fixture to project for that fixture
@@ -369,8 +398,8 @@ def expected_points(store, player, stats, fixture=None, participation=None):
         home_factor = 0.95
         is_home = False
 
-    averages = league_averages(store)
-    opp_defence = team_defence(store, opponent_id)
+    averages = league_averages(store, cache=cache)
+    opp_defence = team_defence(store, opponent_id, cache=cache)
 
     # Opponent leakiness: a team conceding more than average is easier
     # to score against.
@@ -382,7 +411,7 @@ def expected_points(store, player, stats, fixture=None, participation=None):
     expected_goals = per90_goals * (expected_minutes / 90.0) * opp_factor * home_factor
     expected_assists = per90_assists * (expected_minutes / 90.0) * opp_factor * home_factor
 
-    cs_prob = clean_sheet_probability(store, player.get("team_id"), opponent_id, is_home)
+    cs_prob = clean_sheet_probability(store, player.get("team_id"), opponent_id, is_home, cache=cache)
     # A clean sheet needs 60 minutes on the pitch, so weight it by
     # the chance of reaching the hour, not by featuring at all.
     cs_prob = cs_prob * _clamp(prob_60 / max(prob, 0.01), 0.0, 1.0) * prob
@@ -414,8 +443,8 @@ def expected_points(store, player, stats, fixture=None, participation=None):
         # blend the team's own record with the opponent's attack,
         # scaled by minutes on the pitch; /2 slightly overstates
         # the deduction because the real game floors per match.
-        own_defence = team_defence(store, player.get("team_id"))
-        opp_attack = team_attack(store, opponent_id)
+        own_defence = team_defence(store, player.get("team_id"), cache=cache)
+        opp_attack = team_attack(store, opponent_id, cache=cache)
         expected_conceded = (
             own_defence["conceded_per_game"]
             * opp_attack["scored_per_game"]
@@ -469,6 +498,10 @@ def rank_players(store, limit=20, fixture_by_team=None):
             bool(starter))
         roster_counts[str(match_id)] = (
             roster_counts.get(str(match_id), 0) + 1)
+    # Team and league rates are identical for every player in
+    # this run; without the cache each projection re-queried the
+    # standings and both teams' match lists.
+    rate_cache = {}
     players = store.conn.execute("SELECT * FROM players").fetchall()
     for row in players:
         player = dict(row)
@@ -480,7 +513,8 @@ def rank_players(store, limit=20, fixture_by_team=None):
         flag = injury_flag(store, player["espn_id"])
         if flag is not None and flag["status"] in ("OUT", "SUSPENDED"):
             continue
-        if discipline(store, player["espn_id"]).get("suspended"):
+        disc = discipline(store, player["espn_id"])
+        if disc.get("suspended"):
             continue
         stats = store.player_stats(player["espn_id"]) or {}
         if not stats.get("appearances"):
@@ -498,10 +532,11 @@ def rank_players(store, limit=20, fixture_by_team=None):
                 continue
             total, breakdown = expected_points(
                 store, player, stats, fixture=fixture,
-                participation=participation)
+                participation=participation, cache=rate_cache)
         else:
             total, breakdown = expected_points(
-                store, player, stats, participation=participation)
+                store, player, stats, participation=participation,
+                cache=rate_cache)
         if total is None:
             continue
         if flag is not None and flag["status"] == "DOUBT":
@@ -528,7 +563,7 @@ def rank_players(store, limit=20, fixture_by_team=None):
                 "fixture": fixture,
                 "stats": stats,
                 "participation": participation,
-                "discipline": discipline(store, player["espn_id"]),
+                "discipline": disc,
                 "injury_status": flag["status"] if flag else None,
                 "injury_detail": flag["detail"] if flag else None,
             }
