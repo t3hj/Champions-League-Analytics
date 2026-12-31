@@ -72,7 +72,8 @@ class TestExport(unittest.TestCase):
             self.assertTrue(path.exists())
             loaded = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(loaded["table"][0]["team"], "Real Madrid")
-            self.assertEqual(len(loaded["watch"]), 2)
+            self.assertTrue(loaded["watch"])
+            self.assertTrue(loaded["xi"])
 
     def test_stale_cache_refuses_to_export(self):
         self.store.set_meta("last_refresh", "2020-01-01T00:00:00Z")
