@@ -131,7 +131,12 @@ class PlayerSeasonStats:
                 number = float(value)
             except (TypeError, ValueError, OverflowError):
                 return None
-            if not math.isfinite(number) or number < 0:
+            # Whole counts only: 2.9 goals in 270 minutes
+            # published a 0.97-per-90 rate for goals nobody
+            # scored, while every other surface treats a
+            # fractional count as corrupt.
+            if not math.isfinite(number) or number < 0 \
+                    or not number.is_integer():
                 return None
             return number
 

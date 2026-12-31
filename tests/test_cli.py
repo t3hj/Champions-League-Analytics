@@ -177,6 +177,28 @@ class TestTeamReport(unittest.TestCase):
         listing = format_fixtures(self.store, team="PSV")
         self.assertIn("(none scheduled)", listing)
 
+    def test_undated_fixture_sorts_last_and_limit_is_honest(self):
+        self.store.upsert_matches([
+            {"espn_id": "u0", "league": "uefa.champions",
+             "date": None, "home_id": "86",
+             "home_name": "Real Madrid", "home_score": None,
+             "away_id": "148", "away_name": "PSV Eindhoven",
+             "away_score": None, "state": "pre"},
+        ])
+        listing = format_fixtures(self.store, team="Real Madrid")
+        lines = [l for l in listing.splitlines() if "PSV" in l
+                 or "Internazionale" in l]
+        self.assertIn("Internazionale", lines[0])
+        self.assertTrue(lines[-1].strip().startswith("?"))
+        # limit=-1 used to drop the last fixture silently and
+        # limit=0 printed a bare title over scheduled fixtures.
+        self.assertIn("no fixtures shown",
+                      format_fixtures(self.store, team="Real Madrid",
+                                      limit=-1))
+        self.assertIn("no fixtures shown",
+                      format_fixtures(self.store, team="Real Madrid",
+                                      limit=0))
+
 
 class TestPlayerReport(unittest.TestCase):
     def setUp(self):
@@ -229,6 +251,20 @@ class TestPlayerReport(unittest.TestCase):
         self.assertIn("goal vs PSV Eindhoven", report)
         self.assertIn("assist vs AEK Athens", report)
 
+    def test_fractional_counts_are_unknown_not_truncated(self):
+        self.store.upsert_player_stats(
+            "231388",
+            {"goals": 2.9, "assists": 1, "shots": 5,
+             "shots_on_target": 2, "appearances": 3.7,
+             "minutes": 270, "starts": 3, "yellow_cards": 0,
+             "red_cards": 0, "recoveries": 1,
+             "big_chances_created": 1},
+        )
+        report = format_player_report(self.store, "Mbappé")
+        self.assertIn("? apps", report)
+        self.assertIn("? goals", report)
+        self.assertNotIn("Per 90", report)
+
     def test_player_not_found(self):
         from ucl.cli import resolve_player
 
@@ -253,6 +289,21 @@ class TestHeadToHead(unittest.TestCase):
         self.assertIn("Real Madrid vs PSV Eindhoven — head to head", report)
         self.assertIn("1 meetings: Real Madrid 1W, 0D, PSV Eindhoven 0W (goals 5-1)", report)
         self.assertIn("Real Madrid 5-1 PSV Eindhoven", report)
+
+    def test_h2h_goals_are_by_club_id_not_name(self):
+        from ucl.cli import format_h2h
+
+        # An old cache row under a former name: name matching
+        # scored each club the other side's goals (1-1 for 4-1).
+        self.store.upsert_matches([
+            {"espn_id": "h9", "league": "uefa.champions",
+             "date": "2020-01-01T20:00Z", "home_id": "86",
+             "home_name": "Real Madrid CF", "home_score": 4,
+             "away_id": "148", "away_name": "PSV Eindhoven",
+             "away_score": 1, "state": "post"},
+        ])
+        report = format_h2h(self.store, "Real Madrid", "PSV")
+        self.assertIn("(goals 9-2)", report)
 
     def test_h2h_no_meetings(self):
         from ucl.cli import format_h2h

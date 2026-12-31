@@ -84,6 +84,8 @@ def form_string(matches, team_id, count=5):
 def head_to_head(matches, team_a_id, team_b_id):
     """Past meetings between two teams, oldest first, from cached
     matches. Each entry is a dict with date, scores and the winner."""
+    if str(team_a_id) == str(team_b_id):
+        return []
     meetings = []
     for m in _unique_matches(matches):
         match = _match(m)
@@ -104,6 +106,8 @@ def head_to_head(matches, team_a_id, team_b_id):
             {
                 "espn_id": match.espn_id,
                 "date": match.date,
+                "home_id": match.home_id,
+                "away_id": match.away_id,
                 "home_name": match.home_name,
                 "home_score": match.home_score,
                 "away_name": match.away_name,

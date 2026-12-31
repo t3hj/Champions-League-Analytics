@@ -44,6 +44,10 @@ def _warn_if_stale(store):
         ("last_injuries_refresh", "injury data", 3),
     ):
         stamp = store.get_meta(key)
+        if stamp is not None and not isinstance(stamp, str):
+            print(f"Warning: {label} timestamp {stamp!r} is "
+                  "unreadable — run 'python run.py refresh'.")
+            continue
         if not stamp:
             print(f"Warning: no {label} refresh timestamp — run "
                   "'python run.py refresh' before acting on this.")
@@ -64,6 +68,26 @@ def _warn_if_stale(store):
             print(f"Warning: stale {label} — last refreshed {stamp} "
                   f"({age} days ago). Run 'python run.py refresh' "
                   "before acting on this.")
+
+
+def _whole(value):
+    """A whole non-negative count for display, or "?".
+
+    int() truncated 2.9 goals to 2 and crashed on inf/None;
+    a fractional or corrupt count is unknown, not a smaller
+    plausible one."""
+    if isinstance(value, bool):
+        return "?"
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return "?"
+    import math
+
+    if not math.isfinite(number) or number < 0 \
+            or not number.is_integer():
+        return "?"
+    return int(number)
 
 
 def _upcoming_matchday_dates(days_ahead=75):
@@ -741,10 +765,10 @@ def format_player_report(store, query):
         f"{player['name']} — {player.get('position_name') or player.get('position') or '?'}"
         f" · {team_name}",
     ]
-    if player.get("age"):
-        lines[0] += f" · age {player['age']}"
-    if player.get("jersey"):
-        lines[0] += f" · #{player['jersey']}"
+    if _whole(player.get("age")) not in ("?", 0):
+        lines[0] += f" · age {_whole(player['age'])}"
+    if _whole(player.get("jersey")) not in ("?", 0):
+        lines[0] += f" · #{_whole(player['jersey'])}"
 
     from .elimination import team_status
 
@@ -754,17 +778,17 @@ def format_player_report(store, query):
             lines.append(f"Note: {team_name} are out of the competition ({detail}).")
     lines.append("")
     lines.append(
-        f"UCL this season: {int(stats.appearances)} apps "
-        f"({int(stats.starts)} starts), {int(stats.minutes)} mins"
+        f"UCL this season: {_whole(stats.appearances)} apps "
+        f"({_whole(stats.starts)} starts), {_whole(stats.minutes)} mins"
     )
     lines.append(
-        f"Attacking: {int(stats.goals)} goals, {int(stats.assists)} assists, "
-        f"{int(stats.shots)} shots ({int(stats.shots_on_target)} on target), "
-        f"{int(stats.big_chances_created)} big chances created"
+        f"Attacking: {_whole(stats.goals)} goals, {_whole(stats.assists)} assists, "
+        f"{_whole(stats.shots)} shots ({_whole(stats.shots_on_target)} on target), "
+        f"{_whole(stats.big_chances_created)} big chances created"
     )
     lines.append(
-        f"Other: {int(stats.recoveries)} recoveries, "
-        f"{int(stats.yellow_cards)} yellow, {int(stats.red_cards)} red"
+        f"Other: {_whole(stats.recoveries)} recoveries, "
+        f"{_whole(stats.yellow_cards)} yellow, {_whole(stats.red_cards)} red"
     )
     per90 = stats.per_90
     if per90:
@@ -794,12 +818,20 @@ def format_player_report(store, query):
             if str(match["home_id"]) == str(player["team_id"]):
                 opponent = match["away_name"]
                 venue = "home"
-            else:
+            elif str(match["away_id"]) == str(player["team_id"]):
                 opponent = match["home_name"]
                 venue = "away"
+            else:
+                # Neither side is his club (a stale team_id after
+                # a move): the old else labelled him away at a
+                # fixture he was not in.
+                opponent = f"{match['home_name']} v {match['away_name']}"
+                venue = "club not in this match"
+            home_score = _whole(match.get("home_score"))
+            away_score = _whole(match.get("away_score"))
             scoreline = (
-                f"{match['home_score']}-{match['away_score']}"
-                if match.get("home_score") is not None else "vs"
+                f"{home_score}-{away_score}"
+                if "?" not in (home_score, away_score) else "vs"
             )
             lines.append(
                 f"  {_format_date(event.get('date'))}  "
@@ -842,15 +874,15 @@ def format_scout_player(store, player):
     for slug in order:
         s = summary["per_league"][slug]
         lines.append(
-            f"  {_league_display_name(slug)}: {int(s['appearances'])} apps "
-            f"({int(s['starts'])} starts), {int(s['minutes'])} mins, "
-            f"{int(s['goals'])} goals, {int(s['assists'])} assists"
+            f"  {_league_display_name(slug)}: {_whole(s.get('appearances'))} apps "
+            f"({_whole(s.get('starts'))} starts), {_whole(s.get('minutes'))} mins, "
+            f"{_whole(s.get('goals'))} goals, {_whole(s.get('assists'))} assists"
         )
     combined = summary["combined"]
     lines.append(
-        f"  All competitions: {int(combined['appearances'])} apps "
-        f"({int(combined['starts'])} starts), {int(combined['minutes'])} mins, "
-        f"{int(combined['goals'])} goals, {int(combined['assists'])} assists"
+        f"  All competitions: {_whole(combined.get('appearances'))} apps "
+        f"({_whole(combined.get('starts'))} starts), {_whole(combined.get('minutes'))} mins, "
+        f"{_whole(combined.get('goals'))} goals, {_whole(combined.get('assists'))} assists"
     )
 
     risk, risk_detail = rotation_risk(store, espn_id)
@@ -1012,17 +1044,27 @@ def format_h2h(store, team_a_query, team_b_query):
     if not meetings:
         lines.append("No past meetings in the cached data.")
         return "\n".join(lines)
-    wins_a = sum(1 for m in meetings if m["winner_id"] == str(team_a["espn_id"]))
-    wins_b = sum(1 for m in meetings if m["winner_id"] == str(team_b["espn_id"]))
-    draws = len(meetings) - wins_a - wins_b
-    goals_a = sum(
-        m["home_score"] if m["home_name"] == team_a["name"] else m["away_score"]
-        for m in meetings
-    )
-    goals_b = sum(
-        m["home_score"] if m["home_name"] == team_b["name"] else m["away_score"]
-        for m in meetings
-    )
+    wins_a = sum(1 for m in meetings
+                 if str(m["winner_id"]) == str(team_a["espn_id"]))
+    wins_b = sum(1 for m in meetings
+                 if str(m["winner_id"]) == str(team_b["espn_id"]))
+    # A draw is no winner, not "not a win for either": a corrupt
+    # winner id counted as a draw. Goals are by club id, not by
+    # name — a renamed club (Real Madrid CF in an old cache row)
+    # scored the other side's goals.
+    draws = sum(1 for m in meetings if not m["winner_id"])
+
+    def _goals(team):
+        total = 0
+        for m in meetings:
+            if str(m.get("home_id")) == str(team["espn_id"]):
+                total += m["home_score"]
+            elif str(m.get("away_id")) == str(team["espn_id"]):
+                total += m["away_score"]
+        return total
+
+    goals_a = _goals(team_a)
+    goals_b = _goals(team_b)
     lines.append(
         f"{len(meetings)} meetings: {team_a['name']} {wins_a}W, "
         f"{draws}D, {team_b['name']} {wins_b}W "
@@ -1242,21 +1284,28 @@ def cmd_xi(args):
 
 
 def _format_date(iso_date):
-    if not iso_date:
+    if not isinstance(iso_date, str) or not iso_date:
         return "?"
     try:
-        return datetime.fromisoformat(iso_date.replace("Z", "+00:00")).strftime("%a %d %b %Y")
+        return datetime.fromisoformat(
+            iso_date.replace("Z", "+00:00")).strftime("%a %d %b %Y")
     except ValueError:
-        return iso_date[:10]
+        # An unreadable date is unknown, not a date: echoing the
+        # first ten characters printed "2027-13-99" as if real.
+        return "?"
 
 
 def _match_line(match, focus_id=None):
     date = _format_date(match.get("date"))
     home = match["home_name"]
     away = match["away_name"]
-    if match.get("home_score") is not None:
-        scoreline = f"{match['home_score']}-{match['away_score']}"
+    home_score = _whole(match.get("home_score"))
+    away_score = _whole(match.get("away_score"))
+    if "?" not in (home_score, away_score):
+        scoreline = f"{home_score}-{away_score}"
     else:
+        # One score without the other printed "2-None"; a
+        # boolean/fractional score printed as a result.
         scoreline = "vs"
     return f"{date}  {home} {scoreline} {away}"
 
@@ -1343,7 +1392,10 @@ def format_team_report(store, query):
         m for m in store.matches_for_team(team_id, league=UCL)
         if m.get("state") in (None, "pre")
     ]
-    upcoming.sort(key=lambda m: m.get("date") or "")
+    # Undated last: "" sorted first, so an undated fixture
+    # headed the upcoming list ahead of dated ones.
+    upcoming.sort(key=lambda m: (not m.get("date"),
+                                 str(m.get("date") or "")))
     lines.append("")
     lines.append("Upcoming fixtures:")
     for match in upcoming[:5]:
@@ -1373,12 +1425,24 @@ def format_fixtures(store, team=None, limit=10):
             m for m in store.matches_for_team(resolved["espn_id"], league=UCL)
             if m.get("state") in (None, "pre")
         ]
-        matches.sort(key=lambda m: m.get("date") or "")
+        matches.sort(key=lambda m: (not m.get("date"),
+                                    str(m.get("date") or "")))
         title = f"Upcoming fixtures — {resolved['name']}"
     else:
         matches = store.upcoming_fixtures(league=UCL, limit=limit)
         title = "Upcoming UCL fixtures"
     lines = [title]
+    if isinstance(limit, bool) or not isinstance(limit, int) \
+            or limit <= 0:
+        # matches[:-1] silently dropped the last fixture and
+        # limit=0 printed a bare title over scheduled fixtures.
+        if matches:
+            lines.append(
+                f"  (no fixtures shown — limit {limit!r} is not "
+                "a positive whole number)")
+        else:
+            lines.append("  (none scheduled)")
+        return "\n".join(lines)
     for match in matches[:limit]:
         lines.append("  " + _match_line(match))
     if not matches:
