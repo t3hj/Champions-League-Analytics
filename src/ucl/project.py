@@ -440,11 +440,16 @@ def rank_players(store, limit=20, fixture_by_team=None):
         if flag is not None and flag["status"] == "DOUBT":
             # A doubt is not a certain starter: discount the whole
             # projection rather than ranking them at full value.
+            # Only the points entries are discounted — the breakdown
+            # also carries opponent/fixture ids and is_home, and
+            # scaling those (True * 0.8 = 0.8) corrupts them.
             total = round(total * 0.8, 2)
-            breakdown = {
-                k: (round(v * 0.8, 2) if isinstance(v, (int, float)) else v)
-                for k, v in breakdown.items()
-            }
+            breakdown = dict(breakdown)
+            for key in ("appearance", "goals", "assists",
+                        "clean sheet", "saves", "recoveries",
+                        "yellow cards", "goals conceded"):
+                if key in breakdown:
+                    breakdown[key] = round(breakdown[key] * 0.8, 2)
         team = store.get_team(player.get("team_id"))
         fixture = store.get_match(breakdown["fixture_id"])
         ranked.append(

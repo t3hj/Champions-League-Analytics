@@ -181,6 +181,11 @@ class TestProjection(unittest.TestCase):
         self.assertEqual(top["player"]["name"], "Kylian Mbappé")
         self.assertEqual(top["injury_status"], "DOUBT")
         self.assertIn("Foot injury", top["injury_detail"])
+        # The DOUBT discount scales points only: ids and the
+        # home/away flag in the breakdown must survive untouched
+        # (True * 0.8 = 0.8 is not a boolean).
+        self.assertIsInstance(top["breakdown"]["is_home"], bool)
+        self.assertEqual(top["breakdown"]["opponent"], "83")
     def test_uefa_position_override_for_yamal(self):
         # Lamine Yamal is a forward in the ESPN pool but a
         # midfielder in the UEFA Fantasy game; the override must
