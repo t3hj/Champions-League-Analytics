@@ -68,5 +68,27 @@ class TestFetchJson(unittest.TestCase):
         self.assertLess(first, second)
 
 
+class TestCorruptRetryInputs(unittest.TestCase):
+    def test_negative_retry_after_does_not_crash_sleep(self):
+        session = Mock()
+        session.get.side_effect = [
+            _response(429, headers={"Retry-After": "-5"}),
+            _response(),
+        ]
+        with patch("ucl.http_retry.sleep") as sleep:
+            self.assertEqual(
+                fetch_json(session, "https://x"), {"ok": True})
+        sleep.assert_called_once_with(0.0)
+
+    def test_corrupt_retries_means_one_attempt(self):
+        for retries in (-1, "x", None):
+            session = Mock()
+            session.get.return_value = _response()
+            self.assertEqual(
+                fetch_json(session, "https://x", retries=retries),
+                {"ok": True})
+            self.assertEqual(session.get.call_count, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

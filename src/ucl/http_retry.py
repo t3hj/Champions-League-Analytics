@@ -27,9 +27,24 @@ def _retry_after_seconds(response):
     if value is None:
         return None
     try:
-        return min(float(value), _MAX_BACKOFF_SECONDS)
+        seconds = float(value)
     except (TypeError, ValueError):
+        # Retry-After may be an HTTP date instead of seconds.
+        from datetime import datetime, timezone
+        from email.utils import parsedate_to_datetime
+        try:
+            when = parsedate_to_datetime(str(value))
+        except (TypeError, ValueError):
+            return None
+        if when is None:
+            return None
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        seconds = (when - datetime.now(timezone.utc)).total_seconds()
+    if seconds != seconds:  # NaN
         return None
+    # A negative Retry-After crashed sleep() outright.
+    return max(0.0, min(seconds, _MAX_BACKOFF_SECONDS))
 
 
 def _backoff_seconds(attempt, response=None):
@@ -50,6 +65,10 @@ def fetch_json(session, url, params=None, timeout=20, retries=3):
     The last error is re-raised when retries run out, so callers
     wrap it in their own error type.
     """
+    try:
+        retries = max(0, int(retries))
+    except (TypeError, ValueError, OverflowError):
+        retries = 0
     last_error = None
     for attempt in range(retries + 1):
         response = None
