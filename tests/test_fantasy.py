@@ -570,6 +570,21 @@ class TestRound30ClubSpellings(unittest.TestCase):
         self.assertTrue(
             any("maximum 3 per club" in e for e in errors), errors)
 
+class TestRound30SuggestionSpellings(unittest.TestCase):
+    def test_xi_spelling_finds_the_starter(self):
+        squad = [{"name": "Pedrinho", "position": "F", "team": "A"}]
+        pool = [
+            {"player": "Star", "position": "F", "team": "B",
+             "expected_points": 9.0},
+            {"player": "Pedrinho", "position": "F", "team": "A",
+             "expected_points": 2.0},
+        ]
+        out = suggest_transfers(
+            squad, pool, [" pedrínho ", "Pedrinho"])
+        self.assertEqual(
+            [(s["out"], s["in"]) for s in out],
+            [("Pedrinho", "Star")])
+
 if __name__ == "__main__":
     unittest.main()
 

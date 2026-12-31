@@ -448,8 +448,30 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     if not isinstance(xi_names, (list, tuple)):
         return []
     # A duplicated XI name suggested the same transfer twice.
-    xi_names = list(dict.fromkeys(
-        n for n in xi_names if isinstance(n, str)))
+    # Spellings are identity here too: " pedrínho" in the XI
+    # found no starter beside squad "Pedrinho" and got no
+    # suggestion at all, and the two spellings together
+    # suggested his transfer twice. Resolve each XI name to
+    # the squad spelling it names (first unmatched namesake,
+    # as the XI entries below), then dedupe on that.
+    resolved_names = []
+    claimed = set()
+    for raw_name in xi_names:
+        if not isinstance(raw_name, str):
+            continue
+        match = next(
+            (p for p in squad
+             if id(p) not in claimed
+             and _name_key(p.get("name") or p.get("player"))
+             and _name_key(p.get("name") or p.get("player"))
+             == _name_key(raw_name)), None)
+        if match is not None:
+            claimed.add(id(match))
+            resolved_names.append(
+                match.get("name") or match.get("player"))
+        else:
+            resolved_names.append(raw_name)
+    xi_names = list(dict.fromkeys(resolved_names))
 
     # Identity, not name alone: two Pedrinhos at different clubs
     # are two footballers. Keying the pool by name let the second
@@ -505,7 +527,8 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     def _pool_entry_named(name):
         matches = [
             entry for entry in pool
-            if entry.get("player") == name
+            if _name_key(entry.get("player")) is not None
+            and _name_key(entry.get("player")) == _name_key(name)
             and _points(entry) is not None]
         if not matches:
             return None
