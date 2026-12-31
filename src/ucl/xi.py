@@ -2,8 +2,13 @@
 
 Picks the best XI for a gameweek from projected points, in any of
 six formations, respecting the UCL Fantasy rule of at most 3 players
-per club. The captain is the highest projected scorer (double
-points in UCL Fantasy).
+per club. The pick is exact for the XI points sum (min-cost flow
+under the club cap), not greedy by position: filling defenders
+first can spend a club's three slots and block a better forward.
+The captain is the highest projected scorer in that XI (double
+points in UCL Fantasy); the captain's extra copy is not part of
+the optimised sum, so a lower-sum XI built around one star is
+not preferred over the best eleven.
 
 Injury rule: players recorded OUT are never picked for the XI —
 they cannot score. DOUBT players stay eligible at their
@@ -220,6 +225,90 @@ def _captains_by_day(cluster, chosen):
     return best
 
 
+def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB):
+    """Highest-total legal pick, exactly, or None if the pool
+    cannot fill the formation under the club cap.
+
+    Min-cost flow: source -> club (cap max_per_club) -> player
+    (cost = -projected points) -> position -> sink (cap = the
+    formation count). Eleven augmentations of Bellman-Ford on a
+    graph of a few hundred players is trivial, and unlike the
+    old position-by-position greedy it cannot spend a club's
+    slots on the wrong position. Points are scaled to integer
+    hundredths (projections are rounded to 2dp upstream)."""
+    clubs = sorted({
+        entry["team_name"]
+        for entries in by_position.values() for entry in entries
+    })
+    players = [
+        (pos, entry)
+        for pos in ("G", "D", "M", "F")
+        for entry in by_position.get(pos, [])
+    ]
+    # Node ids: 0 source, 1 sink, then clubs, players, positions.
+    club_node = {club: 2 + i for i, club in enumerate(clubs)}
+    player_node = {
+        i: 2 + len(clubs) + i for i in range(len(players))
+    }
+    pos_node = {
+        pos: 2 + len(clubs) + len(players) + i
+        for i, pos in enumerate(("G", "D", "M", "F"))
+    }
+    graph = [[] for _ in range(2 + len(clubs) + len(players) + 4)]
+
+    def add_edge(u, v, cap, cost):
+        graph[u].append([v, cap, cost, len(graph[v])])
+        graph[v].append([u, 0, -cost, len(graph[u]) - 1])
+
+    for club in clubs:
+        add_edge(0, club_node[club], max_per_club, 0)
+    player_edge = {}
+    for i, (pos, entry) in enumerate(players):
+        cost = -round(entry["expected_points"] * 100)
+        add_edge(club_node[entry["team_name"]], player_node[i], 1, cost)
+        player_edge[i] = graph[club_node[entry["team_name"]]][-1]
+        add_edge(player_node[i], pos_node[pos], 1, 0)
+    for pos in ("G", "D", "M", "F"):
+        add_edge(pos_node[pos], 1, counts.get(pos, 0), 0)
+
+    wanted = sum(counts.values())
+    flow = 0
+    while flow < wanted:
+        dist = [None] * len(graph)
+        prev = [None] * len(graph)
+        dist[0] = 0
+        for _ in range(len(graph)):
+            changed = False
+            for u, edges in enumerate(graph):
+                if dist[u] is None:
+                    continue
+                for ei, (v, cap, cost, _rev) in enumerate(edges):
+                    if cap > 0 and (
+                        dist[v] is None or dist[u] + cost < dist[v]
+                    ):
+                        dist[v] = dist[u] + cost
+                        prev[v] = (u, ei)
+                        changed = True
+            if not changed:
+                break
+        if dist[1] is None:
+            return None
+        node = 1
+        while node != 0:
+            u, ei = prev[node]
+            edge = graph[u][ei]
+            edge[1] -= 1
+            graph[node][edge[3]][1] += 1
+            node = u
+        flow += 1
+    return [
+        {"entry": entry, "position": pos,
+         "expected_points": entry["expected_points"]}
+        for i, (pos, entry) in enumerate(players)
+        if player_edge[i][1] == 0
+    ]
+
+
 def best_xi(store, formation="4-3-3", gameweek=0):
     """Best XI for a gameweek (0 = next). Returns a dict with the
     formation, gameweek label, 11 players with slot coordinates,
@@ -252,88 +341,39 @@ def best_xi(store, formation="4-3-3", gameweek=0):
         # in every formation order tried.)
         return entry.get("injury_status") not in ("OUT", "SUSPENDED")
 
-    # Fill the XI position by position, best projected points first,
-    # respecting the 3-per-club rule. Which position goes first
-    # changes the outcome when clubs are tight, so several orders
-    # are tried and the highest-total complete XI wins. With 36
-    # clubs the first order normally fills all 11 slots.
     by_position = {"G": [], "D": [], "M": [], "F": []}
     for entry in ranked:
         pos = (entry["player"].get("position") or "").upper()
-        if pos in by_position:
+        if pos in by_position and _available(entry):
             by_position[pos].append(entry)
 
-    def _try_order(order):
-        club_count = {}
-        chosen = []
-        for pos in order:
-            for entry in by_position[pos]:
-                if sum(1 for c in chosen if c["position"] == pos) >= counts[pos]:
-                    break
-                if not _available(entry):
-                    continue
-                club = entry["team_name"]
-                if club_count.get(club, 0) >= MAX_PER_CLUB:
-                    continue
-                club_count[club] = club_count.get(club, 0) + 1
-                chosen.append(
-                    {
-                        "entry": entry,
-                        "position": pos,
-                        "expected_points": entry["expected_points"],
-                    }
-                )
-        return chosen if len(chosen) == 11 else None
-
-    orders = [
-        ("D", "M", "F", "G"),
-        ("F", "M", "D", "G"),
-        ("M", "F", "D", "G"),
-        ("D", "F", "M", "G"),
-        ("G", "D", "M", "F"),
-    ]
-    best = None
-    for order in orders:
-        chosen = _try_order(order)
-        if chosen is None:
-            continue
-        total = sum(c["expected_points"] for c in chosen)
-        if best is None or total > best[0]:
-            best = (total, chosen)
-    if best is None:
+    # Exact pick under the club cap (see _exact_pick). The old
+    # greedy tried five position orders and took the best of
+    # those, which is not the best legal XI when clubs are tight.
+    chosen = _exact_pick(by_position, counts)
+    club_cap_relaxed = False
+    if chosen is None:
         # The pool cannot fill 11 under the club cap (should not
-        # happen with all 36 clubs in the data). Fall back to
-        # filling the gaps without the cap rather than failing.
-        club_count = {}
-        chosen = []
-        for pos in ("G", "D", "M", "F"):
-            for entry in by_position[pos]:
-                if sum(1 for c in chosen if c["position"] == pos) >= counts[pos]:
-                    break
-                if not _available(entry):
-                    continue
-                club = entry["team_name"]
-                club_count[club] = club_count.get(club, 0) + 1
-                chosen.append(
-                    {
-                        "entry": entry,
-                        "position": pos,
-                        "expected_points": entry["expected_points"],
-                    }
-                )
-        if len(chosen) != 11:
-            return {
-                "formation": formation,
-                "gameweek": gameweek,
-                "label": cluster["label"],
-                "players": [],
-                "captain": None,
-                "captains": {"tue": None, "wed": None},
-                "total_points": 0,
-                "total_points_no_captain": 0,
-                "short": True,
-            }
-        best = (sum(c["expected_points"] for c in chosen), chosen)
+        # happen with all 36 clubs in the data). Fill without the
+        # cap rather than failing, but say so in the result: an
+        # XI with four from one club is not a legal Fantasy XI
+        # and must never be presented as one.
+        chosen = _exact_pick(by_position, counts, max_per_club=11)
+        club_cap_relaxed = chosen is not None
+    if chosen is None:
+        return {
+            "formation": formation,
+            "gameweek": gameweek,
+            "label": cluster["label"],
+            "players": [],
+            "captain": None,
+            "captains": {"tue": None, "wed": None},
+            "total_points": 0,
+            "total_points_no_captain": 0,
+            "short": True,
+            "club_cap_relaxed": False,
+        }
+    best = (sum(c["expected_points"] for c in chosen), chosen)
     chosen = best[1]
     captains = _captains_by_day(cluster, chosen)
 
@@ -378,6 +418,7 @@ def best_xi(store, formation="4-3-3", gameweek=0):
         "total_points": total,
         "total_points_no_captain": total_no_captain,
         "short": False,
+        "club_cap_relaxed": club_cap_relaxed,
     }
 
 

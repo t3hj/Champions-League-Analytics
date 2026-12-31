@@ -8,7 +8,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.store import Store
-from ucl.xi import FORMATIONS, _pick_reason, alternates, best_xi, gameweek_clusters
+from ucl.xi import (
+    FORMATIONS, _exact_pick, _pick_reason, alternates, best_xi,
+    gameweek_clusters,
+)
 
 
 def _player(pid, name, pos, team, goals=0, assists=0, saves=0, clean=0):
@@ -283,6 +286,50 @@ class TestGameweeks(unittest.TestCase):
         self.assertEqual(len(mbappe), 1)
         self.assertEqual(mbappe[0]["injury_status"], "DOUBT")
         self.assertIn("doubtful", mbappe[0]["reason"])
+
+
+class TestExactPick(unittest.TestCase):
+    def test_matches_brute_force_under_club_cap(self):
+        # The old greedy filled positions in five orders; when a
+        # club's three slots are contested across positions that
+        # is not the best legal XI. Compare the flow pick with
+        # exhaustive search on seeded random pools.
+        import itertools
+        import random
+
+        rng = random.Random(20261231)
+        counts = {"G": 1, "D": 2, "M": 2, "F": 1}
+        for trial in range(40):
+            by_position = {}
+            for pos, n in (("G", 3), ("D", 6), ("M", 6), ("F", 4)):
+                by_position[pos] = [
+                    {"team_name": f"Club {rng.randrange(4)}",
+                     "expected_points": round(rng.uniform(0, 9), 2),
+                     "player": {"name": f"{pos}{i}"}}
+                    for i in range(n)
+                ]
+            picked = _exact_pick(by_position, counts)
+            best = None
+            for combo in itertools.product(*(
+                itertools.combinations(by_position[pos], counts[pos])
+                for pos in ("G", "D", "M", "F")
+            )):
+                flat = [e for group in combo for e in group]
+                clubs = {}
+                for e in flat:
+                    clubs[e["team_name"]] = clubs.get(e["team_name"], 0) + 1
+                if max(clubs.values()) > 3:
+                    continue
+                total = sum(e["expected_points"] for e in flat)
+                if best is None or total > best:
+                    best = total
+            if best is None:
+                self.assertIsNone(picked, trial)
+            else:
+                self.assertIsNotNone(picked, trial)
+                self.assertAlmostEqual(
+                    sum(c["expected_points"] for c in picked), best,
+                    places=6, msg=str(trial))
 
 
 if __name__ == "__main__":

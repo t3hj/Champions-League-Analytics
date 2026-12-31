@@ -12,6 +12,16 @@ from check_dashboard_data import check
 NOW = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
 
 
+def _xi_players():
+    positions = ["G"] + ["D"] * 4 + ["M"] * 3 + ["F"] * 3
+    return [
+        {"player": "Fit Player" if i == 10 else f"P{i}",
+         "player_id": str(100 + i), "position": pos,
+         "team": f"Club {i % 4}", "expected_points": 1.0}
+        for i, pos in enumerate(positions)
+    ]
+
+
 def _payload(**overrides):
     payload = {
         "generated_at": (NOW - timedelta(hours=1)).isoformat(),
@@ -19,8 +29,7 @@ def _payload(**overrides):
         "table": [{"team": f"Team {i}"} for i in range(36)],
         "players": [{"player": "Fit Player", "player_id": "1", "expected_points": 5.0}],
         "xi": {"formation": "4-3-3", "captain": "Fit Player",
-               "players": [{"player": "Fit Player"}] +
-                          [{"player": f"P{i}"} for i in range(10)]},
+               "players": _xi_players()},
         "ruled_out": [{"player": "Injured Player"}],
     }
     payload.update(overrides)
@@ -84,12 +93,34 @@ class TestCheck(unittest.TestCase):
     def test_xi_total_must_match_players_plus_captain(self):
         xi = {"formation": "4-3-3", "captain": "Fit Player",
               "total_points": 99.0,
-              "players": [{"player": "Fit Player",
-                           "expected_points": 5.0}] +
-                         [{"player": f"P{i}", "expected_points": 1.0}
-                          for i in range(10)]}
+              "players": [dict(p, expected_points=(
+                  5.0 if p["player"] == "Fit Player" else 1.0))
+                  for p in _xi_players()]}
         problems, _ = check(_payload(xi=xi), now=NOW)
         self.assertTrue(any("total" in p for p in problems))
+
+    def test_xi_over_club_cap_fails(self):
+        players = _xi_players()
+        for slot in players[:4]:
+            slot["team"] = "Same Club"
+        xi = {"formation": "4-3-3", "captain": "Fit Player",
+              "players": players}
+        problems, _ = check(_payload(xi=xi), now=NOW)
+        self.assertTrue(any("max 3 per club" in p for p in problems))
+
+    def test_relaxed_xi_fails(self):
+        xi = {"formation": "4-3-3", "captain": "Fit Player",
+              "club_cap_relaxed": True, "players": _xi_players()}
+        problems, _ = check(_payload(xi=xi), now=NOW)
+        self.assertTrue(any("club_cap_relaxed" in p for p in problems))
+
+    def test_xi_wrong_formation_counts_fail(self):
+        players = _xi_players()
+        players[1]["position"] = "F"
+        xi = {"formation": "4-3-3", "captain": "Fit Player",
+              "players": players}
+        problems, _ = check(_payload(xi=xi), now=NOW)
+        self.assertTrue(any("formation" in p for p in problems))
 
     def test_short_table_and_missing_xi_fail(self):
         problems, _ = check(

@@ -81,6 +81,42 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
         problems.append(f"best XI has {len(xi_players)} players, expected 11")
     if xi_players and xi.get("captain") not in {p.get("player") for p in xi_players}:
         problems.append("best XI captain is not in the XI")
+    # The XI must be a legal Fantasy XI, not just eleven names:
+    # the builder's no-cap fallback used to publish four players
+    # from one club with nothing downstream noticing.
+    if xi.get("club_cap_relaxed"):
+        problems.append(
+            "best XI was built without the 3-per-club cap "
+            "(club_cap_relaxed) — it is not a legal Fantasy XI"
+        )
+    xi_ids = [str(p.get("player_id")) for p in xi_players
+              if p.get("player_id")]
+    if len(xi_ids) != len(set(xi_ids)):
+        problems.append("best XI contains a player twice")
+    club_counts = {}
+    for slot in xi_players:
+        if slot.get("team"):
+            club_counts[slot["team"]] = club_counts.get(slot["team"], 0) + 1
+    for team, count in sorted(club_counts.items()):
+        if count > 3:
+            problems.append(
+                f"best XI has {count} players from {team} (max 3 per club)"
+            )
+    formation = str(xi.get("formation") or "")
+    parts = formation.split("-")
+    if xi_players and len(parts) >= 3 and all(p.isdigit() for p in parts):
+        # 4-2-3-1 is 4-5-1 in squad counts: sum the middle lines.
+        wanted = {"G": 1, "D": int(parts[0]),
+                  "M": sum(int(p) for p in parts[1:-1]),
+                  "F": int(parts[-1])}
+        got = {}
+        for slot in xi_players:
+            if slot.get("position"):
+                got[slot["position"]] = got.get(slot["position"], 0) + 1
+        if got and got != wanted:
+            problems.append(
+                f"best XI positions {got} do not match formation {formation}"
+            )
     # The headline total must be the XI sum plus the captain's
     # extra copy — the comment above always claimed this check.
     if xi_players and xi.get("total_points") is not None:

@@ -289,6 +289,7 @@ def build_payload(store):
             "captains": xi.get("captains"),
             "total_points": xi["total_points"],
             "total_points_no_captain": xi["total_points_no_captain"],
+            "club_cap_relaxed": bool(xi.get("club_cap_relaxed")),
             "players": [
                 {
                     "player": slot["player"]["name"],
