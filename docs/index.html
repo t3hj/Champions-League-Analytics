@@ -93,6 +93,7 @@
   }
   .sec-head .hint { color: var(--muted); font-size: 0.85rem; margin: 4px 0 0; }
   .meta { color: var(--muted); font-size: 0.86rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .stale-banner {
     display: none; margin-top: 14px; padding: 12px 14px;
     border: 1px solid var(--amber); border-radius: 12px;
@@ -995,15 +996,19 @@ function renderFantasy() {
   var html = "";
   // Squad builder: search + position filter + sort + results.
   html += "<div class='fantasy-search'>" +
+    "<label class='sr-only' for='fantasy-q'>Search players or clubs</label>" +
     "<input type='search' id='fantasy-q' placeholder='Search players or clubs…' value='" + esc(FSEARCH.q) + "'>" +
     "<div class='pos-filter' id='fantasy-pos'>" +
     ["ALL", "G", "D", "M", "F"].map(function (pos) {
-      return "<button data-pos='" + pos + "'" + (FSEARCH.pos === pos ? " class='active'" : "") + ">" +
+      return "<button data-pos='" + pos + "'" + (FSEARCH.pos === pos ? " class='active'" : "") +
+        " aria-pressed='" + (FSEARCH.pos === pos) + "'>" +
         (pos === "ALL" ? "All" : pos === "G" ? "GK" : pos === "D" ? "DEF" : pos === "M" ? "MID" : "FWD") + "</button>";
     }).join("") + "</div>" +
     "<div class='pos-filter' id='fantasy-sort'>" +
-    "<button data-sort='points'" + (FSEARCH.sort === "points" ? " class='active'" : "") + ">Points</button>" +
-    "<button data-sort='fixtures'" + (FSEARCH.sort === "fixtures" ? " class='active'" : "") + ">Fixtures</button>" +
+    "<button data-sort='points'" + (FSEARCH.sort === "points" ? " class='active'" : "") +
+    " aria-pressed='" + (FSEARCH.sort === "points") + "'>Points</button>" +
+    "<button data-sort='fixtures'" + (FSEARCH.sort === "fixtures" ? " class='active'" : "") +
+    " aria-pressed='" + (FSEARCH.sort === "fixtures") + "'>Fixtures</button>" +
     "</div></div>";
   html += "<div class='fantasy-err' id='fantasy-err'></div>";
   var allResults = fantasySearchResults();
@@ -1047,7 +1052,8 @@ function renderFantasy() {
       var entry = POOL[s.name];
       html += "<li><span><span class='sname'>" + esc(s.name) + "</span>" + injuryBadge(entry) + injuryDetail(entry) + "<br><span class='steam'>" + esc(s.team) + "</span></span>" +
         "<span class='spts'>" + (pts === null ? "—" : pts.toFixed(2)) + "</span>" +
-        "<button class='rm' data-player='" + esc(s.name) + "' title='Remove'>✕</button></li>";
+        "<button class='rm' data-player='" + esc(s.name) + "' aria-label='Remove " +
+        esc(s.name) + " from squad'>✕</button></li>";
     });
     html += "</ul></div>";
   });
@@ -1454,7 +1460,8 @@ function renderFantasyMatchday() {
   // Formation picker.
   html += "<div class='formations'><span class='lbl'>Formation</span>";
   Object.keys(F_FORMATIONS).forEach(function (f) {
-    html += "<button data-formation='" + f + "'" + (rec.formation === f ? " class='active'" : "") + ">" + f + "</button>";
+    html += "<button data-formation='" + f + "'" + (rec.formation === f ? " class='active'" : "") +
+      " aria-pressed='" + (rec.formation === f) + "'>" + f + "</button>";
   });
   html += "</div>";
 
@@ -1487,7 +1494,8 @@ function renderFantasyMatchday() {
       "<br><span class='xsub'>" + esc(s.team) + "</span></span>" +
       "<span class='xpts'>" + (pts === null ? "—" : pts.toFixed(2) + " pts") + "</span>";
     if (benchSame.length) {
-      html += "<select data-swap-out='" + esc(name) + "'><option value=''>Swap with bench…</option>" +
+      html += "<select data-swap-out='" + esc(name) + "' aria-label='Swap " + esc(name) +
+        " with a bench player'><option value=''>Swap with bench…</option>" +
         benchSame.map(function (b) {
           var bpts = fantasyPoolPoints(b.name);
           var bEntry = POOL[b.name];
@@ -1508,9 +1516,9 @@ function renderFantasyMatchday() {
     var status = entry && entry.injury_status ? " · " + entry.injury_status : "";
     return "<option value='" + esc(n) + "'" + (selected ? " selected" : "") + ">" + esc(n) + status + "</option>";
   }
-  html += "<div class='cap-row'><label>Tuesday captain</label><select id='cap-tue'>" +
+  html += "<div class='cap-row'><label for='cap-tue'>Tuesday captain</label><select id='cap-tue'>" +
     rec.xi.map(function (n) { return capOption(n, n === rec.captainTue); }).join("") + "</select>" +
-    "<label>Wednesday captain</label><select id='cap-wed'><option value=''>Same as Tuesday</option>" +
+    "<label for='cap-wed'>Wednesday captain</label><select id='cap-wed'><option value=''>Same as Tuesday</option>" +
     rec.xi.map(function (n) { return capOption(n, n === rec.captainWed); }).join("") + "</select></div>" +
     "<p class='hint'>Switching captain to Wednesday means only the Wednesday captain's points are doubled — the Tuesday captain scores normally.</p>";
   var bestCaps = fantasyBestCaptains(rec);
@@ -1538,11 +1546,13 @@ function renderFantasyMatchday() {
     });
     html += "</ul><p class='hint'>Only the most recent transfer can be undone.</p>";
   }
-  html += "<div class='transfer-row'><select id='tr-out'>" +
+  html += "<div class='transfer-row'><label class='sr-only' for='tr-out'>Transfer out</label>" +
+    "<select id='tr-out'>" +
     squad.map(function (s) {
       return "<option value='" + esc(s.name) + "'>" + esc(s.position) + " · " + esc(s.name) + " (" + esc(s.team) + ")</option>";
     }).join("") + "</select>" +
-    "<span>→</span><select id='tr-in'></select>" +
+    "<span aria-hidden='true'>→</span><label class='sr-only' for='tr-in'>Transfer in</label>" +
+    "<select id='tr-in'></select>" +
     "<button class='add-btn' id='tr-add'>Make transfer</button></div>" +
     "<p class='fantasy-err' id='tr-err'></p>";
 
@@ -1574,7 +1584,8 @@ function renderFantasyMatchday() {
       var active = rec.chip === chip;
       var disabled = !active && usedMd !== null;
       var suffix = active ? " · active" : usedMd !== null ? " · used MD" + usedMd : "";
-      return "<button class='chip-btn" + (active ? " active" : "") + "' data-chip='" + chip + "'" + (disabled ? " disabled" : "") + ">" + label + "<span class='used'>" + suffix + "</span></button>";
+      return "<button class='chip-btn" + (active ? " active" : "") + "' data-chip='" + chip + "'" +
+        " aria-pressed='" + active + "'" + (disabled ? " disabled" : "") + ">" + label + "<span class='used'>" + suffix + "</span></button>";
     }).join("") + "</div>";
 
   html += "<button class='reset-xi' id='fantasy-md-reset'>Reset this matchday</button>" +

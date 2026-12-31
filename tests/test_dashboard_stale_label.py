@@ -161,5 +161,19 @@ class FutureCoverageLabelTest(unittest.TestCase):
         self.assertIn("(coverage[scope] || {}).updated", html)
 
 
+class DashboardControlsLabelTest(unittest.TestCase):
+    def test_every_control_has_a_name_and_toggle_state(self):
+        html = INDEX.read_text(encoding="utf-8")
+        # Placeholder-only search, title-only remove buttons and
+        # unassociated captain labels left screen-reader users
+        # with unnamed controls; toggles announced no state.
+        for needle in (
+                "for='fantasy-q'", "aria-label='Remove ",
+                "for='cap-tue'", "for='cap-wed'",
+                "for='tr-out'", "for='tr-in'",
+                "aria-pressed='\" + (FSEARCH.pos === pos)",
+                "aria-pressed='\" + active"):
+            self.assertIn(needle, html)
+
 if __name__ == "__main__":
     unittest.main()
