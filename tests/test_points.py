@@ -132,6 +132,16 @@ class TestPointsHardening(unittest.TestCase):
         self.assertEqual(total, 0)
         self.assertEqual(breakdown, {})
 
+    def test_no_appearances_no_goals_assists_or_cards_either(self):
+        # The starts/clean-sheet gate left goals, assists and
+        # cards scoring against zero appearances.
+        total, breakdown = fantasy_points(
+            {"appearances": 0, "goals": 2, "assists": 1,
+             "yellow_cards": 1, "own_goals": 1, "saves": 9,
+             "penalties_saved": 1}, "G")
+        self.assertEqual(total, 0)
+        self.assertEqual(breakdown, {})
+
 
 if __name__ == "__main__":
     unittest.main()

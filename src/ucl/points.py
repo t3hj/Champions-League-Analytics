@@ -126,8 +126,17 @@ def fantasy_points(stats, position):
     Returns (total, breakdown) where breakdown maps each scoring
     action to its points, so the numbers can be checked.
     """
-    pos = (position or "").upper()
+    pos = position.upper() if isinstance(position, str) else ""
+    if not isinstance(stats, dict):
+        stats = {}
     apps = _int(stats, "appearances")
+    if not apps:
+        # No appearances, no points of any kind: goals, assists
+        # and cards recorded against zero appearances are a feed
+        # glitch, and scoring them invented 10 points for a
+        # player who never played (starts/clean sheets were
+        # already gated; the rest were not).
+        return 0, {}
     starts = _int(stats, "starts")
     # Starts cannot exceed appearances; a feed that says
     # otherwise would scale clean sheets past the recorded
