@@ -50,6 +50,16 @@ class StaleLabelTest(unittest.TestCase):
         self.assertIn("refresh timestamp is in the future", self.html)
         self.assertIn("injury data timestamp is in the future", self.html)
 
+    def test_doubt_discount_is_not_applied_twice(self):
+        # rank_players already discounts DOUBT projections before
+        # export; the dashboard must not discount them again, and
+        # must not veto doubtful players from the fantasy XI.
+        self.assertNotIn(
+            'injury_status === "DOUBT" ? 0.8', self.html)
+        self.assertNotIn(
+            'entry.injury_status !== "OUT" && entry.injury_status !== "DOUBT"',
+            self.html)
+
     def test_duplicate_banner_warnings_are_shown_once(self):
         self.assertIn("warnings.indexOf(warning) === index", self.html)
 

@@ -1030,11 +1030,10 @@ function renderFantasy() {
     var counts = { G: 0, D: 0, M: 0, F: 0 }, clubs = {}, picked = [];
     (DATA.players || []).slice()
       .filter(function (x) { return !(x.discipline && x.discipline.suspended); })
-      .sort(function (a, b) {
-        var av = a.expected_points * (a.injury_status === "DOUBT" ? 0.8 : 1);
-        var bv = b.expected_points * (b.injury_status === "DOUBT" ? 0.8 : 1);
-        return bv - av;
-      })
+      // Exported expected_points already carry the DOUBT
+      // discount from rank_players; discounting again here
+      // punished the same doubt twice.
+      .sort(function (a, b) { return b.expected_points - a.expected_points; })
       .forEach(function (x) {
         if (picked.length >= 15) return;
         if (counts[x.position] >= F_SQUAD_COUNTS[x.position]) return;
@@ -1137,12 +1136,14 @@ function fantasyTransferCost(rec) {
 }
 
 // A squad player is available for the XI unless the pool flags
-// them OUT or DOUBT. No pool entry means no injury information,
-// which is not a reason to drop a player — they stay available.
+// them OUT or suspended. DOUBT players stay eligible at their
+// discounted projection, flagged in the UI — the flag is not a
+// second veto. No pool entry means no injury information, which
+// is not a reason to drop a player — they stay available.
 function fantasyAvailable(name) {
   var entry = POOL[name];
   if (!entry) return true;
-  return entry.injury_status !== "OUT" && entry.injury_status !== "DOUBT" &&
+  return entry.injury_status !== "OUT" &&
     !(entry.discipline && entry.discipline.suspended);
 }
 
@@ -1152,9 +1153,9 @@ function fantasyAutoXi(rec) {
   ["G", "D", "M", "F"].forEach(function (pos) {
     var group = FSTATE.squad.filter(function (s) { return s.position === pos; });
     group.sort(function (a, b) { return (fantasyPoolPoints(b.name) || 0) - (fantasyPoolPoints(a.name) || 0); });
-    // Fit players first; if a slot cannot be filled with fit
-    // players, fall back to the best doubtful ones (never OUT)
-    // rather than leaving a hole in the XI.
+    // Best discounted projection first (doubts included, OUT
+    // never); if a slot still cannot be filled, fall back to
+    // the best doubtful ones rather than leaving a hole.
     var picked = group.filter(function (s) { return fantasyAvailable(s.name); }).slice(0, counts[pos]);
     if (picked.length < counts[pos]) {
       var doubtful = group.filter(function (s) {
