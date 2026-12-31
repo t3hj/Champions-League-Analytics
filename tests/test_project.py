@@ -7,7 +7,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ucl.project import appearance_probability, expected_points, rank_players
+from ucl.project import (
+    appearance_probability,
+    clean_sheet_probability,
+    expected_points,
+    rank_players,
+    team_attack,
+    team_defence,
+)
 from ucl.store import Store
 
 
@@ -158,6 +165,23 @@ class TestProjection(unittest.TestCase):
              "recoveries": 20},
         )
         self.assertLess(def_breakdown["goals conceded"], 0)
+
+    def test_team_rates_shrink_towards_league_average(self):
+        # Real Madrid scored 8 in 2 finished seeded games (4.0 a
+        # game raw) and conceded 3 (1.5 raw). Six matchdays is a
+        # small sample, so both rates pull towards the league
+        # average instead of standing raw.
+        attack = team_attack(self.store, "86")["scored_per_game"]
+        self.assertLess(attack, 4.0)
+        self.assertGreater(attack, 1.5)
+        defence = team_defence(self.store, "86")
+        self.assertGreater(defence["clean_sheet_rate"], 0.0)
+        self.assertLess(defence["clean_sheet_rate"], 0.3)
+
+    def test_clean_sheet_probability_has_home_edge(self):
+        home = clean_sheet_probability(self.store, "86", "83", True)
+        away = clean_sheet_probability(self.store, "86", "83", False)
+        self.assertGreater(home, away)
 
     def test_no_fixture_returns_none(self):
         # PSV have no upcoming fixture in the seeded data.

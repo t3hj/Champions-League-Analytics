@@ -238,9 +238,18 @@ def league_averages(store, league="uefa.champions"):
     return {"scored_per_game": avg, "conceded_per_game": avg}
 
 
+# Team attack/defence rates are shrunk towards the league average
+# with the weight of this many games: after six matchdays a team
+# that has conceded twice is not really a 0.33-a-game defence, and
+# treating it as one made clean-sheet and opponent factors swing
+# on one result.
+TEAM_PRIOR_GAMES = 3.0
+
+
 def team_defence(store, team_id, league="uefa.champions"):
     """A team's UCL defensive record: goals conceded per game and
-    clean-sheet rate, from finished cached matches."""
+    clean-sheet rate, from finished cached matches, shrunk towards
+    the league average (see TEAM_PRIOR_GAMES)."""
     matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
     if not matches:
         return {"conceded_per_game": 1.5, "clean_sheet_rate": 0.3}
@@ -255,14 +264,21 @@ def team_defence(store, team_id, league="uefa.champions"):
             conceded += match["home_score"] or 0
             if (match["home_score"] or 0) == 0:
                 clean_sheets += 1
+    average = league_averages(store, league)["conceded_per_game"]
+    games = len(matches)
     return {
-        "conceded_per_game": conceded / len(matches),
-        "clean_sheet_rate": clean_sheets / len(matches),
+        "conceded_per_game": (
+            conceded + TEAM_PRIOR_GAMES * average
+        ) / (games + TEAM_PRIOR_GAMES),
+        "clean_sheet_rate": (
+            clean_sheets + TEAM_PRIOR_GAMES * 0.3
+        ) / (games + TEAM_PRIOR_GAMES),
     }
 
 
 def team_attack(store, team_id, league="uefa.champions"):
-    """A team's UCL attacking record: goals scored per game."""
+    """A team's UCL attacking record: goals scored per game, shrunk
+    towards the league average (see TEAM_PRIOR_GAMES)."""
     matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
     if not matches:
         return {"scored_per_game": 1.5}
@@ -272,7 +288,12 @@ def team_attack(store, team_id, league="uefa.champions"):
             scored += match["home_score"] or 0
         else:
             scored += match["away_score"] or 0
-    return {"scored_per_game": scored / len(matches)}
+    average = league_averages(store, league)["scored_per_game"]
+    return {
+        "scored_per_game": (
+            scored + TEAM_PRIOR_GAMES * average
+        ) / (len(matches) + TEAM_PRIOR_GAMES)
+    }
 
 
 def next_fixture(store, team_id, league="uefa.champions"):
@@ -290,9 +311,8 @@ def next_fixture(store, team_id, league="uefa.champions"):
 def clean_sheet_probability(store, team_id, opponent_id, is_home=True):
     """Probability the team keeps a clean sheet against this
     opponent: own defensive record against the opponent's attack,
-    blended towards the league-average rate. `is_home` is accepted
-    for the interface but does not change the number — the current
-    formula has no home/away term for clean sheets."""
+    blended towards the league-average rate, with a home edge
+    (x1.12 at home, x0.90 away)."""
     averages = league_averages(store)
     opp_attack = team_attack(store, opponent_id)
     own_defence = team_defence(store, team_id)
