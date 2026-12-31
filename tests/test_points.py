@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from ucl.models import PlayerSeasonStats
 from ucl.points import expected_floor_points, fantasy_points
 
 
@@ -141,6 +142,31 @@ class TestPointsHardening(unittest.TestCase):
              "penalties_saved": 1}, "G")
         self.assertEqual(total, 0)
         self.assertEqual(breakdown, {})
+
+
+class TestCorruptCounts(unittest.TestCase):
+    def test_boolean_counts_are_no_counts(self):
+        total, _ = fantasy_points(
+            {"appearances": True, "starts": True, "goals": True}, "F")
+        self.assertEqual(total, 0)
+        self.assertEqual(expected_floor_points(3, True), 0.0)
+        self.assertEqual(expected_floor_points(3, 2.9), 0.0)
+
+    def test_position_aliases_price_as_their_position(self):
+        stats = {"appearances": 1, "starts": 1, "clean_sheets": 1}
+        for pos in ("G", " g ", "GK"):
+            total, breakdown = fantasy_points(stats, pos)
+            self.assertEqual(breakdown["clean sheets"], 4, pos)
+
+    def test_per_90_corrupt_is_none_not_infinite(self):
+        self.assertIsNone(PlayerSeasonStats(
+            espn_id="1", minutes=900, goals=float("inf")).per_90)
+        self.assertIsNone(PlayerSeasonStats(
+            espn_id="1", minutes="many", goals=9).per_90)
+        self.assertIsNone(PlayerSeasonStats(
+            espn_id="1", minutes=900, goals=-9).per_90)
+        self.assertEqual(PlayerSeasonStats(
+            espn_id="1", minutes=900, goals=9).per_90["goals"], 0.9)
 
 
 if __name__ == "__main__":

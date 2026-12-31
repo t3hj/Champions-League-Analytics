@@ -60,10 +60,14 @@ def expected_floor_points(mean_count, per_point):
     recovery point every game, he scores one in about 58% of
     games and two in about 8%. E[floor(X/k)] is the sum over
     points of P(X >= k), P(X >= 2k), ... ."""
+    if isinstance(mean_count, bool) or isinstance(per_point, bool):
+        return 0.0
     try:
         lam = float(mean_count or 0.0)
+        if int(per_point) != per_point:
+            return 0.0
         per_point = int(per_point)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
     if not math.isfinite(lam) or lam <= 0 or per_point <= 0:
         return 0.0
@@ -110,9 +114,12 @@ def _int(stats, key):
     """A season count: missing, unparsable, non-finite or negative
     values are no count at all, never a negative score. A feed
     glitch that sent -2 appearances used to subtract points."""
+    raw = stats.get(key)
+    if isinstance(raw, bool):
+        return 0
     try:
-        value = float(stats.get(key) or 0)
-    except (TypeError, ValueError):
+        value = float(raw or 0)
+    except (TypeError, ValueError, OverflowError):
         return 0
     if not math.isfinite(value) or value <= 0:
         return 0
@@ -126,7 +133,8 @@ def fantasy_points(stats, position):
     Returns (total, breakdown) where breakdown maps each scoring
     action to its points, so the numbers can be checked.
     """
-    pos = position.upper() if isinstance(position, str) else ""
+    pos = position.strip().upper() if isinstance(position, str) else ""
+    pos = {"GK": "G", "DEF": "D", "MID": "M", "FWD": "F"}.get(pos, pos)
     if not isinstance(stats, dict):
         stats = {}
     apps = _int(stats, "appearances")
@@ -151,9 +159,11 @@ def fantasy_points(stats, position):
     breakdown["goals"] = _int(stats, "goals") * GOAL_POINTS.get(pos, 4)
     breakdown["assists"] = _int(stats, "assists") * 3
 
+    raw_cs = stats.get("clean_sheets")
     try:
-        clean_sheets = float(stats.get("clean_sheets") or 0)
-    except (TypeError, ValueError):
+        clean_sheets = 0.0 if isinstance(raw_cs, bool) \
+            else float(raw_cs or 0)
+    except (TypeError, ValueError, OverflowError):
         clean_sheets = 0.0
     if not math.isfinite(clean_sheets) or clean_sheets < 0:
         clean_sheets = 0.0

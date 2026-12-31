@@ -112,14 +112,24 @@ class PlayerSeasonStats:
     def per_90(self):
         """Goals/assists per 90 minutes, or None if the player has not
         played enough to rate."""
-        if not self.minutes or not math.isfinite(self.minutes):
+        def count(value):
+            if isinstance(value, bool):
+                return None
+            try:
+                number = float(value)
+            except (TypeError, ValueError, OverflowError):
+                return None
+            if not math.isfinite(number) or number < 0:
+                return None
+            return number
+
+        minutes = count(self.minutes)
+        if not minutes or minutes < 90:
             return None
-        if self.minutes < 90:
-            return None
-        factor = 90.0 / self.minutes
-        return {
-            "goals": self.goals * factor,
-            "assists": self.assists * factor,
-            "shots": self.shots * factor,
-            "shots_on_target": self.shots_on_target * factor,
-        }
+        values = {}
+        for key in ("goals", "assists", "shots", "shots_on_target"):
+            number = count(getattr(self, key))
+            if number is None:
+                return None
+            values[key] = number * 90.0 / minutes
+        return values
