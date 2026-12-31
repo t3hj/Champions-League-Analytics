@@ -154,5 +154,12 @@ class CliStaleWarningTest(unittest.TestCase):
                         "last_injuries_refresh": now}), "")
 
 
+class FutureCoverageLabelTest(unittest.TestCase):
+    def test_future_coverage_is_warned_not_fresh(self):
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("timestamped in the future", html)
+        self.assertIn("(coverage[scope] || {}).updated", html)
+
+
 if __name__ == "__main__":
     unittest.main()

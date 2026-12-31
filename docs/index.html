@@ -1709,8 +1709,12 @@ fetch("data.json?v=" + Date.now())
       // (same three-day threshold as the banner below).
       var plUpdated = Object.keys(coverageAll)
         .filter(function (scope) { return scope.indexOf("team:") === 0; })
-        .map(function (scope) { return new Date(coverageAll[scope].updated); })
-        .filter(function (at) { return !isNaN(at); })
+        .map(function (scope) {
+          return new Date((coverageAll[scope] || {}).updated);
+        })
+        .filter(function (at) {
+          return !isNaN(at) && at.getTime() - Date.now() <= 60 * 60 * 1000;
+        })
         .sort(function (a, b) { return b - a; })[0];
       gen.textContent += " · Premier League injury data as of " +
         (plUpdated || new Date(data.injuries_updated)).toLocaleString();
@@ -1719,6 +1723,7 @@ fetch("data.json?v=" + Date.now())
       } else {
         var leagueAt = new Date(leagueCov.updated);
         var leagueStale = isNaN(leagueAt) ||
+          leagueAt.getTime() - Date.now() > 60 * 60 * 1000 ||
           Date.now() - leagueAt.getTime() >= 3 * 24 * 60 * 60 * 1000;
         gen.textContent += " · Non-PL injury data as of " +
           leagueAt.toLocaleDateString() + (leagueStale ? " (stale)" : "");
@@ -1757,12 +1762,16 @@ fetch("data.json?v=" + Date.now())
       // FotMob): warn when any coverage scope is stale.
       var coverage = data.injury_coverage || {};
       var staleSources = Object.keys(coverage).filter(function (scope) {
-        var at = new Date(coverage[scope].updated);
-        return isNaN(at) || Date.now() - at.getTime() >= 3 * dayMs;
+        var at = new Date((coverage[scope] || {}).updated);
+        return isNaN(at) ||
+          at.getTime() - Date.now() > 60 * 60 * 1000 ||
+          Date.now() - at.getTime() >= 3 * dayMs;
       });
       staleSources.forEach(function (scope) {
-        var at = new Date(coverage[scope].updated);
+        var at = new Date((coverage[scope] || {}).updated);
         var age = isNaN(at) ? "an unknown age" :
+          at.getTime() - Date.now() > 60 * 60 * 1000
+            ? "timestamped in the future" :
           Math.floor((Date.now() - at.getTime()) / dayMs) + " days old";
         var label = scope.indexOf("league:") === 0
           ? "Non-Premier-League injury data"
