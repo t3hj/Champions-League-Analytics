@@ -129,11 +129,12 @@ def fantasy_points(stats, position):
     pos = (position or "").upper()
     apps = _int(stats, "appearances")
     starts = _int(stats, "starts")
-    if apps:
-        # Starts cannot exceed appearances; a feed that says
-        # otherwise would scale clean sheets past the recorded
-        # total and invent 60+ minute points.
-        starts = min(starts, apps)
+    # Starts cannot exceed appearances; a feed that says
+    # otherwise would scale clean sheets past the recorded
+    # total and invent 60+ minute points. Zero appearances
+    # included: 3 starts and 2 clean sheets with no appearances
+    # scored 11 points for a player who never played.
+    starts = min(starts, apps)
 
     breakdown = {}
     breakdown["appearances"] = apps * 1
@@ -152,6 +153,8 @@ def fantasy_points(stats, position):
         # not a 99-clean-sheet defender: cap at appearances
         # before scaling by starts.
         clean_sheets = min(clean_sheets, apps) * starts / apps
+    else:
+        clean_sheets = 0.0
     breakdown["clean sheets"] = round(
         clean_sheets * CLEAN_SHEET_POINTS.get(pos, 0), 1)
 

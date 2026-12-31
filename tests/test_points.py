@@ -125,5 +125,13 @@ class TestPointsHardening(unittest.TestCase):
         self.assertEqual(total, 30.0)
 
 
+
+    def test_no_appearances_no_sixty_minute_or_clean_sheet_points(self):
+        total, breakdown = fantasy_points(
+            {"appearances": 0, "starts": 3, "clean_sheets": 2}, "D")
+        self.assertEqual(total, 0)
+        self.assertEqual(breakdown, {})
+
+
 if __name__ == "__main__":
     unittest.main()
