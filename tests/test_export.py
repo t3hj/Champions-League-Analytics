@@ -13,6 +13,30 @@ from ucl.export import ExportError, build_payload, export_payload
 from ucl.store import Store
 
 
+def _seed_xi(store):
+    """Enough Real/Barcelona players to fill an XI: the export
+    guard now refuses to publish without one, and the shared
+    seed carries only two players."""
+    players = []
+    for i, pos in enumerate(
+            ["G", "D", "D", "D", "D", "M", "M", "M", "M", "F", "F"]):
+        players.append({
+            "espn_id": "xi%d" % i, "name": "XI Player %d" % i,
+            "position": pos,
+            "position_name": {"G": "Goalkeeper", "D": "Defender",
+                              "M": "Midfielder", "F": "Forward"}[pos],
+            "team_id": "86" if i % 2 else "83",
+            "jersey": i + 1, "age": 25})
+    store.upsert_players(players)
+    for player in players:
+        store.upsert_player_stats(player["espn_id"], {
+            "goals": 1, "assists": 1, "shots": 5,
+            "shots_on_target": 2, "appearances": 5,
+            "minutes": 450, "starts": 5, "recoveries": 10,
+            "clean_sheets": 1, "saves": 5,
+            "yellow_cards": 0, "red_cards": 0})
+
+
 class TestExport(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
@@ -41,6 +65,7 @@ class TestExport(unittest.TestCase):
         self.assertIn("fixture", payload["projections"][0])
 
     def test_export_writes_file(self):
+        _seed_xi(self.store)
         with tempfile.TemporaryDirectory() as tmpdir:
             output = Path(tmpdir) / "data.json"
             path, payload = export_payload(self.store, output)
@@ -58,6 +83,7 @@ class TestExport(unittest.TestCase):
             self.assertFalse(output.exists())
 
     def test_broken_export_does_not_overwrite_good_data(self):
+        _seed_xi(self.store)
         with tempfile.TemporaryDirectory() as tmpdir:
             output = Path(tmpdir) / "data.json"
             export_payload(self.store, output)
