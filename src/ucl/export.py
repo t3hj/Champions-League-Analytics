@@ -24,7 +24,9 @@ def build_payload(store):
     from .picks import watch_list
     from .project import rank_players, uefa_position
     from .scout import discipline, fixture_difficulty, injury_flag
-    from .xi import FORMATIONS, alternates, best_xi, gameweek_clusters
+    from .xi import (
+        FORMATIONS, _fixture_by_team, alternates, best_xi,
+        gameweek_clusters)
 
     clusters = gameweek_clusters(store, count=4)
     current = clusters[0] if clusters else None
@@ -247,10 +249,11 @@ def build_payload(store):
         "prices_available": False,
     }
     if current is not None:
-        fixture_by_team = {}
-        for fixture in current["fixtures"]:
-            fixture_by_team[str(fixture["home_id"])] = fixture
-            fixture_by_team[str(fixture["away_id"])] = fixture
+        # Earliest fixture per club, as in xi.py: overwriting
+        # priced a club on a stale second row in the same
+        # matchday, and the ranked list handed to best_xi
+        # carried that price into the XI.
+        fixture_by_team = _fixture_by_team(current)
         for entry in rank_players(
             store, limit=500, fixture_by_team=fixture_by_team
         ):
@@ -366,10 +369,7 @@ def build_payload(store):
         # One ranking per gameweek, reused for every formation
         # and the alternates instead of re-ranking the whole
         # pool 28 times per export.
-        fixture_by_team = {}
-        for fixture in cluster["fixtures"]:
-            fixture_by_team[str(fixture["home_id"])] = fixture
-            fixture_by_team[str(fixture["away_id"])] = fixture
+        fixture_by_team = _fixture_by_team(cluster)
         ranked = rank_players(
             store, limit=10000, fixture_by_team=fixture_by_team,
             # Later matchdays: today's OUT/ban/DOUBT is flagged
@@ -508,6 +508,13 @@ def _payload_problems(payload, existing):
             )
     elif not players:
         problems.append("player pool is empty")
+    if not payload.get("xi"):
+        # A first publish (or one over a corrupt predecessor)
+        # with a table and a pool but no XI published an empty
+        # headline XI; the shrink check above only fired when
+        # the previous export had one.
+        if "best XI is missing" not in problems:
+            problems.append("best XI is missing")
     return problems
 
 

@@ -316,6 +316,7 @@ class TestExportXi(unittest.TestCase):
         now = datetime.now(timezone.utc).isoformat()
         payload = {"table": [{"team": "A"}],
                    "players": [{"player_id": "1"}],
+                   "xi": {"formation": "4-3-3"},
                    "generated_at": now}
         # A list predecessor crashed .get; a string "table"
         # counted its characters as teams in the shrink check.
@@ -334,6 +335,19 @@ class TestExportXi(unittest.TestCase):
         self.assertTrue(any("same team" in p for p in problems))
         self.assertTrue(any("same player" in p for p in problems))
 
+
+    def test_no_xi_never_publishes_even_without_a_predecessor(self):
+        from datetime import datetime, timezone
+
+        from ucl.export import _payload_problems
+
+        now = datetime.now(timezone.utc).isoformat()
+        payload = {"table": [{"team": "A"}],
+                   "players": [{"player_id": "1"}],
+                   "generated_at": now}
+        for existing in (None, ["corrupt"]):
+            problems = _payload_problems(payload, existing)
+            self.assertIn("best XI is missing", problems)
 
 if __name__ == "__main__":
     unittest.main()
