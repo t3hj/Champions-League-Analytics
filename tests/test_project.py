@@ -606,6 +606,16 @@ class TestShrinkageAndAvailability(unittest.TestCase):
         # Proven output over 540 minutes stays high.
         self.assertGreater(shrunk_per90(6, 540, "F", "goals"), 0.6)
 
+    def test_corrupt_total_cannot_price_a_twenty_goal_forward(self):
+        from ucl.project import shrunk_per90
+        # 99 goals in 90 minutes shrank to 20 per 90 and
+        # named him captain of every XI.
+        self.assertLessEqual(shrunk_per90(99, 90, "F", "goals"), 2.0)
+        self.assertLessEqual(
+            shrunk_per90(99, 90, "D", "yellow_cards"), 2.0)
+        self.assertLessEqual(
+            shrunk_per90(9999, 90, "M", "recoveries"), 25.0)
+
     def test_appearance_probability_uses_minutes(self):
         regular = appearance_probability(
             {"appearances": 6, "starts": 6, "minutes": 520})

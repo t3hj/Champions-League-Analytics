@@ -303,11 +303,23 @@ POSITION_PRIORS = {
 }
 
 
+# Plausible per-90 ceilings. Shrinkage alone does not tame a
+# corrupt total: 99 goals in 90 minutes shrank to a 20-per-90
+# forward and named him captain of every XI, and 99 yellows
+# priced a -20 card term. The caps sit far above real rates
+# (the best forwards sustain about a goal a game), so only
+# feed glitches are trimmed.
+RATE_CAPS = {"goals": 2.0, "assists": 2.0, "saves": 15.0,
+             "recoveries": 25.0, "yellow_cards": 2.0,
+             "red_cards": 1.0}
+
+
 def shrunk_per90(total, minutes, position, key):
     """Per-90 rate shrunk towards the positional prior."""
     prior = POSITION_PRIORS.get(position, POSITION_PRIORS["M"])[key]
     nineties = _count(minutes) / 90.0
-    return (_whole_count(total) + prior * PRIOR_90S) / (nineties + PRIOR_90S)
+    rate = (_whole_count(total) + prior * PRIOR_90S) / (nineties + PRIOR_90S)
+    return min(rate, RATE_CAPS.get(key, rate))
 
 
 def league_averages(store, league="uefa.champions", cache=None):
