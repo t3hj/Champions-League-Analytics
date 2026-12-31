@@ -258,6 +258,32 @@ class TestGameweeks(unittest.TestCase):
             alternates(self.store, gameweek=0, ranked=[]),
             {"G": [], "D": [], "M": [], "F": []})
 
+    def test_best_xi_fourth_gameweek(self):
+        # The export asks for four clusters; best_xi used to
+        # re-derive only three, so gameweek 3 came back None and
+        # the fourth matchday vanished from the dashboard.
+        for week, date in ((2, "2027-02-16"), (3, "2027-03-09")):
+            self.store.upsert_matches([
+                {"espn_id": f"h{week}a", "league": "uefa.champions",
+                 "date": f"{date}T20:00Z", "home_id": "86",
+                 "home_name": "Real Madrid", "home_score": None,
+                 "away_id": "148", "away_name": "PSV Eindhoven",
+                 "away_score": None, "state": "pre",
+                 "round": "League Phase"},
+                {"espn_id": f"h{week}b", "league": "uefa.champions",
+                 "date": f"{date}T20:00Z", "home_id": "83",
+                 "home_name": "Barcelona", "home_score": None,
+                 "away_id": "359", "away_name": "Arsenal",
+                 "away_score": None, "state": "pre",
+                 "round": "League Phase"},
+            ])
+        self.store.commit()
+        xi = best_xi(self.store, formation="4-3-3", gameweek=3)
+        self.assertIsNotNone(xi)
+        self.assertEqual(len(xi["players"]), 11)
+        alts = alternates(self.store, gameweek=3, per_position=2)
+        self.assertGreater(len(alts["F"]), 0)
+
     def test_best_xi_out_of_range(self):
         self.assertIsNone(best_xi(self.store, gameweek=5))
 

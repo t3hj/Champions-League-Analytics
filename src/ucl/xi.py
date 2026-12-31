@@ -403,7 +403,11 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
             f"Unknown formation '{formation}'. "
             f"Choose from: {', '.join(FORMATIONS)}"
         )
-    clusters = gameweek_clusters(store)
+    # Ask for enough clusters to reach this gameweek: the
+    # export builds four (this matchday plus three), and the
+    # default of three made gameweek 3 return None, silently
+    # dropping the fourth matchday from the dashboard.
+    clusters = gameweek_clusters(store, count=max(3, gameweek + 1))
     if gameweek < 0 or gameweek >= len(clusters):
         return None
     cluster = clusters[gameweek]
@@ -515,7 +519,11 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
     """Top alternatives per position for the given gameweek, for
     swapping players on the dashboard. Returns
     {position: [{player, team, expected_points, reason}]}."""
-    clusters = gameweek_clusters(store)
+    # Ask for enough clusters to reach this gameweek: the
+    # export builds four (this matchday plus three), and the
+    # default of three made gameweek 3 return None, silently
+    # dropping the fourth matchday from the dashboard.
+    clusters = gameweek_clusters(store, count=max(3, gameweek + 1))
     if gameweek < 0 or gameweek >= len(clusters):
         return {}
     cluster = clusters[gameweek]
