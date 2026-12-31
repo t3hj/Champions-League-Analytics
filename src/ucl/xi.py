@@ -396,8 +396,21 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
             if _points(entry) is None:
                 continue
             espn_id = (entry.get("player") or {}).get("espn_id")
-            player_id = (str(espn_id) if espn_id is not None
-                         and str(espn_id) != "" else str(id(entry)))
+            if espn_id is not None and str(espn_id) != "":
+                player_id = ("id", str(espn_id))
+            else:
+                # No id is not a shared identity either: keying
+                # on the row object let the same id-less player
+                # fill two slots, while keying on "None" (the
+                # forced-captain exclusion below) barred every
+                # id-less player from the rest of the XI. Name
+                # plus club is who he is when no id is carried.
+                name = (entry.get("player") or {}).get("name")
+                player_id = (
+                    ("name", str(name).strip().casefold(),
+                     _club_key(entry))
+                    if isinstance(name, str) and name.strip()
+                    else ("row", id(entry)))
             current = best_by_player.get(player_id)
             if current is None \
                     or _points(entry) > _points(current[1]):
@@ -410,13 +423,20 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
         _club_key(entry)
         for entries in by_position.values() for entry in entries
     })
+    def _excluded(entry):
+        if id(entry) in exclude_ids:
+            return True
+        espn_id = (entry.get("player") or {}).get("espn_id")
+        # str(None) is "None": excluding an id-less captain by
+        # that string barred every other id-less player too.
+        return (espn_id is not None and str(espn_id) != ""
+                and str(espn_id) in exclude_ids)
+
     players = [
         (pos, entry)
         for pos in ("G", "D", "M", "F")
         for entry in by_position.get(pos, [])
-        if id(entry) not in exclude_ids
-        and str((entry.get("player") or {}).get("espn_id"))
-        not in exclude_ids
+        if not _excluded(entry)
     ]
     # Node ids: 0 source, 1 sink, then clubs, players, positions.
     club_node = {club: 2 + i for i, club in enumerate(clubs)}
@@ -526,13 +546,13 @@ def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
             rest_counts[pos] -= 1
             club_caps = {
                 _club_key(entry): max(0, max_per_club - 1)}
+            captain_id = (entry.get("player") or {}).get("espn_id")
             rest = _exact_pick(
                 by_position, rest_counts, max_per_club=max_per_club,
                 club_caps=club_caps,
-                exclude_ids={
-                    id(entry),
-                    str((entry.get("player") or {}).get("espn_id")),
-                })
+                exclude_ids={id(entry)} | (
+                    {str(captain_id)} if captain_id is not None
+                    and str(captain_id) != "" else set()))
             if rest is None:
                 continue
             pick = rest + [{

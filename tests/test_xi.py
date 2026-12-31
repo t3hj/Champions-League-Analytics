@@ -736,6 +736,38 @@ class TestExactPickRound23(unittest.TestCase):
             sorted(c["entry"]["player"]["espn_id"] for c in picked),
             [0, 3])
 
+    def test_idless_captain_does_not_bar_other_idless_players(self):
+        # The star has no id and is squeezed out of the
+        # sum-optimal XI by his club's cap. Forcing him in
+        # excluded "None", which barred the other id-less
+        # midfielders from the rest of the pick, so the
+        # captain XI was never found at all.
+        def entry(name, points, club, pid=None):
+            return {"player": {"espn_id": pid, "name": name,
+                               "team_id": club},
+                    "team_name": club, "expected_points": points}
+
+        by_position = {
+            "G": [entry("g", 1, "c1", 1)],
+            "D": [entry("d0", 9, "starclub", 10),
+                  entry("d1", 9, "starclub", 11),
+                  entry("d2", 9, "starclub", 12),
+                  entry("d3", 5, "c5", 13),
+                  entry("d4", 0, "c6", 14)],
+            "M": [entry("star", 10, "starclub"),
+                  entry("m2", 5, "c9"), entry("m3", 5, "c10"),
+                  entry("m4", 1, "c11", 20)],
+            "F": [entry("f0", 5, "cf0", 30),
+                  entry("f1", 5, "cf1", 31),
+                  entry("f2", 5, "cf2", 32)],
+        }
+        picked = _best_pick_with_captain(
+            by_position, {"G": 1, "D": 4, "M": 3, "F": 3})
+        names = [c["entry"]["player"]["name"] for c in picked]
+        self.assertIn("star", names)
+        self.assertIn("m2", names)
+        self.assertIn("m3", names)
+
     def test_captain_pick_matches_brute_force_on_seeded_pools(self):
         # The forced-captain shortcut claims exactness; check it
         # against every legal XI on seeded small pools.
