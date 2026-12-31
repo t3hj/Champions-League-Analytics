@@ -186,5 +186,14 @@ class TestCorruptCounts(unittest.TestCase):
         self.assertNotIn("goals", breakdown)
 
 
+    def test_card_counts_are_bounded_by_appearances(self):
+        total, breakdown = fantasy_points(
+            {"appearances": 1, "starts": 1, "yellow_cards": 99,
+             "red_cards": 99}, "F")
+        self.assertEqual(breakdown["yellow cards"], -2)
+        self.assertEqual(breakdown["red cards"], -3)
+        self.assertEqual(total, -3)
+
+
 if __name__ == "__main__":
     unittest.main()

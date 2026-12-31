@@ -196,8 +196,14 @@ def fantasy_points(stats, position):
 
     if pos in ("G", "D"):
         breakdown["goals conceded"] = -floored_total("goals_conceded", 2)
-    breakdown["yellow cards"] = -_int(stats, "yellow_cards")
-    breakdown["red cards"] = -_int(stats, "red_cards") * 3
+    # Cards are bounded by appearances: at most two yellows
+    # (the second is the red) and one red per match. A feed
+    # glitch recording 99 of each in one appearance scored
+    # -396 card points and buried the player.
+    breakdown["yellow cards"] = -min(
+        _int(stats, "yellow_cards"), 2 * apps)
+    breakdown["red cards"] = -min(
+        _int(stats, "red_cards"), apps) * 3
     breakdown["own goals"] = -_int(stats, "own_goals") * 2
     breakdown["penalties missed"] = -_int(stats, "penalties_missed") * 2
 
