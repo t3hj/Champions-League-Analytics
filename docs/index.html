@@ -772,10 +772,10 @@ function showSwap(index) {
       // Block the swap if it would put 4 players from one club in the XI.
       var counts = {};
       workingXi.players.forEach(function (p, i) {
-        if (i === index) return;
+        if (i === index || !p.team || p.team === "?") return;
         counts[p.team] = (counts[p.team] || 0) + 1;
       });
-      if ((counts[alt.team] || 0) >= 3) {
+      if (alt.team && alt.team !== "?" && (counts[alt.team] || 0) >= 3) {
         document.getElementById("swap-note").textContent =
           "Can't swap in " + alt.player + " — that would be 4 players from " + alt.team + " (max 3).";
         return;
@@ -918,8 +918,10 @@ function fantasyLoad() {
         return;
       }
       if (!Array.isArray(rec.xi)) rec.xi = [];
-      rec.xi = rec.xi.filter(function (n) {
-        return typeof n === "string" && n;
+      rec.xi = rec.xi.filter(function (n, i) {
+        // A duplicated starter counted twice in the XI total
+        // and left a real starter on the bench.
+        return typeof n === "string" && n && rec.xi.indexOf(n) === i;
       });
       if (!Array.isArray(rec.transfers)) rec.transfers = [];
       rec.transfers = rec.transfers.filter(function (t) {
@@ -1158,9 +1160,14 @@ function renderFantasy() {
         // same-name players built a squad its own validator
         // then rejected as a duplicate.
         if (pickedNames[x.player]) return;
+        if (F_SQUAD_COUNTS[x.position] === undefined) return;
         if (counts[x.position] >= F_SQUAD_COUNTS[x.position]) return;
-        if ((clubs[x.team] || 0) >= F_MAX_PER_CLUB) return;
-        counts[x.position]++; clubs[x.team] = (clubs[x.team] || 0) + 1;
+        if (x.team && x.team !== "?" &&
+            (clubs[x.team] || 0) >= F_MAX_PER_CLUB) return;
+        counts[x.position]++;
+        if (x.team && x.team !== "?") {
+          clubs[x.team] = (clubs[x.team] || 0) + 1;
+        }
         pickedNames[x.player] = true;
         picked.push({ name: x.player, position: x.position, team: x.team });
       });
@@ -1226,7 +1233,12 @@ var F_FORMATIONS = {
   "3-5-2": { G: 1, D: 3, M: 5, F: 2 },
   "4-2-3-1": { G: 1, D: 4, M: 5, F: 1 },
   "3-4-3": { G: 1, D: 3, M: 4, F: 3 },
-  "5-3-2": { G: 1, D: 5, M: 3, F: 2 }
+  "5-3-2": { G: 1, D: 5, M: 3, F: 2 },
+  // The two legal shapes xi.py already offers for the headline
+  // XI: without them his own squad could not be set up 5-4-1 or
+  // 5-2-3 at all, however the projections fell.
+  "5-4-1": { G: 1, D: 5, M: 4, F: 1 },
+  "5-2-3": { G: 1, D: 5, M: 2, F: 3 }
 };
 
 function fantasyMatchday() {
@@ -1345,7 +1357,9 @@ function fantasyDoTransfer(rec, outName, inName) {
   if (entry.position !== out.position) return "Transfers are like for like — pick a " + out.position + ".";
   if (FSTATE.squad.some(function (s) { return s.name === inName; })) return inName + " is already in your squad.";
   var clubCount = 0;
-  FSTATE.squad.forEach(function (s) { if (s.team === entry.team && s.name !== outName) clubCount += 1; });
+  if (entry.team && entry.team !== "?") {
+    FSTATE.squad.forEach(function (s) { if (s.team === entry.team && s.name !== outName) clubCount += 1; });
+  }
   if (clubCount >= F_MAX_PER_CLUB) return "That would be 4 players from " + entry.team + " (max 3).";
   FSTATE.squad = FSTATE.squad.map(function (s) {
     return s.name === outName ? { name: entry.player, position: entry.position, team: entry.team } : s;
@@ -1432,7 +1446,8 @@ function fantasySuggestions(rec) {
     var best = null;
     (DATA.players || []).forEach(function (p) {
       if (inSquad[p.player] || p.position !== pos) return;
-      if ((clubs[p.team] || 0) >= F_MAX_PER_CLUB) return;
+      if (p.team && p.team !== "?" &&
+          (clubs[p.team] || 0) >= F_MAX_PER_CLUB) return;
       if (p.discipline && p.discipline.suspended === true) return;
       if (typeof p.expected_points !== "number" ||
           !isFinite(p.expected_points)) return;
@@ -1476,11 +1491,23 @@ function fantasySuggestions(rec) {
     });
   });
   out.sort(function (a, b) { return b.gain - a.gain; });
+  // One suggestion per incoming player (mirror of
+  // fantasy.suggest_transfers): the same signing headed the
+  // list once per starter he could replace.
+  var seenIn = {};
+  out = out.filter(function (s) {
+    var key = s.in + "|" + s.inTeam;
+    if (seenIn[key]) return false;
+    seenIn[key] = true;
+    return true;
+  });
   return out.slice(0, 5);
 }
 
-// Best captain per day from his XI first, falling back to the
-// squad for a day no XI player plays. Needs matchday_dates and
+// Best captain per day from his XI. A bench player cannot be
+// captained, so a day no starter plays has no captain pick
+// until the XI changes — naming the best bench player read as
+// a pick that cannot be made. Needs matchday_dates and
 // per-player fixture_date from the export; returns null when the
 // data is absent (older exports), so the line is hidden.
 function fantasyBestCaptains(rec) {
@@ -1497,20 +1524,13 @@ function fantasyBestCaptains(rec) {
     return null;
   }
   var best = { tue: null, wed: null };
-  function consider(names, onlyDays) {
-    names.forEach(function (n) {
-      var day = dayOf(n);
-      if (!day) return;
-      if (onlyDays && onlyDays.indexOf(day) === -1) return;
-      var pts = fantasyPoolPoints(n) || 0;
-      if (!best[day] || pts > best[day].pts) best[day] = { name: n, pts: pts };
-    });
-  }
-  consider(rec.xi);
-  var missing = ["tue", "wed"].filter(function (d) { return !best[d]; });
-  if (missing.length) {
-    consider(FSTATE.squad.map(function (s) { return s.name; }), missing);
-  }
+  rec.xi.forEach(function (n) {
+    var day = dayOf(n);
+    if (!day || !fantasyAvailable(n)) return;
+    var pts = fantasyPoolPoints(n);
+    if (pts === null) return;
+    if (!best[day] || pts > best[day].pts) best[day] = { name: n, pts: pts };
+  });
   return best;
 }
 
@@ -1767,6 +1787,12 @@ function renderFantasyMatchday() {
         rec.chip = null;
         FSTATE.chipsUsed[chip] = null;
       } else {
+        // Switching chips within the matchday frees the chip
+        // that was active: it stayed marked used for a
+        // matchday it never played.
+        if (rec.chip && FSTATE.chipsUsed[rec.chip] === md) {
+          FSTATE.chipsUsed[rec.chip] = null;
+        }
         rec.chip = chip;
         FSTATE.chipsUsed[chip] = md;
       }
@@ -1776,6 +1802,11 @@ function renderFantasyMatchday() {
   });
   document.getElementById("fantasy-md-reset").addEventListener("click", function () {
     if (confirm("Reset Matchday " + md + "? Your XI, captains and chip for this matchday will be cleared. Transfers stay in your squad.")) {
+      // The reset hint promises the chip is cleared; the
+      // chipsUsed record kept it spent for the season.
+      ["wildcard", "limitless"].forEach(function (chip) {
+        if (FSTATE.chipsUsed[chip] === md) FSTATE.chipsUsed[chip] = null;
+      });
       delete FSTATE.matchdays[String(md)];
       fantasySave();
       renderFantasy();

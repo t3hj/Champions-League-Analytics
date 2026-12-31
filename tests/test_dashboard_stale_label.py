@@ -186,3 +186,25 @@ class DashboardControlsLabelTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DashboardRound20Test(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = INDEX.read_text(encoding="utf-8")
+
+    def test_own_squad_offers_every_legal_formation(self):
+        # xi.py offers eight shapes for the headline XI; the
+        # squad builder offered six, so 5-4-1 and 5-2-3 could
+        # not be set up for his own team at all.
+        self.assertIn('"5-4-1": { G: 1, D: 5, M: 4, F: 1 }', self.html)
+        self.assertIn('"5-2-3": { G: 1, D: 5, M: 2, F: 3 }', self.html)
+
+    def test_chip_switch_and_reset_free_the_chip(self):
+        self.assertIn("FSTATE.chipsUsed[rec.chip] = null", self.html)
+        self.assertIn("FSTATE.chipsUsed[chip] === md", self.html)
+
+    def test_best_captain_is_a_starter_who_can_play(self):
+        self.assertNotIn(
+            "consider(FSTATE.squad.map", self.html)
+        self.assertIn("!fantasyAvailable(n)", self.html)
