@@ -552,6 +552,14 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
             current_availability=(gameweek == 0))
     out = {"G": [], "D": [], "M": [], "F": []}
     for entry in ranked:
+        # Same availability rule as best_xi, applied here too:
+        # rank_players normally excludes OUT/SUSPENDED for the
+        # current matchday, but a ranked list handed in from
+        # elsewhere (or an older export) must not put a ruled-out
+        # player one swap away from the XI.
+        if gameweek == 0 and entry.get("injury_status") in (
+                "OUT", "SUSPENDED"):
+            continue
         pos = (entry["player"].get("position") or "").upper()
         if pos in out and len(out[pos]) < per_position:
             out[pos].append(

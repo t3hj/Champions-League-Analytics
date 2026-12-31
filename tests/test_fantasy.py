@@ -243,6 +243,15 @@ class TestSuggestions(unittest.TestCase):
         self.assertEqual(out[0]["bench_alternative"], "FW Three")
         self.assertEqual(out[0]["baseline_points"], 8.6)
 
+    def test_out_player_never_suggested(self):
+        squad = _valid_squad()
+        pool = self._pool() + [
+            {"player": "FW Out", "position": "F", "team": "Inter",
+             "expected_points": 12.0, "injury_status": "OUT"},
+        ]
+        out = suggest_transfers(squad, pool, ["FW One"])
+        self.assertEqual(out[0]["in"], "FW Star")
+
     def test_player_missing_from_pool_skipped(self):
         squad = _valid_squad()
         self.assertEqual(suggest_transfers(squad, self._pool(), ["Ghost"]), [])

@@ -237,6 +237,11 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             disc = entry.get("discipline") or {}
             if disc.get("suspended"):
                 continue
+            if entry.get("injury_status") in ("OUT", "SUSPENDED"):
+                # The export pool excludes them; a pool handed in
+                # from elsewhere must not suggest a ruled-out
+                # player as the upgrade.
+                continue
             if best is None or entry["expected_points"] > best["expected_points"]:
                 best = entry
         if best is None:

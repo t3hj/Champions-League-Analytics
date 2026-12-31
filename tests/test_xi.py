@@ -300,6 +300,21 @@ class TestGameweeks(unittest.TestCase):
             alts["F"][0]["expected_points"], alts["F"][-1]["expected_points"]
         )
 
+    def test_alternates_skip_out_players_in_a_handed_in_ranking(self):
+        def entry(name, status):
+            return {
+                "player": {"name": name, "espn_id": name,
+                           "position": "F", "team_id": "1"},
+                "team_name": "Inter", "expected_points": 9.0,
+                "stats": {}, "fixture": None,
+                "injury_status": status, "injury_detail": "Ankle",
+            }
+        ranked = [entry("Out Star", "OUT"), entry("Fit Star", None)]
+        alts = alternates(self.store, gameweek=0, ranked=ranked)
+        self.assertEqual([a["player"] for a in alts["F"]], ["Fit Star"])
+        later = alternates(self.store, gameweek=1, ranked=ranked)
+        self.assertEqual(len(later["F"]), 2)
+
     def test_out_player_excluded_from_xi(self):
         # Mbappé is the top forward in this seed; mark him OUT and
         # the XI must pick someone else (and a new captain).
