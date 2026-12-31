@@ -274,5 +274,39 @@ class TestIdentityCollisions(unittest.TestCase):
             [p["name"] for p in replaced], ["New", "Pedrinho"])
 
 
+    def test_suggestions_tell_same_name_players_apart(self):
+        # The starter Pedrinho (A, 3.0) was priced as his
+        # namesake (C, 9.0) by the name-keyed pool, and the
+        # namesake could never be suggested: no suggestion at
+        # all came out of a 6-point upgrade.
+        squad = [
+            {"name": "Pedrinho", "position": "M", "team": "A",
+             "player_id": "1"},
+            {"name": "Bench Mid", "position": "M", "team": "B",
+             "player_id": "2"},
+        ]
+        pool = [
+            {"player": "Pedrinho", "player_id": "1", "position": "M",
+             "team": "A", "expected_points": 3.0},
+            {"player": "Pedrinho", "player_id": "9", "position": "M",
+             "team": "C", "expected_points": 9.0},
+            {"player": "Bench Mid", "player_id": "2", "position": "M",
+             "team": "B", "expected_points": 2.0},
+        ]
+        out = suggest_transfers(squad, pool, ["Pedrinho"])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["in_id"], "9")
+        self.assertEqual(out[0]["in_team"], "C")
+        self.assertEqual(out[0]["gain"], 6.0)
+
+    def test_unknown_club_is_not_one_big_club(self):
+        squad = [
+            {"name": "P%d" % i, "position": pos, "team": None}
+            for i, pos in enumerate(
+                ["G", "G"] + ["D"] * 5 + ["M"] * 5 + ["F"] * 3)
+        ]
+        self.assertEqual(validate_squad(squad), [])
+
+
 if __name__ == "__main__":
     unittest.main()

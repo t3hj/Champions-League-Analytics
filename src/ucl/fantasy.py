@@ -108,8 +108,11 @@ def validate_squad(squad):
             )
     clubs = {}
     for player in squad:
-        team = player.get("team") or "?"
-        clubs[team] = clubs.get(team, 0) + 1
+        # An unknown club is not a club: counting every "?" as
+        # one team failed a legal squad for a data gap.
+        team = player.get("team")
+        if team:
+            clubs[team] = clubs.get(team, 0) + 1
     for team, count in sorted(clubs.items()):
         if count > MAX_PER_CLUB:
             errors.append(
@@ -267,22 +270,61 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             return None
         return value if math.isfinite(value) else None
 
-    in_squad = {p.get("name") for p in squad}
-    points = {}
-    for entry in pool:
-        if _points(entry) is None:
-            continue
-        points[entry["player"]] = entry
+    # Identity, not name alone: two Pedrinhos at different clubs
+    # are two footballers. Keying the pool by name let the second
+    # overwrite the first, so the starter was priced as his
+    # namesake and neither could ever be suggested.
+    def _pool_id(entry):
+        return entry.get("player_id") or entry.get("id")
+
+    def _matches(squad_player, entry):
+        squad_id = squad_player.get("player_id") or squad_player.get("id")
+        entry_id = _pool_id(entry)
+        if squad_id and entry_id:
+            return str(squad_id) == str(entry_id)
+        name = squad_player.get("name") or squad_player.get("player")
+        if name != entry.get("player"):
+            return False
+        # No ids to separate them: same name at a different club
+        # is a different player when both clubs are known.
+        squad_team = squad_player.get("team")
+        entry_team = entry.get("team")
+        return not (squad_team and entry_team
+                    and squad_team != entry_team)
+
+    def _pool_entry_for(squad_player):
+        for entry in pool:
+            if _points(entry) is not None and _matches(squad_player, entry):
+                return entry
+        return None
+
+    # The XI as squad entries (first name match each), so a
+    # same-name bench player still counts as bench cover.
+    xi_entries = []
+    for xi_name in xi_names:
+        match = next(
+            (p for p in squad
+             if (p.get("name") or p.get("player")) == xi_name
+             and p not in xi_entries), None)
+        if match is not None:
+            xi_entries.append(match)
     suggestions = []
     for name in xi_names:
-        mine = points.get(name)
+        starter = next(
+            (p for p in squad
+             if (p.get("name") or p.get("player")) == name), None)
+        mine = (_pool_entry_for(starter) if starter is not None
+                else next((e for e in pool
+                           if e.get("player") == name
+                           and _points(e) is not None), None))
         if mine is None:
             continue
         pos = (mine.get("position") or "").upper()
-        # Club counts after the outgoing player leaves the squad.
+        # Club counts after the outgoing player leaves the squad:
+        # only him, not every squad player who shares his name.
         clubs = {}
         for player in squad:
-            if player.get("name") == name:
+            if player is starter:
                 continue
             team = player.get("team") or "?"
             clubs[team] = clubs.get(team, 0) + 1
@@ -290,7 +332,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         for entry in pool:
             if _points(entry) is None:
                 continue
-            if entry["player"] in in_squad:
+            if any(_matches(p, entry) for p in squad):
                 continue
             if (entry.get("position") or "").upper() != pos:
                 continue
@@ -310,9 +352,9 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             continue
         bench_best = None
         for player in squad:
-            if player.get("name") in xi_names:
+            if any(player is xi_player for xi_player in xi_entries):
                 continue
-            entry = points.get(player.get("name"))
+            entry = _pool_entry_for(player)
             if entry is None:
                 continue
             if (entry.get("position") or "").upper() != pos:
@@ -333,7 +375,14 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         suggestions.append(
             {
                 "out": name,
+                "out_id": (str(starter.get("player_id")
+                               or starter.get("id"))
+                           if starter is not None
+                           and (starter.get("player_id")
+                                or starter.get("id")) else None),
                 "in": best["player"],
+                "in_id": (str(_pool_id(best))
+                          if _pool_id(best) else None),
                 "gain": gain,
                 "in_points": best["expected_points"],
                 "out_points": mine["expected_points"],
