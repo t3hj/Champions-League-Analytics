@@ -53,6 +53,14 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     generated_at = _parse_time(data.get("generated_at"))
     if generated_at is None:
         problems.append("generated_at is missing or unparseable")
+    elif generated_at - now > timedelta(hours=1):
+        # A future timestamp is a broken clock or a hand-edited
+        # file, not fresh data — the age check below would wave
+        # it through as brand new forever.
+        problems.append(
+            f"generated_at {data.get('generated_at')} is in the "
+            "future — the export timestamp cannot be trusted"
+        )
     elif now - generated_at > timedelta(hours=max_age_hours):
         problems.append(
             f"generated_at {data.get('generated_at')} is more than "
@@ -73,6 +81,18 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
         problems.append(f"best XI has {len(xi_players)} players, expected 11")
     if xi_players and xi.get("captain") not in {p.get("player") for p in xi_players}:
         problems.append("best XI captain is not in the XI")
+    # The headline total must be the XI sum plus the captain's
+    # extra copy — the comment above always claimed this check.
+    if xi_players and xi.get("total_points") is not None:
+        xi_sum = sum(p.get("expected_points") or 0 for p in xi_players)
+        captain_pts = next(
+            (p.get("expected_points") or 0 for p in xi_players
+             if p.get("player") == xi.get("captain")), 0)
+        if abs(xi["total_points"] - (xi_sum + captain_pts)) > 0.05:
+            problems.append(
+                f"best XI total {xi['total_points']} does not match "
+                f"XI sum {round(xi_sum, 2)} + captain {captain_pts}"
+            )
     # Absurd projections signal a model/data break, not a pick.
     top = max((p.get("expected_points") or 0) for p in players) if players else 0
     if top > 14:
@@ -84,9 +104,18 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     proj = [w.get("player") for w in (data.get("projections") or [])[:len(watch)]]
     if watch and watch == proj:
         warnings.append("watch list duplicates the projections list")
+    # Match ruled-out players by ID where the export carries one:
+    # names collide (two Pedrinhos), so a name match can fail a
+    # good export or pass a bad one.
+    pool_ids = {str(p.get("player_id")) for p in players if p.get("player_id")}
     in_pool = {p.get("player") for p in players}
     for ruled in data.get("ruled_out") or []:
-        if ruled.get("player") in in_pool:
+        ruled_id = ruled.get("player_id")
+        still_in = (
+            str(ruled_id) in pool_ids if ruled_id
+            else ruled.get("player") in in_pool
+        )
+        if still_in:
             problems.append(
                 f"{ruled.get('player')} is ruled out but still "
                 "in the pool"
@@ -96,6 +125,11 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     if injuries_at is None:
         warnings.append(
             "injuries_updated is missing — injury data did not land"
+        )
+    elif injuries_at - now > timedelta(hours=1):
+        warnings.append(
+            f"injury data timestamp {data.get('injuries_updated')} "
+            "is in the future and cannot be trusted"
         )
     elif now - injuries_at > timedelta(hours=injuries_max_age_hours):
         warnings.append(
