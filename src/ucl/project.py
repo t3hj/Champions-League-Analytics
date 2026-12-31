@@ -370,7 +370,10 @@ def next_fixture(store, team_id, league="uefa.champions"):
     ]
     if not upcoming:
         return None
-    upcoming.sort(key=lambda m: m.get("date") or "")
+    # Undated fixtures sort last: "" sorted first, so a fixture
+    # with no date was priced as the next match ahead of the
+    # dated one actually coming up.
+    upcoming.sort(key=lambda m: (not m.get("date"), m.get("date") or ""))
     return upcoming[0]
 
 

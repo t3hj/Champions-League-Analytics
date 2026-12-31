@@ -416,7 +416,10 @@ def fixture_difficulty(store, team_id, count=3):
         m for m in store.matches_for_team(team_id, league=UCL)
         if m.get("state") in (None, "pre")
     ]
-    upcoming.sort(key=lambda m: m.get("date") or "")
+    # Undated fixtures sort last: "" sorted first, so a fixture
+    # with no date was priced as the next match ahead of the
+    # dated one actually coming up.
+    upcoming.sort(key=lambda m: (not m.get("date"), m.get("date") or ""))
     for match in upcoming[:count]:
         if str(match["home_id"]) == str(team_id):
             opponent_id, is_home = match["away_id"], True

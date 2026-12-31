@@ -370,6 +370,21 @@ class TestProjection(unittest.TestCase):
         self.assertGreater(strong["saves"], weak["saves"])
 
 
+
+    def test_undated_fixture_is_not_the_next_fixture(self):
+        class FakeStore:
+            def matches_for_team(self, team_id, league=None):
+                return [
+                    {"espn_id": "dated", "date": "2027-01-20",
+                     "state": "pre", "home_id": "1", "away_id": "2"},
+                    {"espn_id": "undated", "date": None,
+                     "state": "pre", "home_id": "1", "away_id": "3"},
+                ]
+
+        self.assertEqual(
+            next_fixture(FakeStore(), "1")["espn_id"], "dated")
+
+
 if __name__ == "__main__":
     unittest.main()
 
