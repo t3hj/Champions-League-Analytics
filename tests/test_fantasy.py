@@ -257,5 +257,22 @@ class TestSuggestions(unittest.TestCase):
         self.assertEqual(suggest_transfers(squad, self._pool(), ["Ghost"]), [])
 
 
+class TestIdentityCollisions(unittest.TestCase):
+    def test_same_name_different_clubs_are_two_players(self):
+        squad = [
+            {"name": "Pedrinho", "position": "M", "team": "A",
+             "player_id": "1"},
+            {"name": "Pedrinho", "position": "M", "team": "B",
+             "player_id": "2"},
+        ]
+        errors = validate_squad(squad)
+        self.assertFalse(any("twice" in e for e in errors))
+        replaced = apply_transfer(
+            squad, "Pedrinho",
+            {"name": "New", "position": "M", "team": "C"})
+        self.assertEqual(
+            [p["name"] for p in replaced], ["New", "Pedrinho"])
+
+
 if __name__ == "__main__":
     unittest.main()

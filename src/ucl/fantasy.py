@@ -49,14 +49,40 @@ def _norm_position(player):
     return (player.get("position") or "").upper()
 
 
+def _identity(player):
+    """Who a squad/pool entry is. Names collide — two Pedrinhos
+    play in this competition — so identity is the player id
+    when carried, else name plus club. Name alone called the
+    second Pedrinho a duplicate and a transfer out replaced
+    both of them."""
+    player_id = player.get("player_id") or player.get("id")
+    if player_id:
+        return ("id", str(player_id))
+    # Without an id, name alone: the same name at another club
+    # may be the same player after a transfer, and treating him
+    # as a second footballer would duplicate him.
+    name = player.get("name") or player.get("player")
+    return ("name", name)
+
+
+def _same_player(a, b):
+    if _identity(a) == _identity(b):
+        return True
+    # One side may carry an id the other lacks; name plus club
+    # still identifies the same footballer.
+    a_name = a.get("name") or a.get("player")
+    b_name = b.get("name") or b.get("player")
+    return bool(a_name) and a_name == b_name
+
+
 def validate_squad(squad):
     """Check a 15-player squad against the league-phase rules.
     `squad` is a list of dicts with "name", "position" and "team".
     Returns a list of error strings (empty when the squad is valid).
     Budget is deliberately not checked — there are no real prices."""
     errors = []
-    names = [p.get("name") for p in squad]
-    if len(names) != len(set(names)):
+    identities = [_identity(p) for p in squad]
+    if len(identities) != len(set(identities)):
         errors.append("The squad has a player twice.")
     if len(squad) != SQUAD_SIZE:
         errors.append(
@@ -141,10 +167,15 @@ def free_transfers(prev_record):
     already, so there is no unused free transfer to roll over."""
     if not prev_record:
         return FREE_TRANSFERS
-    if prev_record.get("chip"):
+    if prev_record.get("chip") in CHIPS:
         return FREE_TRANSFERS
-    used = int(prev_record.get("transfers_used") or 0)
-    available = int(prev_record.get("free_available") or FREE_TRANSFERS)
+    try:
+        used = max(0, int(prev_record.get("transfers_used") or 0))
+        available = int(
+            prev_record.get("free_available") or FREE_TRANSFERS)
+    except (TypeError, ValueError):
+        return FREE_TRANSFERS
+    available = max(0, min(FREE_TRANSFERS + MAX_ROLLED, available))
     rolled = MAX_ROLLED if used < available else 0
     return FREE_TRANSFERS + rolled
 
@@ -155,7 +186,11 @@ def transfer_cost(n_transfers, free_available, chip=None):
     makes every transfer that matchday free."""
     if chip in CHIPS:
         return 0
-    extra = max(0, int(n_transfers) - int(free_available))
+    try:
+        extra = max(0, max(0, int(n_transfers))
+                    - max(0, int(free_available)))
+    except (TypeError, ValueError):
+        extra = 0
     return extra * EXTRA_TRANSFER_COST
 
 
@@ -164,7 +199,13 @@ def projected_total(xi_points, captain_points):
     plus the captain's points again (the captain scores double).
     `xi_points` is the sum of the XI's expected points and
     `captain_points` the captain's expected points."""
-    return round(float(xi_points) + float(captain_points), 2)
+    import math
+
+    try:
+        total = float(xi_points) + float(captain_points)
+    except (TypeError, ValueError):
+        return 0.0
+    return round(total, 2) if math.isfinite(total) else 0.0
 
 
 def apply_transfer(squad, out_name, in_player):
@@ -182,9 +223,17 @@ def apply_transfer(squad, out_name, in_player):
             f"{_norm_position(in_player)}; {out_name} is a "
             f"{_norm_position(out)} — transfers are like for like."
         )
-    if any(p.get("name") == in_player.get("name") for p in squad):
+    if any(_same_player(p, in_player) for p in squad):
         raise ValueError(f"{in_player.get('name')} is already in the squad.")
-    return [in_player if p.get("name") == out_name else p for p in squad]
+    replaced = []
+    done = False
+    for player in squad:
+        if not done and player.get("name") == out_name:
+            replaced.append(in_player)
+            done = True
+        else:
+            replaced.append(player)
+    return replaced
 
 
 def suggest_transfers(squad, pool, xi_names, limit=5):
@@ -209,9 +258,20 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     above the starter, starting him is free and a transfer only
     gains the excess over him. Gain is one matchday, gross:
     before any -4 transfer cost and before captain effects."""
+    import math
+
+    def _points(entry):
+        try:
+            value = float(entry.get("expected_points"))
+        except (TypeError, ValueError):
+            return None
+        return value if math.isfinite(value) else None
+
     in_squad = {p.get("name") for p in squad}
     points = {}
     for entry in pool:
+        if _points(entry) is None:
+            continue
         points[entry["player"]] = entry
     suggestions = []
     for name in xi_names:
@@ -228,6 +288,8 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             clubs[team] = clubs.get(team, 0) + 1
         best = None
         for entry in pool:
+            if _points(entry) is None:
+                continue
             if entry["player"] in in_squad:
                 continue
             if (entry.get("position") or "").upper() != pos:
@@ -282,4 +344,4 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             }
         )
     suggestions.sort(key=lambda s: s["gain"], reverse=True)
-    return suggestions[:limit]
+    return suggestions[:max(0, limit)]
