@@ -338,6 +338,24 @@ class TestScout(unittest.TestCase):
         self.assertTrue(fixtures[2]["home"])
         self.assertEqual(fixtures[2]["rating"], "EASY")
 
+    def test_fixture_difficulty_corrupt_rank_and_count(self):
+        class FakeStore:
+            def standings(self, league):
+                return [{"espn_id": 2, "rank": float("nan")}]
+
+            def matches_for_team(self, team_id, league=None):
+                return [{"home_id": "1", "away_id": "2",
+                         "home_name": "A", "away_name": "B",
+                         "state": "pre", "date": "2027-01-20"}] * 3
+
+        # NaN rank rated EASY (0.5); unknown is average, and a
+        # negative count returned fixtures instead of none.
+        fixtures = fixture_difficulty(FakeStore(), "1", count=1)
+        self.assertEqual(fixtures[0]["rating"], "MEDIUM")
+        self.assertIsNone(fixtures[0]["opponent_rank"])
+        self.assertEqual(
+            fixture_difficulty(FakeStore(), "1", count=-1), [])
+
     def test_fantasy_price_placeholder(self):
         price, value = fantasy_price(self.store, "231388")
         self.assertIsNone(price)

@@ -410,7 +410,11 @@ def fixture_difficulty(store, team_id, count=3):
     strength (UCL rank) and home/away. Returns a list of dicts with
     opponent, rank, home, date, rating (EASY/MEDIUM/HARD) and a
     1-3 score (1 = easiest)."""
-    standings = {r["espn_id"]: r for r in store.standings(UCL)}
+    standings = {str(r["espn_id"]): r for r in store.standings(UCL)}
+    try:
+        count = max(0, int(count))
+    except (TypeError, ValueError):
+        count = 0
     fixtures = []
     matches = store.matches_for_team(team_id, league=UCL)
     # Same stale-fixture rule as next_fixture: a "pre" fixture
@@ -437,6 +441,20 @@ def fixture_difficulty(store, team_id, count=3):
             opponent_id, is_home = match["home_id"], False
             opponent_name = match["home_name"]
         rank = (standings.get(str(opponent_id)) or {}).get("rank")
+        # A corrupt rank (NaN, "x", 0, 99) is no rank: NaN
+        # clamped to the easiest score there is, and 99 was
+        # silently read as 36th. Unknown rates as average.
+        try:
+            rank = float(rank)
+        except (TypeError, ValueError):
+            rank = None
+        if rank is not None:
+            import math
+
+            if not math.isfinite(rank) or not 1 <= rank <= 36:
+                rank = None
+            else:
+                rank = int(rank)
         # Continuous score from opponent rank (1 = hardest in a
         # 36-team league) instead of three coarse buckets, which
         # rated rank 9 at home and rank 24 at home identically
