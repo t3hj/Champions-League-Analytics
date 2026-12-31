@@ -572,7 +572,8 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
     if ranked is None:
         ranked = rank_players(
             store, limit=10000, fixture_by_team=fixture_by_team,
-            current_availability=(gameweek == 0))
+            current_availability=(gameweek == 0),
+            matchdays_ahead=gameweek)
 
     counts = formation_counts(formation)
 
@@ -703,7 +704,8 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
     if ranked is None:
         ranked = rank_players(
             store, limit=10000, fixture_by_team=fixture_by_team,
-            current_availability=(gameweek == 0))
+            current_availability=(gameweek == 0),
+            matchdays_ahead=gameweek)
     out = {"G": [], "D": [], "M": [], "F": []}
     seen_ids = set()
     for entry in ranked:

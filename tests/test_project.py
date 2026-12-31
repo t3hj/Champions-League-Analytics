@@ -758,3 +758,42 @@ class TestRound21FlooredMixture(unittest.TestCase):
             self.assertLess(mixture_b["goals conceded"],
                             certain_b["goals conceded"])
             store.close()
+
+
+class TestRound21FutureBan(unittest.TestCase):
+    def test_one_yellow_from_a_ban_discounts_later_matchdays(self):
+        # Two yellows: one more next matchday and he misses
+        # the one after. The future XI priced him as certain.
+        import tempfile
+
+        from ucl.store import Store
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(str(Path(tmp) / "t.db"))
+            _seed(store)
+            stats = dict(store.player_stats("231388"))
+            stats["yellow_cards"] = 2
+            store.upsert_player_stats("231388", stats)
+
+            def mbappe(**kwargs):
+                ranked = rank_players(store, limit=10, **kwargs)
+                return next(
+                    r for r in ranked
+                    if r["player"]["espn_id"] == "231388")
+
+            now = mbappe()
+            ahead1 = mbappe(current_availability=False,
+                            matchdays_ahead=1)
+            ahead2 = mbappe(current_availability=False,
+                            matchdays_ahead=2)
+            self.assertNotIn("ban_probability", now["breakdown"])
+            self.assertGreater(
+                ahead1["breakdown"]["ban_probability"], 0.05)
+            self.assertLess(ahead1["expected_points"],
+                            now["expected_points"])
+            # Banned for +2 only if the first threshold yellow
+            # lands in +1, so the discount shrinks with distance.
+            self.assertLess(
+                ahead2["breakdown"]["ban_probability"],
+                ahead1["breakdown"]["ban_probability"])
+            store.close()

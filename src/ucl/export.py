@@ -374,7 +374,7 @@ def build_payload(store):
             store, limit=10000, fixture_by_team=fixture_by_team,
             # Later matchdays: today's OUT/ban/DOUBT is flagged
             # as current, not treated as permanent.
-            current_availability=(i == 0))
+            current_availability=(i == 0), matchdays_ahead=i)
         by_formation = {}
         for formation in sorted(FORMATIONS):
             xi_json = _xi_json(best_xi(

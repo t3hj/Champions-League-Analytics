@@ -665,7 +665,7 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
 
 
 def rank_players(store, limit=20, fixture_by_team=None,
-                 current_availability=True):
+                 current_availability=True, matchdays_ahead=0):
     """All players with a next UCL fixture, ranked by expected
     points for that fixture. Players from eliminated teams are
     excluded. Pass fixture_by_team ({team_id: fixture}) to project
@@ -683,9 +683,26 @@ def rank_players(store, limit=20, fixture_by_team=None,
     matchday weeks away, and applying it there excluded a player
     suspended for one match from every future XI and discounted
     a current doubt forever. The status is still carried and
-    flagged as current; it just does not exclude or discount."""
+    flagged as current; it just does not exclude or discount.
+
+    matchdays_ahead prices the ban he can earn in between: a
+    player one yellow from a threshold (or any player, via a
+    red) who is booked in the matchday before the one being
+    projected misses it, and the future XI priced him as a
+    certain starter. The chance he is banned for matchday
+    +k is the chance the first such card lands in matchday
+    +(k-1) and none before it, (1-p)^(k-1) x p at his shrunk
+    card rate; the projection scales by one minus that. A
+    player already suspended needs no such discount for a
+    later matchday — that ban is served in the next one."""
     from .elimination import eliminated_teams
     from .scout import discipline, injury_flag
+
+    if isinstance(matchdays_ahead, bool) or not isinstance(
+            matchdays_ahead, (int, float)) \
+            or not float(matchdays_ahead).is_integer():
+        matchdays_ahead = 0
+    matchdays_ahead = max(0, int(matchdays_ahead))
 
     out = eliminated_teams(store)
     ranked = []
@@ -782,6 +799,36 @@ def rank_players(store, limit=20, fixture_by_team=None,
                     "saves", "recoveries", "yellow cards",
                     "red cards", "goals conceded")
                 if key in breakdown), 2)
+        if matchdays_ahead >= 1 and not disc.get("suspended"):
+            per90_yellows = shrunk_per90(
+                stats.get("yellow_cards"), _count(stats.get("minutes")),
+                player["position"], "yellow_cards")
+            per90_reds = shrunk_per90(
+                stats.get("red_cards"), _count(stats.get("minutes")),
+                player["position"], "red_cards")
+            minutes_share = _clamp(
+                participation["expected_minutes"] / 90.0, 0.0, 1.0)
+            p_card = _clamp(
+                ((per90_yellows if disc.get("ban_risk") else 0.0)
+                 + per90_reds) * minutes_share, 0.0, 0.5)
+            p_banned = (1.0 - p_card) ** (matchdays_ahead - 1) * p_card
+            if p_banned > 0:
+                breakdown = dict(breakdown)
+                for key in ("appearance", "goals", "assists",
+                            "clean sheet", "saves", "recoveries",
+                            "yellow cards", "red cards",
+                            "goals conceded"):
+                    if key in breakdown:
+                        breakdown[key] = round(
+                            breakdown[key] * (1.0 - p_banned), 2)
+                total = round(sum(
+                    breakdown[key] for key in (
+                        "appearance", "goals", "assists",
+                        "clean sheet", "saves", "recoveries",
+                        "yellow cards", "red cards",
+                        "goals conceded")
+                    if key in breakdown), 2)
+                breakdown["ban_probability"] = round(p_banned, 3)
         team = store.get_team(player.get("team_id"))
         fixture = store.get_match(breakdown["fixture_id"])
         ranked.append(
