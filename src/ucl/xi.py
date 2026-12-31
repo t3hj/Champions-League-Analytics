@@ -337,6 +337,19 @@ def _club_key(entry):
     return ("unknown", str(player.get("espn_id") or id(entry)))
 
 
+def _points(entry):
+    """A finite numeric projection, or None. A string crashed
+    the flow's rounding and True picked as 1.0 points."""
+    import math
+
+    if not isinstance(entry, dict):
+        return None
+    raw = entry.get("expected_points")
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    return float(raw) if math.isfinite(raw) else None
+
+
 def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
                 club_caps=None, exclude_ids=None):
     """Highest-total legal pick, exactly, or None if the pool
@@ -368,11 +381,7 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
                 or id(entry))
             if player_id in seen_players:
                 continue
-            try:
-                points = float(entry["expected_points"])
-            except (TypeError, ValueError, KeyError):
-                continue
-            if not math.isfinite(points):
+            if _points(entry) is None:
                 continue
             seen_players.add(player_id)
             unique.append(entry)
@@ -491,13 +500,8 @@ def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
             # filtering, so it must apply the same rule itself:
             # an infinite projection left out of the sum-optimal
             # XI was forced in here and won on an infinite total.
-            import math
-
-            try:
-                points = float(entry["expected_points"])
-            except (TypeError, ValueError, KeyError):
-                continue
-            if not math.isfinite(points) or points <= captain_points:
+            points = _points(entry)
+            if points is None or points <= captain_points:
                 continue
             rest_counts = dict(counts)
             rest_counts[pos] -= 1

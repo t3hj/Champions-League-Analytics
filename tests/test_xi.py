@@ -564,6 +564,26 @@ class TestExactPickDuplicates(unittest.TestCase):
             by_position, {"G": 0, "D": 4, "M": 0, "F": 0}))
 
 
+    def test_string_and_boolean_points_are_no_projection(self):
+        def entry(name, team, points):
+            return {"player": {"name": name, "espn_id": name},
+                    "team_name": team, "expected_points": points}
+
+        by_position = {
+            "G": [entry("gk", "B", "9"), entry("gk2", "C", 1.0)],
+            "D": [entry("d%d" % i, "T%d" % i, 5.0) for i in range(4)],
+            "M": [entry("m%d" % i, "U%d" % i, 5.0) for i in range(3)]
+            + [entry("bool", "Z", True)],
+            "F": [entry("f%d" % i, "V%d" % i, 5.0) for i in range(3)],
+        }
+        picked = _best_pick_with_captain(
+            by_position, {"G": 1, "D": 4, "M": 3, "F": 3})
+        names = [c["entry"]["player"]["name"] for c in picked]
+        self.assertIn("gk2", names)
+        self.assertNotIn("gk", names)
+        self.assertNotIn("bool", names)
+
+
 class TestHandedInRankedList(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
