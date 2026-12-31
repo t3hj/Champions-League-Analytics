@@ -712,13 +712,20 @@ function showSwap(index) {
   });
   selectedSlot = index;
   var alts = (alternatesFor(gwIndex)[slot.position] || []).slice();
+  // Identity by player id, not name: two same-name players are
+  // two players, and name-keying collapsed them in the swap
+  // pool and swapped in the wrong club's player on click.
+  function altKey(a) {
+    return a.player_id != null ? "id:" + a.player_id
+      : "name:" + a.player + "|" + a.team;
+  }
   if (gwIndex === 0 && DATA.players) {
     var seen = {};
-    alts.forEach(function (a) { seen[a.player] = true; });
+    alts.forEach(function (a) { seen[altKey(a)] = true; });
     DATA.players.filter(function (a) {
       // The pool export excludes OUT/SUSPENDED, but a stale or
       // older export must not offer a ruled-out player as a swap.
-      return a.position === slot.position && !seen[a.player] &&
+      return a.position === slot.position && !seen[altKey(a)] &&
         a.expected_points != null && a.injury_status !== "OUT" &&
         a.injury_status !== "SUSPENDED" &&
         !(a.discipline && a.discipline.suspended);
@@ -731,7 +738,7 @@ function showSwap(index) {
     return a.expected_points != null &&
       (gwIndex !== 0 || (a.injury_status !== "OUT" &&
         a.injury_status !== "SUSPENDED")) &&
-      !workingXi.players.some(function (p) { return p.player === a.player; });
+      !workingXi.players.some(function (p) { return altKey(p) === altKey(a); });
   });
   var html = "<div class='swap-panel'><h3>Swap " + esc(slot.player) + " (" + esc(slot.team) + ") — " + esc(slot.position) + "</h3>";
   if (!alts.length) {
@@ -739,8 +746,10 @@ function showSwap(index) {
   } else {
     html += "<ul>";
     alts.forEach(function (a) {
-      html += "<li><button data-player='" + esc(a.player) + "'>" + esc(a.player) + " (" + esc(a.team) + ") — " +
-        a.expected_points.toFixed(2) + " pts</button>" + injuryBadge(a) + injuryDetail(a) +
+      html += "<li><button data-player-id='" + esc(a.player_id == null ? "" : a.player_id) +
+        "' data-player='" + esc(a.player) + "' data-team='" + esc(a.team) + "'>" +
+        esc(a.player) + " (" + esc(a.team) + ") — " +
+        Number(a.expected_points).toFixed(2) + " pts</button>" + injuryBadge(a) + injuryDetail(a) +
         " <span class='reason'>" + esc(a.reason) + "</span></li>";
     });
     html += "</ul><p class='meta'>Swaps respect the 3-players-per-club rule.</p>";
@@ -750,8 +759,14 @@ function showSwap(index) {
   panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
   panel.querySelectorAll("button[data-player]").forEach(function (btn) {
     btn.addEventListener("click", function () {
+      var pid = btn.getAttribute("data-player-id");
       var name = btn.getAttribute("data-player");
-      var alt = alts.find(function (a) { return a.player === name; });
+      var team = btn.getAttribute("data-team");
+      var alt = pid
+        ? alts.find(function (a) { return String(a.player_id) === pid; })
+        : alts.find(function (a) {
+            return a.player === name && a.team === team;
+          });
       if (!alt) return;
       // Block the swap if it would put 4 players from one club in the XI.
       var counts = {};
@@ -766,7 +781,8 @@ function showSwap(index) {
       }
       var slotPos = workingXi.players[index];
       workingXi.players[index] = {
-        player: alt.player, position: slotPos.position, team: alt.team,
+        player: alt.player, player_id: alt.player_id || null,
+        position: slotPos.position, team: alt.team,
         x: slotPos.x, y: slotPos.y, expected_points: alt.expected_points,
         reason: alt.reason, captain: false,
         injury_status: alt.injury_status || null, injury_detail: alt.injury_detail || null,

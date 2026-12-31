@@ -94,6 +94,14 @@ class StaleLabelTest(unittest.TestCase):
         self.assertIn("workingXi.club_cap_relaxed", self.html)
         self.assertIn("breaks the 3-players-per-club rule", self.html)
 
+    def test_swap_pool_tells_same_name_players_apart(self):
+        # Name-keying collapsed two same-name players in the
+        # swap pool and swapped in the wrong club's player.
+        self.assertIn('return a.player_id != null ? "id:" + a.player_id',
+                      self.html)
+        self.assertIn('String(a.player_id) === pid', self.html)
+        self.assertIn('player_id: alt.player_id || null', self.html)
+
     def test_duplicate_banner_warnings_are_shown_once(self):
         self.assertIn("warnings.indexOf(warning) === index", self.html)
 
