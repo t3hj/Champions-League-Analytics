@@ -241,6 +241,15 @@ class TestExportXi(unittest.TestCase):
             self.assertGreaterEqual(keeper["clean_sheet_prob"], 0)
             self.assertLessEqual(keeper["clean_sheet_prob"], 1)
             self.assertIn("clean sheet", keeper["breakdown"])
+            # The red-card term is part of the projection; the
+            # export filter used to drop it, so the dashboard
+            # breakdown did not sum to the headline points.
+            self.assertIn("red cards", keeper["breakdown"])
+            # clean_sheet_prob is the team probability, which is
+            # at least the minutes-weighted points term / 4.
+            self.assertGreaterEqual(
+                keeper["clean_sheet_prob"] + 0.01,
+                keeper["breakdown"]["clean sheet"] / 4)
 
     def test_matchday_and_players_payload(self):
         payload = build_payload(self.store)

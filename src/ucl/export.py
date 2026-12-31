@@ -118,10 +118,17 @@ def build_payload(store):
         pos = (entry["player"].get("position") or "").upper()
         next_fx = (fixtures_map.get(entry["team_name"]) or [None])[0]
         cs_prob = None
-        if pos in ("G", "D") and "clean sheet" in breakdown:
-            value = CLEAN_SHEET_POINTS.get(pos, 0)
-            if value:
-                cs_prob = round(breakdown["clean sheet"] / value, 2)
+        if pos in ("G", "D"):
+            # The team's clean-sheet probability itself, not the
+            # points term divided back out (that term is weighted
+            # by the chance of reaching 60 minutes and carries
+            # any DOUBT discount, so it understated the chance).
+            if breakdown.get("clean_sheet_probability") is not None:
+                cs_prob = breakdown["clean_sheet_probability"]
+            elif "clean sheet" in breakdown:
+                value = CLEAN_SHEET_POINTS.get(pos, 0)
+                if value:
+                    cs_prob = round(breakdown["clean sheet"] / value, 2)
         disc = discipline(store, entry["player"]["espn_id"])
         return {
             "fixture_date": (fixture.get("date") or "")[:10] or None,
@@ -131,7 +138,7 @@ def build_payload(store):
                 for k in (
                     "appearance", "goals", "assists", "clean sheet",
                     "saves", "recoveries", "yellow cards",
-                    "goals conceded",
+                    "red cards", "goals conceded",
                 )
                 if k in breakdown
             },

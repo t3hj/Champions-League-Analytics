@@ -442,10 +442,14 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
     expected_goals = per90_goals * (expected_minutes / 90.0) * opp_factor * home_factor
     expected_assists = per90_assists * (expected_minutes / 90.0) * opp_factor * home_factor
 
-    cs_prob = clean_sheet_probability(store, player.get("team_id"), opponent_id, is_home, cache=cache)
+    team_cs_prob = clean_sheet_probability(store, player.get("team_id"), opponent_id, is_home, cache=cache)
     # A clean sheet needs 60 minutes on the pitch, so weight it by
     # the chance of reaching the hour, not by featuring at all.
-    cs_prob = cs_prob * _clamp(prob_60 / max(prob, 0.01), 0.0, 1.0) * prob
+    # The unweighted team probability is kept separately: the
+    # export used to back it out of the weighted points term,
+    # which labelled P(clean sheet and 60+ minutes, doubt
+    # discount included) as the clean-sheet probability.
+    cs_prob = team_cs_prob * _clamp(prob_60 / max(prob, 0.01), 0.0, 1.0) * prob
     expected_saves = per90_saves * (expected_minutes / 90.0)
     expected_recoveries = per90_recoveries * (expected_minutes / 90.0)
     expected_yellows = per90_yellows * (expected_minutes / 90.0)
@@ -485,6 +489,7 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
         breakdown["goals conceded"] = round(
             -expected_floor_points(expected_conceded, 2), 2)
     total = round(sum(breakdown.values()), 2)
+    breakdown["clean_sheet_probability"] = round(team_cs_prob, 3)
     breakdown["opponent"] = opponent_id
     breakdown["is_home"] = is_home
     breakdown["fixture_id"] = fixture["espn_id"]
