@@ -544,9 +544,24 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
 
     if participation is None:
         participation = participation_profile(store, player, stats)
-    prob = participation["appearance_probability"]
-    expected_minutes = participation["expected_minutes"]
-    prob_60 = participation["prob_60"]
+    # A handed-in profile is clamped to what a footballer can
+    # do: probability 2 with 200 expected minutes priced five
+    # appearance points, and NaN poisoned the total.
+    def _profile_number(key, low, high):
+        raw = participation.get(key) if isinstance(
+            participation, dict) else None
+        if isinstance(raw, bool):
+            return low
+        try:
+            value = float(raw)
+        except (TypeError, ValueError, OverflowError):
+            return low
+        return _clamp(value, low, high) if math.isfinite(value) else low
+
+    prob = _profile_number("appearance_probability", 0.0, 1.0)
+    expected_minutes = _profile_number("expected_minutes", 0.0, 90.0)
+    prob_60 = min(
+        _profile_number("prob_60", 0.0, 1.0), prob)
 
     per90_goals = shrunk_per90(stats.get("goals"), minutes, position, "goals")
     per90_assists = shrunk_per90(stats.get("assists"), minutes, position, "assists")

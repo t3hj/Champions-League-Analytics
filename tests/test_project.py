@@ -163,6 +163,20 @@ class TestProjection(unittest.TestCase):
         self.assertIsNone(total)
         self.assertIsNone(breakdown)
 
+    def test_corrupt_participation_profile_is_clamped(self):
+        player = {"espn_id": "7", "position": "M", "team_id": "86"}
+        stats = {"appearances": 5, "starts": 5, "minutes": 450}
+        for profile in (
+                {"appearance_probability": 2, "expected_minutes": 200,
+                 "prob_60": 3},
+                {"appearance_probability": float("nan"),
+                 "expected_minutes": float("nan"),
+                 "prob_60": float("nan")}):
+            total, breakdown = expected_points(
+                self.store, player, stats, participation=profile)
+            self.assertTrue(total == total, profile)  # not NaN
+            self.assertLessEqual(breakdown["appearance"], 2.0)
+
     def test_projection_counts_recoveries_cards_and_conceded(self):
         # Recoveries score 1 per 3 and are worth ~1.5 pts a game
         # to a midfielder; omitting them (and yellow cards, and
