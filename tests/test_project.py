@@ -213,7 +213,7 @@ class TestProjection(unittest.TestCase):
 
         picks = watch_list(self.store, limit=10)
         self.assertEqual(len(picks), 2)
-        self.assertIn("6 goals in 5 UCL games", picks[0]["reason"])
+        self.assertIn("6 goals in 5 UCL games this season", picks[0]["reason"])
         self.assertIn("Barcelona", picks[0]["reason"])
 
     def test_out_player_excluded_from_projections(self):

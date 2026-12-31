@@ -27,12 +27,15 @@ def watch_list(store, limit=10):
         goals = int(stats.get("goals") or 0)
         assists = int(stats.get("assists") or 0)
         apps = int(stats.get("appearances") or 0)
+        # Season totals, labelled as such: the ranking is by
+        # per-90 projection, and an unlabelled total reads as
+        # recent form.
         if goals >= 4:
-            reasons.append(f"{goals} goals in {apps} UCL games")
+            reasons.append(f"{goals} goals in {apps} UCL games this season")
         elif goals >= 2:
-            reasons.append(f"{goals} goals in {apps} games")
+            reasons.append(f"{goals} goals in {apps} games this season")
         if assists >= 3:
-            reasons.append(f"{assists} assists")
+            reasons.append(f"{assists} assists this season")
         if stats.get("shots_on_target"):
             reasons.append(
                 f"{int(stats['shots_on_target'])} shots on target"

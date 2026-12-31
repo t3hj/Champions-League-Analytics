@@ -162,12 +162,12 @@ def _pick_reason(store, entry):
     assists = int(stats.get("assists") or 0)
     apps = int(stats.get("appearances") or 0)
     if goals >= 3:
-        parts.append(f"{goals} goals in {apps} UCL games")
+        parts.append(f"{goals} goals in {apps} UCL games this season")
     elif goals >= 1:
         noun = "goal" if goals == 1 else "goals"
-        parts.append(f"{goals} {noun} in {apps} games")
+        parts.append(f"{goals} {noun} in {apps} games this season")
     if assists >= 2:
-        parts.append(f"{assists} assists")
+        parts.append(f"{assists} assists this season")
     if stats.get("shots_on_target"):
         shots = int(stats["shots_on_target"])
         noun = "shot" if shots == 1 else "shots"
