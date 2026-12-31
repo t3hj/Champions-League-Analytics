@@ -73,9 +73,10 @@ jobs:
           # Injury data from API-Football (free key, stored as a
           # repo secret). The refresh first probes /injuries?date=
           # — if that works the key is the primary source; if not,
-          # FPL covers the Premier League clubs. (FotMob's API
-          # returns 401 now, so it contributes nothing until that
-          # changes.) Empty until the secret is added.
+          # FPL covers the Premier League clubs. (FotMob is off
+          # by default: its terms ban automated retrieval, so
+          # the scheduled refresh never calls it.) Empty until
+          # the secret is added.
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
           python run.py refresh --full

@@ -256,10 +256,11 @@ dashboard, so the two stay consistent.
 
 - **Data source:** the ESPN public API (no key needed). `src/ucl/espn.py` is
   the only module that talks to ESPN, so the source can be swapped later.
-  Injuries come from FotMob (`src/ucl/fotmob.py`, keyless) for all 36
-  clubs, with the Fantasy Premier League bootstrap data as the source
-  for Premier League clubs (`src/ucl/fpl.py`) — it has exact return
-  dates and chance-of-playing percentages. API-Football
+  Injuries for Premier League clubs come from the Fantasy
+  Premier League bootstrap data (`src/ucl/fpl.py`) — it has
+  exact return dates and chance-of-playing percentages.
+  FotMob (`src/ucl/fotmob.py`, keyless) would cover all 36
+  clubs but is off by default (see below). API-Football
   (`src/ucl/api_football.py`, key from the `API_FOOTBALL_KEY`
   environment variable or the repo secret of the same name) is tried
   first via a date-only probe (`/injuries?date=`); if that returns
@@ -316,7 +317,10 @@ dashboard, so the two stay consistent.
   (recoveries and saves per 3, conceded per 2) use the Poisson
   expectation of the floor, not the mean divided by 3 or 2,
   and clean-sheet probability is exp(-expected concessions)
-  from the same mean as the conceded deduction. Recoveries matter: a typical
+  from the same team/opponent mean as the conceded deduction
+  (the deduction additionally scales by expected minutes on
+  the pitch; the clean-sheet term weights by the chance of
+  reaching 60 minutes). Recoveries matter: a typical
   midfielder makes 4–5 a game, worth about 1.5 points. There is no
   bookmaker-odds input and no xG (ESPN publishes neither for this
   competition), so the opponent adjustment is the team's own record,
@@ -337,8 +341,10 @@ dashboard, so the two stay consistent.
   terms (saves, recoveries, goals conceded) are estimated from
   season totals with a Poisson floor rather than flooring the
   total, which overstates them.
-- 60+ minute matches are proxied by starts; clean sheets are scaled by
-  starts/appearances.
+- In the season-points estimate only, 60+ minute matches are
+  proxied by starts and clean sheets are scaled by
+  starts/appearances. Projections use the participation
+  profile (last-three team sheets, expected minutes) instead.
 - A player scoring twice in one match shows one goal entry in recent
   involvement (events are keyed by player, match and event type); season
   totals are the source of truth.

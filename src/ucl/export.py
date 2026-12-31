@@ -212,7 +212,7 @@ def build_payload(store):
         "injuries_updated": store.get_meta("last_injuries_refresh"),
         # Per-source injury coverage ages. injuries_updated alone
         # can look fresh (FPL landed) while the non-Premier-League
-        # source has been dead for weeks (FotMob 401) — the
+        # source has been dead for weeks — the
         # dashboard warns from this instead of hiding it.
         "injury_coverage": store.injury_coverage(),
         # Per-source health + alerts (stale/blocked sources), so
