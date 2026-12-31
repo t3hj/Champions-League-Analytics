@@ -641,8 +641,15 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         out_points = (
             0.0 if mine is None or _ruled_out(mine)
             else _points(mine))
-        pos = _norm_position(mine) if mine is not None else (
-            _norm_position(starter))
+        # The squad slot's position, not the pool row's:
+        # a defender whose pool row says midfielder (a
+        # position reclassification, a stale row) was
+        # suggested a midfielder replacement, a transfer
+        # the game does not allow like-for-like.
+        pos = (_norm_position(starter)
+               if starter is not None
+               and _norm_position(starter) in SQUAD_COUNTS
+               else _norm_position(mine))
         if pos not in SQUAD_COUNTS:
             continue
         # Club counts after the outgoing player leaves the squad:

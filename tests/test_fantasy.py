@@ -708,3 +708,30 @@ class TestNameIdentity(unittest.TestCase):
             {"name": "New Forward", "position": "F",
              "team": "Other", "player_id": 99})
         self.assertEqual(replaced[-3]["name"], "New Forward")
+
+
+class TestSuggestionPosition(unittest.TestCase):
+    def test_replacement_matches_the_squad_slot_position(self):
+        # The starter is a defender in the squad but a
+        # midfielder in the pool row: the suggestion sold
+        # him for a midfielder, which is not a legal
+        # like-for-like transfer.
+        squad = [
+            {"name": "A", "position": "D", "team": "X",
+             "player_id": 1},
+            {"name": "B", "position": "M", "team": "Y",
+             "player_id": 2},
+        ]
+        pool = [
+            {"player": "A", "position": "M", "team": "X",
+             "player_id": 1, "expected_points": 2.0},
+            {"player": "B", "position": "M", "team": "Y",
+             "player_id": 2, "expected_points": 5.0},
+            {"player": "C", "position": "M", "team": "Z",
+             "player_id": 3, "expected_points": 9.0},
+            {"player": "D", "position": "D", "team": "W",
+             "player_id": 4, "expected_points": 8.0},
+        ]
+        out = suggest_transfers(squad, pool, ["A", "B"])
+        self.assertEqual([(s["out"], s["in"]) for s in out],
+                         [("A", "D"), ("B", "C")])
