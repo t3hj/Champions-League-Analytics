@@ -262,5 +262,33 @@ class TestClient(unittest.TestCase):
             client.date_injuries("2026-11-28")
 
 
+class TestCorruptInjuryFeeds(unittest.TestCase):
+    def test_string_error_is_not_no_injuries(self):
+        raw = {"errors": "Free plans do not have access to this "
+                         "season, try from 2022 to 2024.",
+               "response": []}
+        with self.assertRaises(ApiFootballPlanError):
+            parse_injuries_response(raw)
+        self.assertIsNotNone(parse_errors([]))
+
+    def test_corrupt_injury_rows_are_skipped(self):
+        raw = {"errors": [], "response": [
+            "x", {"player": "x"},
+            {"player": {"id": 1, "name": 5}},
+            {"player": {"id": 2, "name": "Real Player",
+                        "type": "Injured"}, "team": "x"}]}
+        injuries = parse_injuries_response(raw)
+        self.assertEqual([i["name"] for i in injuries], ["Real Player"])
+        self.assertIsNone(injuries[0]["team_name"])
+
+    def test_latest_absence_decides_the_return_date(self):
+        raw = {"errors": [], "response": [
+            {"start": "2020-01-01", "end": None},
+            {"start": "2026-12-01", "end": "2027-02-01"},
+            {"start": "2026-01-01", "end": "9999-99-99"}]}
+        self.assertEqual(parse_sidelined_response(raw), "2027-02-01")
+        raw["response"].append({"start": "2027-01-05", "end": None})
+        self.assertIsNone(parse_sidelined_response(raw))
+
 if __name__ == "__main__":
     unittest.main()

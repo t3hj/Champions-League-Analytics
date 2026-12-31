@@ -45,7 +45,8 @@ class FotMobError(RuntimeError):
 
 
 def _normalize(text):
-    decomposed = unicodedata.normalize("NFKD", text or "")
+    decomposed = unicodedata.normalize(
+        "NFKD", text if isinstance(text, str) else "")
     return "".join(
         ch for ch in decomposed if not unicodedata.combining(ch)
     ).lower().strip()
@@ -57,8 +58,13 @@ def classify_return(expected_return):
     "Doubtful" and "Back in training" are doubts; everything else
     in the unavailable list is out. The text is never parsed into
     a date — it is stored verbatim by the caller."""
-    text = (expected_return or "").lower()
-    if "oubt" in text or "training" in text:
+    text = expected_return.lower() \
+        if isinstance(expected_return, str) else ""
+    # "Not doubtful — out for the season" contains "doubt" and
+    # read as a doubt, flattering a season-ending absence.
+    negated = any(phrase in text for phrase in (
+        "not doubtful", "no longer doubtful", "not a doubt"))
+    if not negated and ("doubt" in text or "training" in text):
         return "DOUBT"
     return "OUT"
 
@@ -126,10 +132,14 @@ def parse_unavailable(raw):
             player_id = entry.get("id")
             if player_id is None or player_id in seen:
                 continue
-            unavailability = entry.get("unavailability") or {}
-            if not isinstance(unavailability, dict):
+            unavailability = entry.get("unavailability")
+            if not isinstance(unavailability, dict) or not unavailability:
+                # No unavailability block: the docstring always
+                # said skip, but `or {}` waved the player in as
+                # unavailable with no evidence.
                 continue
-            name = (entry.get("name") or "").strip()
+            raw_name = entry.get("name")
+            name = raw_name.strip() if isinstance(raw_name, str) else ""
             if not name:
                 continue
             seen.add(player_id)
@@ -163,19 +173,22 @@ def parse_player_data(raw):
     "last_updated"}. last_updated is a "YYYY-MM-DD" date string
     (the day FotMob last updated the injury), or None. Returns
     all-None when the player has no injury information."""
-    info = (raw or {}).get("injuryInformation") or {}
-    if not info:
+    info = raw.get("injuryInformation") if isinstance(raw, dict) else None
+    if not isinstance(info, dict) or not info:
         return {
             "injury_name": None,
             "expected_return": None,
             "last_updated": None,
         }
-    expected = info.get("expectedReturn") or {}
+    expected = info.get("expectedReturn")
+    expected = expected if isinstance(expected, dict) else {}
     expected_return = (
         expected.get("expectedReturnFallback")
         or expected.get("expectedReturnDateParam")
     )
-    last_updated = (info.get("lastUpdated") or {}).get("utcTime")
+    updated = info.get("lastUpdated")
+    last_updated = updated.get("utcTime") \
+        if isinstance(updated, dict) else None
     if last_updated:
         last_updated = str(last_updated)[:10]
     return {
@@ -205,10 +218,17 @@ def map_teams(fotmob_teams, espn_names):
     alias table above. A FotMob club with no ESPN match is left
     out (its players cannot be matched safely) and reported by
     the caller."""
-    by_normalized = {_normalize(name): name for name in espn_names}
+    by_normalized = {
+        _normalize(name): name for name in espn_names
+        if isinstance(name, str) and name.strip()
+    }
     aliases = {_normalize(k): v for k, v in TEAM_ALIASES.items()}
     mapped = {}
-    for team in fotmob_teams:
+    for team in fotmob_teams or []:
+        if not isinstance(team, dict) \
+                or not isinstance(team.get("name"), str) \
+                or team.get("fotmob_id") in mapped:
+            continue
         normalized = _normalize(team["name"])
         espn_name = by_normalized.get(normalized)
         if espn_name is None:

@@ -249,5 +249,36 @@ class TestClient(unittest.TestCase):
         self.assertEqual(session.get.call_count, 2)
 
 
+class TestCorruptFotMobFeeds(unittest.TestCase):
+    def test_not_doubtful_is_out(self):
+        self.assertEqual(
+            classify_return("Not doubtful — out for the season"), "OUT")
+        self.assertEqual(classify_return("Doubtful"), "DOUBT")
+        self.assertEqual(classify_return(3), "OUT")
+
+    def test_no_unavailability_block_is_not_unavailable(self):
+        raw = {"unavailable": [
+            {"id": 1, "name": "Fit Player"},
+            {"id": 2, "name": 5, "unavailability": {"type": "injury"}},
+            {"id": 3, "name": "Hurt Player",
+             "unavailability": {"expectedReturn": "Doubtful"}}]}
+        found = parse_unavailable(raw)
+        self.assertEqual([f["name"] for f in found], ["Hurt Player"])
+
+    def test_corrupt_player_data_and_team_map(self):
+        empty = {"injury_name": None, "expected_return": None,
+                 "last_updated": None}
+        self.assertEqual(parse_player_data({"injuryInformation": "x"}),
+                         empty)
+        self.assertEqual(parse_player_data(
+            {"injuryInformation": {"expectedReturn": "soon",
+                                   "lastUpdated": "yesterday"}}),
+            {"injury_name": None, "expected_return": None,
+             "last_updated": None})
+        self.assertEqual(map_teams(
+            [{"fotmob_id": 1, "name": 5}, "x",
+             {"fotmob_id": 2, "name": "Inter"}],
+            ["Internazionale", None]), {2: "Internazionale"})
+
 if __name__ == "__main__":
     unittest.main()

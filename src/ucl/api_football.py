@@ -45,8 +45,8 @@ SEASON = 2026
 USER_AGENT = "Champions-League-Analytics/1.0 (contact: github.com/t3hj)"
 
 # API-Football player "type" values, normalised to the app's
-# statuses. Unknown types are treated as DOUBT (flag the player
-# rather than trust them).
+# statuses. Unknown types classify as None here and the caller
+# stores them as DOUBT (flag the player rather than trust them).
 _TYPE_TO_STATUS = {
     "injured": "OUT",
     "out": "OUT",
@@ -70,9 +70,16 @@ def parse_errors(raw):
     """API-Football reports errors inside HTTP 200 bodies, as either
     a dict ({"plan": "..."}) or a list. Returns the first error
     message, or None."""
+    if not isinstance(raw, dict):
+        return "unusable API response (not an object)"
     errors = raw.get("errors")
     if not errors:
         return None
+    if isinstance(errors, str):
+        # A plain-string error used to fall through to None, so
+        # a plan refusal read as "no injuries" — the exact
+        # mistake this module exists to prevent.
+        return errors
     if isinstance(errors, dict):
         for value in errors.values():
             if value:
@@ -82,7 +89,8 @@ def parse_errors(raw):
         for item in errors:
             if item:
                 return str(item)
-    return None
+        return None
+    return str(errors)
 
 
 def classify_type(raw_type):
@@ -106,10 +114,16 @@ def parse_injuries_response(raw):
             raise ApiFootballPlanError(error)
         raise ApiFootballError(error)
     injuries = []
-    for item in raw.get("response", []) or []:
-        player = item.get("player") or {}
-        team = item.get("team") or {}
-        if not player.get("id") or not player.get("name"):
+    response = raw.get("response")
+    for item in response if isinstance(response, list) else []:
+        if not isinstance(item, dict):
+            continue
+        player = item.get("player")
+        player = player if isinstance(player, dict) else {}
+        team = item.get("team")
+        team = team if isinstance(team, dict) else {}
+        if not player.get("id") or not isinstance(player.get("name"), str) \
+                or not player["name"].strip():
             continue
         injuries.append(
             {
@@ -138,20 +152,34 @@ def parse_sidelined_response(raw, player_id=None):
     error = parse_errors(raw)
     if error:
         raise ApiFootballError(error)
-    entries = raw.get("response", []) or []
-    best = None
-    for item in entries:
+    from datetime import date as _date
+
+    def _valid(value):
+        if not isinstance(value, str):
+            return None
+        try:
+            return _date.fromisoformat(value[:10]).isoformat()
+        except ValueError:
+            return None
+
+    entries = raw.get("response")
+    dated = []
+    ends = []
+    for item in entries if isinstance(entries, list) else []:
         if not isinstance(item, dict):
             continue
-        end = item.get("end")
-        start = item.get("start")
-        if end:
-            if best is None or str(end) > str(best):
-                best = str(end)
-        elif start:
-            # Still sidelined with no end date yet: no return date.
-            return None
-    return best
+        start, end = _valid(item.get("start")), _valid(item.get("end"))
+        if start:
+            dated.append((start, end))
+        elif end:
+            ends.append(end)
+    if dated:
+        # The latest absence decides. An old still-open entry
+        # used to veto the current absence's return date, and a
+        # corrupt "9999-99-99" end won every comparison.
+        _start, end = max(dated)
+        return end
+    return max(ends) if ends else None
 
 
 class ApiFootballClient:
