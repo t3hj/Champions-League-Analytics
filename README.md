@@ -8,7 +8,7 @@ An evolving football analytics platform that builds data-driven Champions League
 
 ## What it does
 
-- Builds data-driven Champions League squads — a best XI in six formations, for this gameweek and the next three, with a captain pick
+- Builds data-driven Champions League squads — a best XI in every legal formation, for this gameweek and the next three, with a captain pick
 - Analyses player attacking output across the Champions League, domestic leagues and domestic cups
 - Evaluates upcoming opponents throughout the competition, with fixture difficulty and clean-sheet probability
 - Projects UCL Fantasy points for the next gameweek and explains each pick
@@ -96,7 +96,7 @@ $ python run.py scout "Kylian Mbappe"
 $ python run.py scout "Real Madrid"
 ```
 
-Best XI — the highest projected XI for a gameweek, in any of six formations (4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2), at most 3 players per club, with a captain pick (double points):
+Best XI — the highest projected XI for a gameweek, in any legal formation (4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2, 5-4-1, 5-2-3), at most 3 players per club, with a captain pick (double points):
 
 ```text
 $ python run.py xi
@@ -168,7 +168,7 @@ Upcoming fixtures — Arsenal
 `python run.py export` writes the latest table, projections, watch list and best XIs to
 `docs/data.json`; `docs/index.html` renders it as a static page (no backend,
 no build step). The dashboard has a Best XI section: a pitch view with a
-formation picker (4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2), tabs for this
+formation picker (every legal formation, including 5-4-1 and 5-2-3), tabs for this
 gameweek and the next three, and click-a-player swapping (respecting the
 3-players-per-club rule). It is published with GitHub Pages: repo Settings → Pages →
 Build and deployment → Source: Deploy from a branch → Branch: main,

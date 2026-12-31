@@ -1440,7 +1440,7 @@ def build_parser():
 
     xi = sub.add_parser("xi", help="Best starting XI for a gameweek, in a chosen formation.")
     xi.add_argument("--formation", default="4-3-3",
-                    help="Formation, e.g. 4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2.")
+                    help="Formation, e.g. 4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2, 5-4-1, 5-2-3.")
     xi.add_argument("--matchday", type=int, default=None,
                     help="Matchday number, e.g. 6. Defaults to the next gameweek.")
     xi.add_argument("--upcoming", action="store_true",

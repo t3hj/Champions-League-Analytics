@@ -1,7 +1,7 @@
 """Starting XI builder.
 
 Picks the best XI for a gameweek from projected points, in any of
-six formations, respecting the UCL Fantasy rule of at most 3 players
+every legal formation, respecting the UCL Fantasy rule of at most 3 players
 per club. The pick is exact for the XI points sum (min-cost flow
 under the club cap), not greedy by position: filling defenders
 first can spend a club's three slots and block a better forward.
@@ -88,6 +88,30 @@ FORMATIONS = {
             ("D", 10, 72), ("D", 30, 77), ("D", 50, 79), ("D", 70, 77), ("D", 90, 72),
             ("M", 25, 50), ("M", 50, 44), ("M", 75, 50),
             ("F", 35, 16), ("F", 65, 16),
+        ],
+    },
+    # The two legal shapes the picker used to miss: the rules
+    # need at least 3 defenders, 2 midfielders and 1 forward, so
+    # 5-4-1 and 5-2-3 are legal XIs. Without them the "best XI"
+    # was only the best of six shapes, and a week when five
+    # defenders and three forwards projected best could not be
+    # picked at all.
+    "5-4-1": {
+        "G": 1, "D": 5, "M": 4, "F": 1,
+        "slots": [
+            ("G", 50, 92),
+            ("D", 10, 72), ("D", 30, 77), ("D", 50, 79), ("D", 70, 77), ("D", 90, 72),
+            ("M", 15, 50), ("M", 38, 46), ("M", 62, 46), ("M", 85, 50),
+            ("F", 50, 14),
+        ],
+    },
+    "5-2-3": {
+        "G": 1, "D": 5, "M": 2, "F": 3,
+        "slots": [
+            ("G", 50, 92),
+            ("D", 10, 72), ("D", 30, 77), ("D", 50, 79), ("D", 70, 77), ("D", 90, 72),
+            ("M", 35, 48), ("M", 65, 48),
+            ("F", 18, 22), ("F", 50, 14), ("F", 82, 22),
         ],
     },
 }

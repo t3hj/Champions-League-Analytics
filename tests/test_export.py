@@ -208,7 +208,8 @@ class TestExportXi(unittest.TestCase):
         payload = build_payload(self.store)
         self.assertEqual(
             payload["formations"],
-            ["3-4-3", "3-5-2", "4-2-3-1", "4-3-3", "4-4-2", "5-3-2"],
+            ["3-4-3", "3-5-2", "4-2-3-1", "4-3-3", "4-4-2", "5-2-3",
+             "5-3-2", "5-4-1"],
         )
         self.assertFalse(payload["prices_available"])
         xi = payload["xi"]
@@ -221,7 +222,7 @@ class TestExportXi(unittest.TestCase):
         self.assertEqual(len(xi["players"]), 11)
         self.assertTrue(xi["captain"])
         self.assertGreater(xi["total_points"], xi["total_points_no_captain"])
-        self.assertEqual(len(payload["xi_by_formation"]), 6)
+        self.assertEqual(len(payload["xi_by_formation"]), 8)
         slot = xi["players"][0]
         self.assertIn("x", slot)
         self.assertIn("y", slot)
@@ -229,7 +230,7 @@ class TestExportXi(unittest.TestCase):
         # Upcoming gameweeks: one more cluster in this seed.
         self.assertEqual(len(payload["upcoming_xi"]), 1)
         upcoming = payload["upcoming_xi"][0]
-        self.assertEqual(len(upcoming["formations"]), 6)
+        self.assertEqual(len(upcoming["formations"]), 8)
         self.assertIn("F", upcoming["alternates"])
         self.assertGreaterEqual(len(payload["alternates"]["F"]), 5)
 

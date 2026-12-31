@@ -132,6 +132,21 @@ class TestFormations(unittest.TestCase):
             self.assertEqual(len(spec["slots"]), 11, name)
 
 
+    def test_every_legal_formation_is_offered(self):
+        # Rules: at least 3 DEF, 2 MID, 1 FWD, 10 outfielders.
+        legal = {
+            f"{d}-{m}-{f}"
+            for d in range(3, 6) for m in range(2, 6) for f in range(1, 4)
+            if d + m + f == 10
+        }
+        # 4-2-3-1 is the 4-5-1 shape under its usual name.
+        offered = {
+            ("4-5-1" if name == "4-2-3-1" else name)
+            for name in FORMATIONS
+        }
+        self.assertEqual(offered, legal)
+
+
 class TestGameweeks(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
@@ -222,7 +237,8 @@ class TestGameweeks(unittest.TestCase):
             )
 
     def test_best_xi_other_formations(self):
-        for formation in ("4-4-2", "3-5-2", "4-2-3-1", "3-4-3", "5-3-2"):
+        for formation in ("4-4-2", "3-5-2", "4-2-3-1", "3-4-3", "5-3-2",
+                          "5-4-1", "5-2-3"):
             xi = best_xi(self.store, formation=formation, gameweek=0)
             self.assertFalse(xi["short"], formation)
             self.assertEqual(len(xi["players"]), 11, formation)
