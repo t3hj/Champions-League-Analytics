@@ -412,9 +412,18 @@ def fixture_difficulty(store, team_id, count=3):
     1-3 score (1 = easiest)."""
     standings = {r["espn_id"]: r for r in store.standings(UCL)}
     fixtures = []
+    matches = store.matches_for_team(team_id, league=UCL)
+    # Same stale-fixture rule as next_fixture: a "pre" fixture
+    # dated before the latest finished match is not upcoming.
+    latest_played = max(
+        ((m.get("date") or "")[:10] for m in matches
+         if m.get("state") == "post" and m.get("date")),
+        default="")
     upcoming = [
-        m for m in store.matches_for_team(team_id, league=UCL)
+        m for m in matches
         if m.get("state") in (None, "pre")
+        and not (m.get("date")
+                 and str(m["date"])[:10] < latest_played)
     ]
     # Undated fixtures sort last: "" sorted first, so a fixture
     # with no date was priced as the next match ahead of the

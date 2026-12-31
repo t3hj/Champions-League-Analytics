@@ -371,6 +371,24 @@ class TestProjection(unittest.TestCase):
 
 
 
+    def test_stale_pre_fixture_is_not_the_next_fixture(self):
+        # A "pre" fixture dated before a match the team has
+        # since played is a leftover, not the next match.
+        class FakeStore:
+            def matches_for_team(self, team_id, league=None):
+                return [
+                    {"espn_id": "old-pre", "date": "2026-11-24",
+                     "state": "pre", "home_id": "1", "away_id": "2"},
+                    {"espn_id": "played", "date": "2026-12-09",
+                     "state": "post", "home_id": "1", "away_id": "3",
+                     "home_score": 1, "away_score": 0},
+                    {"espn_id": "next", "date": "2027-01-20",
+                     "state": "pre", "home_id": "1", "away_id": "4"},
+                ]
+
+        self.assertEqual(
+            next_fixture(FakeStore(), "1")["espn_id"], "next")
+
     def test_undated_fixture_is_not_the_next_fixture(self):
         class FakeStore:
             def matches_for_team(self, team_id, league=None):

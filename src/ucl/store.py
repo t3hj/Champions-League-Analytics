@@ -345,8 +345,17 @@ class Store:
         return [dict(row) for row in rows]
 
     def upcoming_fixtures(self, league=None, limit=20):
-        query = "SELECT * FROM matches WHERE state = 'pre' OR state IS NULL "
-        params = []
+        # A "pre" fixture dated before the league's latest
+        # finished match is stale, not upcoming: it headed the
+        # gameweek clusters as a matchday already played past.
+        query = (
+            "SELECT * FROM matches WHERE (state = 'pre' OR state IS NULL) "
+            "AND (date IS NULL OR date = '' OR substr(date, 1, 10) >= "
+            "COALESCE((SELECT substr(MAX(m2.date), 1, 10) FROM matches m2 "
+            "WHERE m2.state = 'post' AND (? IS NULL OR m2.league = ?)), "
+            "'0000-00-00')) "
+        )
+        params = [league, league]
         if league:
             query += "AND league = ? "
             params.append(league)

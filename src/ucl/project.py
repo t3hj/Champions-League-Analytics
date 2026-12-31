@@ -364,9 +364,20 @@ def next_fixture(store, team_id, league="uefa.champions"):
     Only a not-yet-started fixture counts: a live match is not
     a future scoring chance, and pricing it as one disagreed
     with the gameweek clusters, which only take pre fixtures."""
+    matches = store.matches_for_team(team_id, league=league)
+    # A "pre" fixture dated before the team's latest finished
+    # match is stale (postponed and never updated, or a feed
+    # leftover): pricing it as the next match put a November
+    # fixture ahead of the January one actually coming up.
+    latest_played = max(
+        ((m.get("date") or "")[:10] for m in matches
+         if m.get("state") == "post" and m.get("date")),
+        default="")
     upcoming = [
-        m for m in store.matches_for_team(team_id, league=league)
+        m for m in matches
         if m.get("state") in (None, "pre")
+        and not (m.get("date")
+                 and str(m["date"])[:10] < latest_played)
     ]
     if not upcoming:
         return None
