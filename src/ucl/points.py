@@ -67,6 +67,14 @@ def expected_floor_points(mean_count, per_point):
         return 0.0
     if not math.isfinite(lam) or lam <= 0 or per_point <= 0:
         return 0.0
+    if lam > 500:
+        # E[floor(X/k)] = (lam - E[X mod k]) / k, and at this
+        # mean the remainder is uniform to far below the 2dp
+        # any caller rounds to. Building the pmf out to a mean
+        # of 100,000 took seconds (and a corrupt 1e9 would hang
+        # the export); the exact recurrence below is for the
+        # means a footballer can actually produce.
+        return (lam - (per_point - 1) / 2.0) / per_point
     # Poisson pmf by recurrence out from the mode. Starting at
     # zero underflows for a large mean (exp(-300) is 0 in float
     # terms long before the mass at 300), which used to return
@@ -140,7 +148,10 @@ def fantasy_points(stats, position):
     if not math.isfinite(clean_sheets) or clean_sheets < 0:
         clean_sheets = 0.0
     if apps:
-        clean_sheets = clean_sheets * starts / apps
+        # More clean sheets than appearances is a feed glitch,
+        # not a 99-clean-sheet defender: cap at appearances
+        # before scaling by starts.
+        clean_sheets = min(clean_sheets, apps) * starts / apps
     breakdown["clean sheets"] = round(
         clean_sheets * CLEAN_SHEET_POINTS.get(pos, 0), 1)
 

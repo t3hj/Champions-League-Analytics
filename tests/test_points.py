@@ -114,6 +114,15 @@ class TestPointsHardening(unittest.TestCase):
         self.assertAlmostEqual(expected_floor_points(300, 3), 99.67, places=1)
         self.assertEqual(expected_floor_points(float("nan"), 3), 0.0)
         self.assertEqual(expected_floor_points(3, 0), 0.0)
+        # A corrupt huge mean must answer, not hang the export.
+        self.assertAlmostEqual(
+            expected_floor_points(100000, 3), 33333.0, places=0)
+
+    def test_clean_sheets_capped_at_appearances(self):
+        total, breakdown = fantasy_points(
+            {"appearances": 5, "starts": 5, "clean_sheets": 99}, "D")
+        self.assertEqual(breakdown["clean sheets"], 20.0)
+        self.assertEqual(total, 30.0)
 
 
 if __name__ == "__main__":
