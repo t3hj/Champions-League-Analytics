@@ -694,4 +694,8 @@ def rank_players(store, limit=20, fixture_by_team=None,
             }
         )
     ranked.sort(key=lambda r: r["expected_points"], reverse=True)
+    try:
+        limit = max(0, int(limit))
+    except (TypeError, ValueError):
+        limit = 0
     return ranked[:limit]

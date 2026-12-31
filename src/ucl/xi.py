@@ -151,6 +151,10 @@ def gameweek_clusters(store, count=3):
             clusters[-1]["fixtures"].append(match)
         else:
             clusters.append({"date": date, "fixtures": [match]})
+    try:
+        count = max(0, int(count))
+    except (TypeError, ValueError):
+        count = 0
     clusters = clusters[:count]
 
     rows = store.standings(UCL)

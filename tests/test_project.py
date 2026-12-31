@@ -266,6 +266,14 @@ class TestProjection(unittest.TestCase):
         self.assertIn("6 goals in 5 UCL games this season", picks[0]["reason"])
         self.assertIn("Barcelona", picks[0]["reason"])
 
+    def test_watch_list_limit_means_what_it_says(self):
+        from ucl.picks import watch_list
+
+        # limit=0 returned the whole top 10; a negative rank
+        # limit sliced from the wrong end.
+        self.assertEqual(watch_list(self.store, limit=0), [])
+        self.assertEqual(rank_players(self.store, limit=-1), [])
+
     def test_out_player_excluded_from_projections(self):
         self.store.upsert_injuries(
             [{"athlete_id": "231388", "status": "OUT",

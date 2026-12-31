@@ -5,6 +5,12 @@ from .project import rank_players
 
 
 def watch_list(store, limit=10):
+    try:
+        limit = max(0, int(limit))
+    except (TypeError, ValueError):
+        limit = 0
+    if not limit:
+        return []
     # Differentials: the best projected players OUTSIDE the
     # headline top 10, so the watch list adds information instead
     # of repeating the projections list verbatim.
@@ -24,9 +30,16 @@ def watch_list(store, limit=10):
             opponent = fixture["home_name"]
             venue = "away at"
         reasons = []
-        goals = int(stats.get("goals") or 0)
-        assists = int(stats.get("assists") or 0)
-        apps = int(stats.get("appearances") or 0)
+        def _count(key):
+            try:
+                value = float(stats.get(key) or 0)
+            except (TypeError, ValueError):
+                return 0
+            return int(value) if value > 0 else 0
+
+        goals = _count("goals")
+        assists = _count("assists")
+        apps = _count("appearances")
         # Season totals, labelled as such: the ranking is by
         # per-90 projection, and an unlabelled total reads as
         # recent form.
@@ -36,9 +49,9 @@ def watch_list(store, limit=10):
             reasons.append(f"{goals} goals in {apps} games this season")
         if assists >= 3:
             reasons.append(f"{assists} assists this season")
-        if stats.get("shots_on_target"):
+        if _count("shots_on_target"):
             reasons.append(
-                f"{int(stats['shots_on_target'])} shots on target"
+                f"{_count('shots_on_target')} shots on target"
             )
         reasons.append(f"{venue} {opponent}")
         participation = entry.get("participation") or {}
@@ -68,4 +81,4 @@ def watch_list(store, limit=10):
                 "injury_detail": entry.get("injury_detail"),
             }
         )
-    return picks
+    return picks[:limit]
