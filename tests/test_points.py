@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ucl.points import fantasy_points
+from ucl.points import expected_floor_points, fantasy_points
 
 
 class TestFantasyPoints(unittest.TestCase):
@@ -107,6 +107,13 @@ class TestPointsHardening(unittest.TestCase):
         total, breakdown = fantasy_points(stats, "D")
         self.assertEqual(total, 0)
         self.assertEqual(breakdown, {})
+
+    def test_floor_points_at_a_large_mean(self):
+        # exp(-300) underflows, so a pmf built from zero returned
+        # 0 here; the mean is 300, so about 100 points a game.
+        self.assertAlmostEqual(expected_floor_points(300, 3), 99.67, places=1)
+        self.assertEqual(expected_floor_points(float("nan"), 3), 0.0)
+        self.assertEqual(expected_floor_points(3, 0), 0.0)
 
 
 if __name__ == "__main__":

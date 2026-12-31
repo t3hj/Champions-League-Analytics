@@ -60,18 +60,38 @@ def expected_floor_points(mean_count, per_point):
     recovery point every game, he scores one in about 58% of
     games and two in about 8%. E[floor(X/k)] is the sum over
     points of P(X >= k), P(X >= 2k), ... ."""
-    lam = max(float(mean_count or 0.0), 0.0)
-    if lam == 0.0:
+    try:
+        lam = float(mean_count or 0.0)
+        per_point = int(per_point)
+    except (TypeError, ValueError):
         return 0.0
-    # Poisson pmf by recurrence, then tail sums at each threshold.
-    pmf = [math.exp(-lam)]
-    while len(pmf) < 200 and (len(pmf) <= lam or pmf[-1] > 1e-12):
-        pmf.append(pmf[-1] * lam / len(pmf))
+    if not math.isfinite(lam) or lam <= 0 or per_point <= 0:
+        return 0.0
+    # Poisson pmf by recurrence out from the mode. Starting at
+    # zero underflows for a large mean (exp(-300) is 0 in float
+    # terms long before the mass at 300), which used to return
+    # 0 points for a mean of 300 recoveries a game.
+    mode = int(lam)
+    pmf = {mode: math.exp(
+        -lam + mode * math.log(lam) - math.lgamma(mode + 1))}
+    value, k = pmf[mode], mode
+    while k > 0:
+        value = value * k / lam
+        k -= 1
+        pmf[k] = value
+        if value < 1e-15 and k < lam - 40 * math.sqrt(lam + 1):
+            break
+    value, k = pmf[mode], mode
+    while value > 1e-15 or k <= lam:
+        value = value * lam / (k + 1)
+        k += 1
+        pmf[k] = value
     total = 0.0
     threshold = per_point
-    while threshold < len(pmf):
-        tail = sum(pmf[threshold:])
-        if tail < 1e-9:
+    while threshold <= max(pmf):
+        tail = sum(prob for count, prob in pmf.items()
+                   if count >= threshold)
+        if tail < 1e-12:
             break
         total += tail
         threshold += per_point
