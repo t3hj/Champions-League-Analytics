@@ -445,6 +445,9 @@ def next_fixture(store, team_id, league="uefa.champions"):
     upcoming = [
         m for m in matches
         if m.get("state") in (None, "pre")
+        # A club cannot play itself: a self-fixture priced the
+        # team as its own opponent, home factor and all.
+        and str(m.get("home_id")) != str(m.get("away_id"))
         and not (m.get("date")
                  and str(m["date"])[:10] < latest_played)
     ]

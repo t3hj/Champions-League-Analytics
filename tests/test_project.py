@@ -398,6 +398,21 @@ class TestProjection(unittest.TestCase):
         self.assertEqual(
             next_fixture(FakeStore(), "1")["espn_id"], "next")
 
+    def test_self_fixture_is_not_the_next_fixture(self):
+        # A club cannot play itself; the self-fixture was priced
+        # as the next match, opponent and home factor included.
+        class FakeStore:
+            def matches_for_team(self, team_id, league=None):
+                return [
+                    {"espn_id": "self", "date": "2027-01-20",
+                     "state": "pre", "home_id": "1", "away_id": "1"},
+                    {"espn_id": "next", "date": "2027-01-21",
+                     "state": "pre", "home_id": "1", "away_id": "4"},
+                ]
+
+        self.assertEqual(
+            next_fixture(FakeStore(), "1")["espn_id"], "next")
+
     def test_missing_score_is_not_a_clean_sheet(self):
         # A finished match with no score counted as 0-0 in the
         # team rates: a clean sheet nobody kept.

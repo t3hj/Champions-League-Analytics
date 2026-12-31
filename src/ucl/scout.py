@@ -469,6 +469,12 @@ def fixture_difficulty(store, team_id, count=3):
     upcoming = [
         m for m in matches
         if m.get("state") in (None, "pre")
+        # Only the club's own fixtures, and never against
+        # itself: anything else rated a stranger's fixture (or
+        # the club as its own opponent) as this club's run.
+        and str(team_id) in (str(m.get("home_id")),
+                             str(m.get("away_id")))
+        and str(m.get("home_id")) != str(m.get("away_id"))
         and not (m.get("date")
                  and str(m["date"])[:10] < latest_played)
     ]
