@@ -263,6 +263,10 @@ def transfer_cost(n_transfers, free_available, chip=None):
         # but they no longer truncate into a plausible cost:
         # 2.9 transfers used to cost as 2.
         return 0
+    # More free transfers than base plus the one rollover is
+    # corrupt state, not a free matchday: free_available=99
+    # priced five transfers at nothing.
+    free = min(free, FREE_TRANSFERS + MAX_ROLLED)
     return max(0, transfers - free) * EXTRA_TRANSFER_COST
 
 
@@ -294,7 +298,11 @@ def apply_transfer(squad, out_name, in_player):
     out = next((p for p in squad if p.get("name") == out_name), None)
     if out is None:
         raise ValueError(f"{out_name} is not in the squad.")
-    if _norm_position(in_player) != _norm_position(out):
+    # Two unknown positions compared equal and passed: a
+    # positionless player transferred in for a positionless
+    # player, and the squad validator only found it later.
+    if not _norm_position(out) or \
+            _norm_position(in_player) != _norm_position(out):
         raise ValueError(
             f"{in_player.get('name')} is a "
             f"{_norm_position(in_player)}; {out_name} is a "
@@ -525,5 +533,18 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             }
         )
     suggestions.sort(key=lambda s: s["gain"], reverse=True)
+    # One suggestion per incoming player, the best use of him:
+    # the same signing headed the list three times (once per
+    # starter he could replace), crowding out every other move
+    # and reading as three transfers that cannot all happen.
+    seen_incoming = set()
+    unique = []
+    for suggestion in suggestions:
+        key = (("id", suggestion["in_id"]) if suggestion["in_id"]
+               else ("name", suggestion["in"], suggestion["in_team"]))
+        if key in seen_incoming:
+            continue
+        seen_incoming.add(key)
+        unique.append(suggestion)
     limit = _count(limit)
-    return suggestions[:limit] if limit is not None else []
+    return unique[:limit] if limit is not None else []

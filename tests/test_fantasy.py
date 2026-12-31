@@ -412,3 +412,27 @@ class TestIdentityCollisions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRound20FantasyRules(unittest.TestCase):
+    def test_same_signing_is_suggested_once_at_his_best_use(self):
+        squad = [{"name": "S%d" % i, "position": "F",
+                  "team": "T%d" % i} for i in range(3)]
+        pool = [{"player": "Star", "position": "F", "team": "Z",
+                 "expected_points": 9.0}] + [
+            {"player": "S%d" % i, "position": "F",
+             "team": "T%d" % i, "expected_points": 1.0 + i}
+            for i in range(3)]
+        suggestions = suggest_transfers(squad, pool, ["S0", "S1", "S2"])
+        self.assertEqual(
+            [(s["out"], s["in"]) for s in suggestions],
+            [("S0", "Star")])
+
+    def test_unknown_positions_do_not_transfer_like_for_like(self):
+        with self.assertRaises(ValueError):
+            apply_transfer(
+                [{"name": "A", "position": "?", "team": "X"}],
+                "A", {"name": "B", "position": "?", "team": "Y"})
+
+    def test_corrupt_free_transfer_count_is_clamped(self):
+        self.assertEqual(transfer_cost(5, 99), 8)
