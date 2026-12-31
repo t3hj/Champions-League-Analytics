@@ -408,7 +408,17 @@ def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
         for entry in by_position.get(pos, []):
             if id(entry) in picked_ids:
                 continue
-            if entry["expected_points"] <= captain_points:
+            # The forced-captain path bypasses _exact_pick's
+            # filtering, so it must apply the same rule itself:
+            # an infinite projection left out of the sum-optimal
+            # XI was forced in here and won on an infinite total.
+            import math
+
+            try:
+                points = float(entry["expected_points"])
+            except (TypeError, ValueError, KeyError):
+                continue
+            if not math.isfinite(points) or points <= captain_points:
                 continue
             rest_counts = dict(counts)
             rest_counts[pos] -= 1

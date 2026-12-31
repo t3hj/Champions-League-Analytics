@@ -492,6 +492,27 @@ class TestExactPickDuplicates(unittest.TestCase):
         self.assertNotIn("nan", names)
         self.assertEqual(len(names), 11)
 
+    def test_infinite_projection_is_not_forced_in_as_captain(self):
+        # _exact_pick drops non-finite projections, but the
+        # captain-forcing loop read the raw pool: an infinite
+        # projection was forced in and won on an infinite total.
+        def entry(name, team, points):
+            return {"player": {"name": name, "espn_id": name},
+                    "team_name": team, "expected_points": points}
+
+        by_position = {
+            "G": [entry("gk", "B", 1.0)],
+            "D": [entry("d%d" % i, "T%d" % i, 5.0) for i in range(4)],
+            "M": [entry("m%d" % i, "U%d" % i, 5.0) for i in range(3)]
+            + [entry("inf", "Z", float("inf"))],
+            "F": [entry("f%d" % i, "V%d" % i, 5.0) for i in range(3)],
+        }
+        picked = _best_pick_with_captain(
+            by_position, {"G": 1, "D": 4, "M": 3, "F": 3})
+        names = [c["entry"]["player"]["name"] for c in picked]
+        self.assertNotIn("inf", names)
+        self.assertEqual(len(names), 11)
+
 
 if __name__ == "__main__":
     unittest.main()
