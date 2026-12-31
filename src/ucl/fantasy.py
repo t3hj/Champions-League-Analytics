@@ -194,6 +194,10 @@ def validate_squad(squad):
         )
     counts = {"G": 0, "D": 0, "M": 0, "F": 0}
     for player in squad:
+        # A nameless row validated as a squad player: nothing
+        # could name him in an XI, a transfer or a suggestion.
+        if not _name_key(player.get("name") or player.get("player")):
+            errors.append("The squad has a player with no name.")
         pos = _norm_position(player)
         if pos in counts:
             counts[pos] += 1
@@ -247,11 +251,13 @@ def validate_xi(xi_names, squad, formation):
         errors.append("The starting XI has a player twice.")
     by_name = {}
     for player in squad:
-        by_name.setdefault(
-            _name_key(player.get("name") or player.get("player")),
-            player)
+        key = _name_key(player.get("name") or player.get("player"))
+        if key:
+            by_name.setdefault(key, player)
     for name in xi_names:
-        if _name_key(name) not in by_name:
+        # A blank XI name matched the nameless squad row on
+        # their shared None key and started nobody.
+        if not _name_key(name) or _name_key(name) not in by_name:
             errors.append(f"{name} is in the XI but not in the squad.")
     counts = {"G": 0, "D": 0, "M": 0, "F": 0}
     for name in xi_names:
@@ -347,6 +353,8 @@ def apply_transfer(squad, out_name, in_player):
     squad = _players(squad)
     if not isinstance(in_player, dict):
         raise ValueError("The incoming player is not a player record.")
+    if not _name_key(in_player.get("name") or in_player.get("player")):
+        raise ValueError("The incoming player has no name.")
     out = next(
         (p for p in squad
          if _name_key(p.get("name") or p.get("player"))

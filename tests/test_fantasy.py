@@ -585,6 +585,21 @@ class TestRound30SuggestionSpellings(unittest.TestCase):
             [(s["out"], s["in"]) for s in out],
             [("Pedrinho", "Star")])
 
+class TestRound30NamelessPlayers(unittest.TestCase):
+    def test_nameless_rows_are_not_players(self):
+        squad = _valid_squad()
+        squad[0] = {"position": "G", "team": "Arsenal"}
+        self.assertTrue(
+            any("no name" in e for e in validate_squad(squad)))
+        xi = [""] + [p["name"] for p in _valid_squad()[1:11]]
+        self.assertTrue(any(
+            "not in the squad" in e
+            for e in validate_xi(xi, squad, "4-3-3")))
+        with self.assertRaises(ValueError):
+            apply_transfer(
+                _valid_squad(), "GK One",
+                {"position": "G", "team": "Chelsea"})
+
 if __name__ == "__main__":
     unittest.main()
 
