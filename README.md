@@ -311,7 +311,8 @@ dashboard, so the two stay consistent.
 - **Projections:** per-90 rates (goals, assists, recoveries, yellow and
   red cards, saves) shrunk towards positional priors, adjusted for
   opponent leakiness (goals conceded per game vs the league average)
-  and home/away, scaled by expected minutes from starts, appearances
+  and home/away, scaled by expected minutes; a goalkeeper's saves
+  rate scales with the opponent's scoring rate instead from starts, appearances
   and recent team sheets. Goalkeepers and defenders also carry an
   expected goals-conceded deduction. The floored terms
   (recoveries and saves per 3, conceded per 2) use the Poisson

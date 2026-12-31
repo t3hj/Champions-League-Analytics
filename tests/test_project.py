@@ -333,6 +333,43 @@ class TestProjection(unittest.TestCase):
         )
 
 
+
+    def test_goalkeeper_saves_scale_with_opponent_attack(self):
+        # Same keeper, same minutes: the saves term was identical
+        # against a 0.5-goals-a-game attack and a 3.0 one.
+        player = {"name": "GK", "espn_id": "1", "team_id": "1",
+                  "position": "G"}
+        stats = {"appearances": 6, "starts": 6, "minutes": 540,
+                 "saves": 24, "recoveries": 40, "goals": 0,
+                 "assists": 0, "yellow_cards": 0, "red_cards": 0}
+        part = {"appearance_probability": 0.97,
+                "expected_minutes": 85.0, "prob_60": 0.95}
+        fixture = {"espn_id": "f", "home_id": "1", "away_id": "2",
+                   "date": "2027-01-20"}
+
+        def cache(opp_attack):
+            return {
+                ("league", "uefa.champions"): {
+                    "scored_per_game": 1.5, "conceded_per_game": 1.5},
+                ("defence", "2", "uefa.champions"): {
+                    "conceded_per_game": 1.5, "clean_sheet_rate": 0.3},
+                ("defence", "1", "uefa.champions"): {
+                    "conceded_per_game": 1.2, "clean_sheet_rate": 0.4},
+                ("attack", "2", "uefa.champions"): {
+                    "scored_per_game": opp_attack},
+                ("attack", "1", "uefa.champions"): {
+                    "scored_per_game": 1.5},
+            }
+
+        _, weak = expected_points(
+            None, player, stats, fixture=fixture,
+            participation=part, cache=cache(0.5))
+        _, strong = expected_points(
+            None, player, stats, fixture=fixture,
+            participation=part, cache=cache(3.0))
+        self.assertGreater(strong["saves"], weak["saves"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

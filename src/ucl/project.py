@@ -463,7 +463,21 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
     # which labelled P(clean sheet and 60+ minutes, doubt
     # discount included) as the clean-sheet probability.
     cs_prob = team_cs_prob * _clamp(prob_60 / max(prob, 0.01), 0.0, 1.0) * prob
-    expected_saves = per90_saves * (expected_minutes / 90.0)
+    # Saves come from the opponent's attack: the same keeper
+    # projected the same saves term against the weakest and
+    # strongest attacks in the league, while his clean-sheet
+    # and conceded terms moved. Scale by the opponent's
+    # scoring rate against the league average, clamped like
+    # the leakiness factor.
+    opp_attack = team_attack(store, opponent_id, cache=cache)
+    saves_factor = _clamp(
+        opp_attack["scored_per_game"]
+        / max(averages["scored_per_game"], 0.1),
+        0.7,
+        1.3,
+    )
+    expected_saves = (
+        per90_saves * (expected_minutes / 90.0) * saves_factor)
     expected_recoveries = per90_recoveries * (expected_minutes / 90.0)
     expected_yellows = per90_yellows * (expected_minutes / 90.0)
     expected_reds = per90_reds * (expected_minutes / 90.0)
