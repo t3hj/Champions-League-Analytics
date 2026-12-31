@@ -179,6 +179,8 @@ def discipline(store, espn_id):
         risk = "no yellows yet"
 
     suspended = False
+    yellow_ban_determined = False
+    red_ban_determined = False
     # Yellow-card ban: threshold reached in the team's latest
     # finished UCL match means the ban is due next match. If a
     # match has been played since, the ban was served.
@@ -196,7 +198,9 @@ def discipline(store, espn_id):
             if team_matches:
                 latest = max(m["date"] or "" for m in team_matches)
                 last_yellow = max(e["date"] or "" for e in yellow_events)
-                if last_yellow and last_yellow >= latest[:10]:
+                if last_yellow and len(yellow_events) >= yellows:
+                    yellow_ban_determined = True
+                if last_yellow and last_yellow[:10] >= latest[:10]:
                     suspended = True
                     risk = f"{yellows} yellows — suspended for the next match"
                 elif last_yellow:
@@ -231,12 +235,30 @@ def discipline(store, espn_id):
         if team_matches:
             latest = max(m["date"] or "" for m in team_matches)
             last_red = max(e["date"] or "" for e in red_events)
+            if last_red and len(red_events) >= reds:
+                red_ban_determined = True
             if last_red and last_red[:10] >= latest[:10]:
                 suspended = True
                 # Keep the yellow-card line too: replacing it hid
                 # how close the player is to the next ban.
                 risk = ("sent off in the last UCL match — suspended "
                         f"for the next match; {risk}")
+    # A threshold tally (or a red) with no event record to
+    # date it is not a clean bill: the ban may be due next
+    # match or already served, and the data cannot say. The
+    # risk line said "check the team sheet" for yellows but
+    # a red with no yellows read as "no yellows yet", and
+    # nothing machine-readable carried the doubt at all.
+    ban_unconfirmed = bool(
+        not suspended and (
+            (_is_ban_threshold(yellows)
+             and not yellow_ban_determined)
+            or (reds > 0 and not red_ban_determined)))
+    if ban_unconfirmed and reds > 0 and not red_ban_determined:
+        risk = (
+            f"{reds} red card{'s' if reds != 1 else ''} — "
+            "whether the ban has been served is unconfirmed; "
+            + risk)
     return {
         "yellow_cards": yellows,
         "red_cards": reds,
@@ -247,6 +269,7 @@ def discipline(store, espn_id):
         # (ban just served, two away from the next) as BAN RISK.
         "ban_risk": bool(
             not suspended and _is_ban_threshold(yellows + 1)),
+        "ban_unconfirmed": ban_unconfirmed,
     }
 
 

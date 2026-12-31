@@ -225,6 +225,22 @@ class TestScout(unittest.TestCase):
         self.assertFalse(disc["ban_risk"])
         self.assertIn("a one-match ban was due at 13", disc["risk"])
 
+    def test_discipline_unconfirmed_ban_is_flagged(self):
+        # Three yellows and a red, but no event records to
+        # date them: neither ban can be called served, and
+        # the red must not hide behind "no yellows yet".
+        self.store.upsert_player_stats(
+            "999",
+            {"goals": 0, "assists": 0, "appearances": 4,
+             "minutes": 60, "starts": 0, "recoveries": 1,
+             "clean_sheets": 0, "yellow_cards": 3,
+             "red_cards": 1})
+        disc = discipline(self.store, "999")
+        self.assertFalse(disc["suspended"])
+        self.assertTrue(disc["ban_unconfirmed"])
+        self.assertIn("red card", disc["risk"])
+        self.assertIn("unconfirmed", disc["risk"])
+
     def test_discipline_clean(self):
         disc = discipline(self.store, "231388")
         self.assertEqual(disc["yellow_cards"], 0)
