@@ -183,6 +183,27 @@ class TestCorruptSeededExport(unittest.TestCase):
         self.assertTrue(any("max-age" in p for p in problems))
         self.assertTrue(any("more than 48h" in p for p in problems))
 
+    def test_impossible_table_arithmetic_fails(self):
+        # 36 distinct clubs, every one rank 1 with played 8,
+        # no results and 99 points: passed size/name checks.
+        table = [{"team": f"Team {i}", "rank": 1, "played": 8,
+                  "wins": 0, "draws": 0, "losses": 0, "points": 99,
+                  "goals_for": 0, "goals_against": 50,
+                  "goal_difference": 50} for i in range(36)]
+        problems, _ = check(_payload(table=table), now=NOW)
+        self.assertTrue(any("ranks" in p for p in problems))
+        self.assertTrue(any("does not add up" in p for p in problems))
+
+    def test_all_negative_pool_and_unhashable_team_fail_cleanly(self):
+        problems, _ = check(_payload(
+            players=[{"player": "X", "player_id": "1",
+                      "expected_points": -5.0}]), now=NOW)
+        self.assertTrue(any("negative" in p for p in problems))
+        table = [{"team": ["x"]}] + [
+            {"team": f"Team {i}"} for i in range(35)]
+        problems, _ = check(_payload(table=table), now=NOW)
+        self.assertTrue(any("no usable name" in p for p in problems))
+
     def test_captain_outside_xi_with_a_total_does_not_crash(self):
         xi = {"formation": "4-3-3", "captain": "Ghost",
               "players": _xi_players(), "total_points": 12.0}

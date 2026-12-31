@@ -70,10 +70,52 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     table = _rows(data.get("table"))
     if len(table) != 36:
         problems.append(f"table has {len(table)} teams, expected 36")
-    table_teams = [row.get("team") for row in table if row.get("team")]
+    table_teams = [row.get("team") for row in table
+                   if isinstance(row.get("team"), str) and row.get("team")]
     if len(table_teams) != len(set(table_teams)):
         # 36 copies of one club passed the size check.
         problems.append("table lists the same team more than once")
+    if table and len(table_teams) != len(table):
+        problems.append("table has a team with no usable name")
+    # Table arithmetic: 36 distinct clubs with rank 1 each,
+    # played 8, no wins/draws/losses and 99 points passed every
+    # check above. Where the export carries the numbers, they
+    # must add up; ranks must be 1..36 once each.
+    def _whole(value):
+        number = _number(value)
+        return (int(number) if number is not None
+                and number.is_integer() and number >= 0 else None)
+
+    ranks = [_whole(row.get("rank")) for row in table]
+    if table and any(r is not None for r in ranks) and \
+            sorted(r for r in ranks if r is not None) != \
+            list(range(1, len(table) + 1)):
+        problems.append("table ranks are not 1..36 once each")
+    for row in table:
+        played, wins = _whole(row.get("played")), _whole(row.get("wins"))
+        draws, losses = _whole(row.get("draws")), _whole(row.get("losses"))
+        points = _whole(row.get("points"))
+        goals_for = _whole(row.get("goals_for"))
+        goals_against = _whole(row.get("goals_against"))
+        goal_diff = _number(row.get("goal_difference"))
+        bad = (
+            (None not in (played, wins, draws, losses)
+             and played != wins + draws + losses)
+            or (None not in (points, wins, draws)
+                and points != 3 * wins + draws)
+            or (None not in (goals_for, goals_against)
+                and goal_diff is not None
+                and goal_diff != goals_for - goals_against)
+            or (played is not None and played > 8)
+        )
+        if bad:
+            problems.append(
+                f"table row for {row.get('team')!r} does not add up "
+                f"(played {row.get('played')}, {row.get('wins')}W "
+                f"{row.get('draws')}D {row.get('losses')}L, "
+                f"{row.get('points')} pts, GD "
+                f"{row.get('goal_difference')})")
+            break
     players = _rows(data.get("players"))
     if not players:
         problems.append("player pool is empty")
@@ -99,7 +141,8 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
 
     # Player IDs must be present and unique — name-keyed data
     # collides (two Pedrinhos in the live pool).
-    ids = [p.get("player_id") for p in players]
+    ids = [str(p.get("player_id")) if p.get("player_id") else None
+           for p in players]
     if players and any(not i for i in ids):
         warnings.append("some pool players have no player_id")
     elif len(ids) != len(set(ids)):
@@ -237,6 +280,18 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
 
     if any(_bad_number(p.get("expected_points")) for p in players):
         problems.append("player pool has non-finite expected_points")
+    for label in ("projections", "watch"):
+        rows = _rows(data.get(label))
+        if any(_bad_number(r.get("expected_points")) for r in rows):
+            problems.append(f"{label} has non-finite expected_points")
+    # A pool of negative projections passed: the implausible-top
+    # check only looked upwards, and a negative expected score
+    # for every player is a model break, not a pick list. (One
+    # player's projection can dip below zero on card/conceded
+    # terms; the pool top cannot.)
+    pool_points = [_number(p.get("expected_points")) for p in players]
+    if pool_points and all(v is not None and v < 0 for v in pool_points):
+        problems.append("every pool projection is negative")
     if _bad_number(xi.get("total_points")) or any(
             _bad_number(p.get("expected_points"))
             for p in xi_players):

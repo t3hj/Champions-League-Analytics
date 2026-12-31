@@ -308,6 +308,32 @@ class TestExportXi(unittest.TestCase):
             self.assertIn("injury_status", player)
             self.assertNotIn("price", player)
 
+    def test_corrupt_predecessor_shape_does_not_crash_or_vouch(self):
+        from datetime import datetime, timezone
+
+        from ucl.export import _payload_problems
+
+        now = datetime.now(timezone.utc).isoformat()
+        payload = {"table": [{"team": "A"}],
+                   "players": [{"player_id": "1"}],
+                   "generated_at": now}
+        # A list predecessor crashed .get; a string "table"
+        # counted its characters as teams in the shrink check.
+        self.assertEqual(_payload_problems(payload, ["x"]), [])
+        self.assertEqual(
+            _payload_problems(
+                payload,
+                {"table": "x" * 36, "players": "y" * 99,
+                 "generated_at": now}),
+            [])
+        duplicated = {"table": [{"team": "A"}, {"team": "A"}],
+                      "players": [{"player_id": "1"},
+                                  {"player_id": "1"}],
+                      "generated_at": now}
+        problems = _payload_problems(duplicated, None)
+        self.assertTrue(any("same team" in p for p in problems))
+        self.assertTrue(any("same player" in p for p in problems))
+
 
 if __name__ == "__main__":
     unittest.main()

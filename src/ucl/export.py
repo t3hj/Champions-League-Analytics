@@ -413,8 +413,31 @@ def _payload_problems(payload, existing):
     overwrite good data with an empty dashboard.
     """
     problems = []
-    table = payload.get("table") or []
-    players = payload.get("players") or []
+
+    def _rows(value):
+        # A string "table" counted its characters as teams and
+        # a list predecessor crashed .get: shape first, then
+        # counts, as everywhere else in this export.
+        if not isinstance(value, list):
+            return []
+        return [row for row in value if isinstance(row, dict)]
+
+    if not isinstance(payload, dict):
+        return ["payload is not an object"]
+    if existing is not None and not isinstance(existing, dict):
+        # A corrupt predecessor cannot vouch for shrink checks;
+        # freshness below still gates the publish.
+        existing = None
+    table = _rows(payload.get("table"))
+    players = _rows(payload.get("players"))
+    team_names = [row.get("team") for row in table
+                  if isinstance(row.get("team"), str) and row.get("team")]
+    if len(team_names) != len(set(team_names)):
+        problems.append("table lists the same team more than once")
+    player_ids = [str(row.get("player_id")) for row in players
+                  if row.get("player_id")]
+    if len(player_ids) != len(set(player_ids)):
+        problems.append("player pool lists the same player twice")
     if not table:
         problems.append("table is empty")
     # Freshness is checked whether or not a previous export
@@ -444,20 +467,22 @@ def _payload_problems(payload, existing):
                 f"generated_at {new_at} is more than 48h old — "
                 "refresh before exporting")
     if existing:
-        if len(table) < len(existing.get("table") or []):
+        existing_table = _rows(existing.get("table"))
+        existing_players = _rows(existing.get("players"))
+        if len(table) < len(existing_table):
             problems.append(
-                f"table shrank from {len(existing.get('table') or [])} "
+                f"table shrank from {len(existing_table)} "
                 f"to {len(table)} teams"
             )
-        if (existing.get("players") or []) and not players:
+        if existing_players and not players:
             problems.append("player pool is empty")
-        elif len(players) < len(existing.get("players") or []) // 2:
+        elif len(players) < len(existing_players) // 2:
             # A pool that halves is a broken refresh, not a
             # smaller competition — it used to publish as long
             # as it was non-empty.
             problems.append(
                 f"player pool shrank from "
-                f"{len(existing.get('players') or [])} to "
+                f"{len(existing_players)} to "
                 f"{len(players)} players"
             )
         if existing.get("xi") and not payload.get("xi"):
