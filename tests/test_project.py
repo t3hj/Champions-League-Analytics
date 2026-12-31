@@ -177,6 +177,26 @@ class TestProjection(unittest.TestCase):
             self.assertTrue(total == total, profile)  # not NaN
             self.assertLessEqual(breakdown["appearance"], 2.0)
 
+    def test_participation_profile_must_agree_with_itself(self):
+        # Each field in range alone was not enough: 0% to play
+        # with 90 expected minutes priced a full match of goals,
+        # and a 0.9 chance of 60 minutes on 10 expected minutes
+        # banked the 60-minute point on a cameo.
+        player = {"espn_id": "231388", "position": "F", "team_id": "86"}
+        stats = {"appearances": 5, "starts": 5, "minutes": 447,
+                 "goals": 6, "assists": 2, "recoveries": 12}
+        total, breakdown = expected_points(
+            self.store, player, stats,
+            participation={"appearance_probability": 0.0,
+                           "expected_minutes": 90.0, "prob_60": 0.0})
+        self.assertEqual(total, 0.0)
+        self.assertEqual(breakdown["goals"], 0.0)
+        _total, breakdown = expected_points(
+            self.store, player, stats,
+            participation={"appearance_probability": 1.0,
+                           "expected_minutes": 10.0, "prob_60": 0.9})
+        self.assertLess(breakdown["appearance"], 1.2)
+
     def test_projection_counts_recoveries_cards_and_conceded(self):
         # Recoveries score 1 per 3 and are worth ~1.5 pts a game
         # to a midfielder; omitting them (and yellow cards, and

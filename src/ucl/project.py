@@ -581,6 +581,19 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
     expected_minutes = _profile_number("expected_minutes", 0.0, 90.0)
     prob_60 = min(
         _profile_number("prob_60", 0.0, 1.0), prob)
+    # The three numbers must also agree with each other, not
+    # just sit in range alone: a 0% appearance chance with 90
+    # expected minutes priced a full match of goals for a
+    # player who cannot play, and prob_60 of 0.9 with 10
+    # expected minutes banked the 60-minute point on a cameo.
+    # Expected minutes are unconditional, so they lie between
+    # one minute per appearance and 90 per appearance; prob_60
+    # is then bounded by the minutes those appearances hold.
+    expected_minutes = _clamp(expected_minutes, prob, 90.0 * prob)
+    prob_60 = _clamp(
+        prob_60,
+        max(0.0, (expected_minutes - 60.0 * prob) / 30.0),
+        min(prob, max(0.0, (expected_minutes - prob) / 59.0)))
 
     per90_goals = shrunk_per90(stats.get("goals"), minutes, position, "goals")
     per90_assists = shrunk_per90(stats.get("assists"), minutes, position, "assists")
