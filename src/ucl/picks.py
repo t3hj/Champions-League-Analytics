@@ -5,10 +5,9 @@ from .project import rank_players
 
 
 def watch_list(store, limit=10):
-    try:
-        limit = max(0, int(limit))
-    except (TypeError, ValueError, OverflowError):
-        limit = 0
+    if isinstance(limit, bool) or not isinstance(limit, int):
+        return []
+    limit = max(0, limit)
     if not limit:
         return []
     # Differentials: the best projected players OUTSIDE the
@@ -18,17 +17,25 @@ def watch_list(store, limit=10):
     ranked = ranked_all[10:] if len(ranked_all) > 10 else ranked_all
     picks = []
     for entry in ranked:
-        player = entry["player"]
-        stats = entry["stats"]
-        fixture = entry["fixture"]
-        if fixture is None:
+        if not isinstance(entry, dict):
             continue
-        if str(fixture["home_id"]) == str(player.get("team_id")):
-            opponent = fixture["away_name"]
+        player = entry.get("player")
+        stats = entry.get("stats")
+        fixture = entry.get("fixture")
+        if not isinstance(player, dict) or not isinstance(stats, dict):
+            continue
+        if not isinstance(fixture, dict) or fixture is None:
+            continue
+        if str(fixture.get("home_id")) == str(player.get("team_id")):
+            opponent = fixture.get("away_name") or "?"
             venue = "home to"
-        else:
-            opponent = fixture["home_name"]
+        elif str(fixture.get("away_id")) == str(player.get("team_id")):
+            opponent = fixture.get("home_name") or "?"
             venue = "away at"
+        else:
+            # Neither side is the player's club: the old else
+            # labelled him away at a fixture he is not in.
+            continue
         reasons = []
         def _count(key):
             import math
@@ -39,7 +46,8 @@ def watch_list(store, limit=10):
                 return 0
             # An infinite count crashed int() and took the
             # whole watch list with it.
-            return int(value) if math.isfinite(value) and value > 0 else 0
+            return (int(value) if math.isfinite(value)
+                    and value > 0 and value.is_integer() else 0)
 
         goals = _count("goals")
         assists = _count("assists")
@@ -47,21 +55,26 @@ def watch_list(store, limit=10):
         # Season totals, labelled as such: the ranking is by
         # per-90 projection, and an unlabelled total reads as
         # recent form.
-        if goals >= 4:
+        # Goals with no appearances is a feed glitch, not
+        # "4 goals in 0 games".
+        if apps and goals >= 4:
             reasons.append(f"{goals} goals in {apps} UCL games this season")
-        elif goals >= 2:
+        elif apps and goals >= 2:
             reasons.append(f"{goals} goals in {apps} games this season")
         if assists >= 3:
             reasons.append(f"{assists} assists this season")
         if _count("shots_on_target"):
             reasons.append(
-                f"{_count('shots_on_target')} shots on target"
+                f"{_count('shots_on_target')} shots on target this season"
             )
         reasons.append(f"{venue} {opponent}")
-        participation = entry.get("participation") or {}
+        participation = entry.get("participation")
+        if not isinstance(participation, dict):
+            participation = {}
         recent_games = _count(participation.get("recent_games"))
         recent_starts = _count(participation.get("recent_starts"))
-        if recent_games and recent_starts / recent_games <= 0.34:
+        if (recent_games and recent_starts <= recent_games
+                and recent_starts / recent_games <= 0.34):
             reasons.append(
                 "rotation risk — started "
                 f"{recent_starts} of last "

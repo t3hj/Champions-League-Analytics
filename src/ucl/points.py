@@ -123,7 +123,9 @@ def _int(stats, key):
         return 0
     if not math.isfinite(value) or value <= 0:
         return 0
-    return int(value)
+    # 2.9 goals truncated to 2 plausible ones; a fractional
+    # season count is corrupt, not a rounded-down total.
+    return int(value) if value.is_integer() else 0
 
 
 def fantasy_points(stats, position):

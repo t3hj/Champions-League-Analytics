@@ -169,5 +169,11 @@ class TestCorruptCounts(unittest.TestCase):
             espn_id="1", minutes=900, goals=9).per_90["goals"], 0.9)
 
 
+    def test_fractional_counts_score_nothing(self):
+        total, breakdown = fantasy_points(
+            {"appearances": 1, "goals": 2.9}, "F")
+        self.assertNotIn("goals", breakdown)
+
+
 if __name__ == "__main__":
     unittest.main()
