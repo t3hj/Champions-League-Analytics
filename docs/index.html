@@ -1474,15 +1474,45 @@ function fantasySuggestions(rec) {
       if (!best || p.expected_points > best.expected_points) best = p;
     });
     if (!best) return;
-    // Gain over the best option already owned at this position
+    // Gain over the best option already owned for this XI spot
     // (starter or bench cover): starting the bench man is free,
-    // so a transfer only gains the excess over him. Mirrors
-    // fantasy.suggest_transfers.
+    // so a transfer only gains the excess over him. Bench cover
+    // at another position counts too when the formation change
+    // stays legal (4-3-3 to 4-4-2): same-position-only cover
+    // claimed a +5.0 gain when the 7-point bench midfielder
+    // already held the spot. Mirrors fantasy.suggest_transfers.
+    var xiCounts = { G: 0, D: 0, M: 0, F: 0 };
+    rec.xi.forEach(function (n) {
+      var s = null;
+      FSTATE.squad.forEach(function (q) {
+        if (q.name === n && !s) s = q;
+      });
+      var p = (POOL[n] && POOL[n].position) ||
+        (s && s.position);
+      if (xiCounts[p] != null) xiCounts[p] += 1;
+    });
+    function countsLegal(c) {
+      return Object.keys(F_FORMATIONS).some(function (f) {
+        var spec = F_FORMATIONS[f];
+        return spec.G === c.G && spec.D === c.D &&
+          spec.M === c.M && spec.F === c.F;
+      });
+    }
+    var fullLegalXi = rec.xi.length === 11 && countsLegal(xiCounts);
+    function benchCanCover(benchPos) {
+      if (benchPos === pos) return true;
+      if (!fullLegalXi || xiCounts[benchPos] == null) return false;
+      var changed = { G: xiCounts.G, D: xiCounts.D,
+        M: xiCounts.M, F: xiCounts.F };
+      changed[pos] -= 1;
+      changed[benchPos] += 1;
+      return countsLegal(changed);
+    }
     var baseline = outPoints, benchAlt = null;
     FSTATE.squad.forEach(function (s) {
       if (rec.xi.indexOf(s.name) !== -1) return;
       var entry = POOL[s.name];
-      if (!entry || entry.position !== pos) return;
+      if (!entry || !benchCanCover(entry.position)) return;
       // Ruled-out bench cover is not cover.
       var entryStatus = typeof entry.injury_status === "string"
         ? entry.injury_status.toUpperCase() : "";
@@ -1515,7 +1545,12 @@ function fantasySuggestions(rec) {
       captainGain: Math.round(captainGain * 100) / 100
     });
   });
-  out.sort(function (a, b) { return b.gain - a.gain; });
+  // Equal gains sell the weakest starter (mirror of
+  // fantasy.suggest_transfers): stable order kept whichever
+  // starter came first in the XI list.
+  out.sort(function (a, b) {
+    return (b.gain - a.gain) || (a.outPoints - b.outPoints);
+  });
   // One suggestion per incoming player (mirror of
   // fantasy.suggest_transfers): the same signing headed the
   // list once per starter he could replace.
