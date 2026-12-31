@@ -72,14 +72,37 @@ def build_payload(store):
     # the dashboard can say why a name is missing instead of
     # silently dropping it. Ordered by goals + assists this
     # season, so the names a manager would actually miss (Kane,
-    # Olise) come first, and capped at 15 — the rest are in the
-    # store and the dashboard never shows more than a short list.
+    # Olise) come first.
     ruled = []
+    # OUT and SUSPENDED alike: rank_players excludes both, but
+    # this list only carried OUT, so a suspended player vanished
+    # from the pool with no stub, no search hit and no reason.
+    candidate_ids = {
+        str(row[0])
+        for row in store.conn.execute(
+            "SELECT DISTINCT espn_id FROM injuries "
+            "WHERE UPPER(status) IN ('OUT', 'SUSPENDED')"
+        )
+    }
+    # Discipline suspensions (red card / yellow threshold) have
+    # no injury row at all — collect those players too.
     for (espn_id,) in store.conn.execute(
-        "SELECT DISTINCT espn_id FROM injuries WHERE UPPER(status) = 'OUT'"
+        "SELECT espn_id FROM player_season_stats "
+        "WHERE league = 'uefa.champions'"
     ):
+        if discipline(store, str(espn_id)).get("suspended"):
+            candidate_ids.add(str(espn_id))
+    for espn_id in candidate_ids:
         flag = injury_flag(store, str(espn_id))
-        if flag is None or flag["status"] != "OUT":
+        disc = discipline(store, str(espn_id))
+        if disc.get("suspended"):
+            status, detail, source = (
+                "SUSPENDED", disc.get("risk") or "suspended",
+                "discipline")
+        elif flag is not None and flag["status"] in ("OUT", "SUSPENDED"):
+            status, detail, source = (
+                flag["status"], flag["detail"], flag["source"])
+        else:
             continue
         player = store.conn.execute(
             "SELECT * FROM players WHERE espn_id = ?", (str(espn_id),)
@@ -99,13 +122,18 @@ def build_payload(store):
                     "player_id": str(player["espn_id"]),
                     "position": uefa_position(player),
                     "team": team["name"] if team else "?",
-                    "detail": flag["detail"],
-                    "source": flag["source"],
+                    "status": status,
+                    "detail": detail,
+                    "source": source,
                 },
             )
         )
     ruled.sort(key=lambda t: (-t[0], t[1]["player"]))
-    ruled_out = [entry for _, entry in ruled[:15]]
+    # No silent cap: the list used to stop at 15 by goals+assists,
+    # so a ruled-out goalkeeper could be missing from search and
+    # from the squad-builder stubs entirely. The dashboard shows
+    # the first 15 and says how many more there are.
+    ruled_out = [entry for _, entry in ruled]
 
     def _enrich(entry):
         """Extra fields for a pool/projection entry: the fixture
@@ -118,7 +146,9 @@ def build_payload(store):
         pos = (entry["player"].get("position") or "").upper()
         next_fx = (fixtures_map.get(entry["team_name"]) or [None])[0]
         cs_prob = None
-        if pos in ("G", "D"):
+        if pos in ("G", "D", "M"):
+            # Midfielders score 1 for a clean sheet too; hiding
+            # the probability from them only hid a scored term.
             # The team's clean-sheet probability itself, not the
             # points term divided back out (that term is weighted
             # by the chance of reaching 60 minutes and carries

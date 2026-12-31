@@ -117,6 +117,29 @@ class TestExport(unittest.TestCase):
         self.assertEqual(ruled[0]["player"], "Kylian Mbappé")
         self.assertEqual(ruled[1]["player"], "Bench Warmer")
 
+    def test_suspended_player_is_ruled_out_with_a_reason(self):
+        # rank_players excludes SUSPENDED too; the ruled-out list
+        # used to carry OUT only, so he vanished unexplained.
+        self.store.upsert_injuries(
+            [{"athlete_id": "231388", "status": "SUSPENDED",
+              "detail": "One-match ban", "injury_type": "Suspension"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        payload = build_payload(self.store)
+        ruled = payload["ruled_out"]
+        self.assertEqual(len(ruled), 1)
+        self.assertEqual(ruled[0]["status"], "SUSPENDED")
+        self.assertNotIn(
+            "Kylian Mbappé", [p["player"] for p in payload["players"]])
+
+    def test_midfielder_clean_sheet_probability_is_exported(self):
+        payload = build_payload(self.store)
+        mids = [p for p in payload["players"] if p["position"] == "M"]
+        self.assertTrue(mids)
+        for mid in mids:
+            self.assertIsInstance(mid["clean_sheet_prob"], float)
+
     def test_fixtures_and_matchday_dates(self):
         # The seeded matchday is a single fixture, Tue 9 Dec 2026.
         payload = build_payload(self.store)
@@ -147,8 +170,8 @@ class TestExport(unittest.TestCase):
                 {"yellows", "reds", "risk", "suspended"},
             )
             self.assertFalse(player["discipline"]["suspended"])
-        # Both seeded players are outfielders, so no clean-sheet
-        # probability column for them.
+        # Mbappe is a forward (no clean-sheet points), so no
+        # clean-sheet probability column for him.
         mbappe = payload["players"][0]
         self.assertEqual(mbappe["player"], "Kylian Mbappé")
         self.assertIsNone(mbappe["clean_sheet_prob"])

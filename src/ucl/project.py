@@ -391,7 +391,10 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
         fixture = next_fixture(store, player.get("team_id"))
     if fixture is None:
         return None, None
-    position = (player.get("position") or "").upper()
+    # UEFA position, not raw ESPN: rank_players rewrites it, but
+    # a direct caller passing Yamal would price his goals as a
+    # forward's (4) instead of a midfielder's (5).
+    position = uefa_position(player) or ""
     minutes = float(stats.get("minutes") or 0)
 
     if participation is None:

@@ -1760,7 +1760,7 @@ fetch("data.json?v=" + Date.now())
       if (!POOL[r.player]) {
         POOL[r.player] = {
           player: r.player, position: r.position, team: r.team,
-          expected_points: null, injury_status: "OUT",
+          expected_points: null, injury_status: r.status || "OUT",
           injury_detail: r.detail,
         };
       }
@@ -1833,9 +1833,12 @@ fetch("data.json?v=" + Date.now())
     var ruledBox = document.getElementById("ruled-out");
     if (ruledBox && data.ruled_out && data.ruled_out.length) {
       ruledBox.innerHTML = "<p class='hint' style='margin-top:12px'><strong>Ruled out:</strong> " +
-        data.ruled_out.map(function (r) {
+        data.ruled_out.slice(0, 15).map(function (r) {
           return esc(r.player) + " (" + esc(r.team) + ") — " + esc(r.detail);
-        }).join("<br>") + "</p>";
+        }).join("<br>") +
+        (data.ruled_out.length > 15
+          ? "<br>and " + (data.ruled_out.length - 15) + " more ruled out — search the squad builder for a name."
+          : "") + "</p>";
     }
 
     var proj = document.getElementById("projections");
