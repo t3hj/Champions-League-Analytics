@@ -123,3 +123,16 @@ class TestTimezoneOrdering(unittest.TestCase):
             _match("2026-11-24T22:00Z", "1", "2", 0, 1),
         ]
         self.assertEqual(form_string(matches, "1"), "WL")
+
+    def test_state_casing_is_a_result_and_99_0_is_not(self):
+        # Elimination accepted a POST state; form ignored it,
+        # and a 99-0 glitch was a win here.
+        matches = [
+            _match("2026-11-24T20:00Z", "1", "2", 2, 1),
+            _match("2026-11-25T20:00Z", "1", "2", 99, 0),
+        ]
+        matches[0]["state"] = "POST"
+        self.assertEqual(form_string(matches, "1"), "W")
+        meetings = head_to_head(matches, "1", "2")
+        self.assertEqual(len(meetings), 1)
+        self.assertEqual(meetings[0]["home_score"], 2)

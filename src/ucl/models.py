@@ -68,23 +68,37 @@ class Match:
     round: str | None = None
 
     @staticmethod
-    def _valid_score(value):
-        # A score is a whole non-negative count. "2" crashed the
-        # comparison in result_for, True read as a 1-1 draw, and
-        # 1.5, -1 and infinity all produced a result.
+    def _score_value(value):
+        """A plausible whole score as an int, or None. "2"
+        crashed the comparison in result_for, True read as a
+        1-1 draw, 1.5/-1/infinity all produced a result, and
+        99-0 was a form result here while the projection model
+        called it missing data."""
         if isinstance(value, bool):
-            return False
+            return None
         if isinstance(value, float):
-            return value.is_integer() and value >= 0
-        return isinstance(value, int) and value >= 0
+            if not value.is_integer():
+                return None
+            value = int(value)
+        if not isinstance(value, int) or not 0 <= value <= 15:
+            return None
+        return value
+
+    def __post_init__(self):
+        for field in ("home_score", "away_score"):
+            value = self._score_value(getattr(self, field))
+            if value is not None:
+                setattr(self, field, value)
 
     @property
     def finished(self):
         # Both scores: a post match with only the home score in
         # the feed used to crash result_for comparing int to None.
-        return (self.state == "post"
-                and self._valid_score(self.home_score)
-                and self._valid_score(self.away_score))
+        # State casing is the feed's, not a different state.
+        return (isinstance(self.state, str)
+                and self.state.strip().lower() == "post"
+                and self._score_value(self.home_score) is not None
+                and self._score_value(self.away_score) is not None)
 
     def result_for(self, team_id):
         """'W', 'D' or 'L' for the given team, or None if not finished."""
