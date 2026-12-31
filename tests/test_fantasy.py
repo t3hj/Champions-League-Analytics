@@ -470,6 +470,95 @@ class TestIdentityCollisions(unittest.TestCase):
         self.assertTrue(validate_xi([], [], ["4-3-3"]))
 
 
+
+class TestExactGainBruteForce(unittest.TestCase):
+    def test_gain_matches_brute_force_on_seeded_squads(self):
+        import itertools
+        import random
+
+        from ucl.xi import FORMATIONS
+
+        rng = random.Random(26)
+        for _trial in range(60):
+            squad, pool, spec = [], [], []
+            idx = 0
+            for pos, count in (("G", 2), ("D", 5), ("M", 5),
+                               ("F", 3)):
+                for _i in range(count):
+                    idx += 1
+                    pts = round(rng.uniform(0, 9), 1)
+                    name = "%s%d" % (pos, idx)
+                    squad.append(_player(name, pos, "C%d" % idx))
+                    pool.append({"player": name, "position": pos,
+                                 "team": "C%d" % idx,
+                                 "expected_points": pts})
+                    spec.append((name, pos, pts))
+            candidates = []
+            for pos in "GDMF":
+                for j in range(3):
+                    pts = round(rng.uniform(0, 10), 1)
+                    name = "New%s%d" % (pos, j)
+                    candidates.append((name, pos, pts))
+                    pool.append({"player": name, "position": pos,
+                                 "team": "N%s%d" % (pos, j),
+                                 "expected_points": pts})
+
+            def best_total(entries):
+                best = None
+                for formation in FORMATIONS.values():
+                    pools = [
+                        itertools.combinations(
+                            [e for e in entries if e[1] == pos],
+                            formation[pos])
+                        for pos in "GDMF"]
+                    for combo in itertools.product(*pools):
+                        flat = [e for group in combo for e in group]
+                        total = (sum(e[2] for e in flat)
+                                 + max(e[2] for e in flat))
+                        best = total if best is None else max(
+                            best, total)
+                return best
+
+            base = best_total(spec)
+            # Handed-in XI: the first legal 4-3-3 by squad order.
+            xi = ([s["name"] for s in squad
+                   if s["position"] == "G"][:1]
+                  + [s["name"] for s in squad
+                     if s["position"] == "D"][:4]
+                  + [s["name"] for s in squad
+                     if s["position"] == "M"][:3]
+                  + [s["name"] for s in squad
+                     if s["position"] == "F"][:3])
+            suggestions = suggest_transfers(
+                squad, pool, xi, limit=50)
+            by_name = {s["out"] + ">" + s["in"]: s["gain"]
+                       for s in suggestions}
+            for out_name in xi:
+                out_pos = [e[1] for e in spec
+                           if e[0] == out_name][0]
+                for cand_name, cand_pos, cand_pts in candidates:
+                    if cand_pos != out_pos:
+                        continue
+                    after = best_total([
+                        (cand_name, cand_pos, cand_pts)
+                        if e[0] == out_name else e for e in spec])
+                    true_gain = round(after - base, 2)
+                    shown = by_name.get(out_name + ">" + cand_name)
+                    if shown is not None:
+                        self.assertAlmostEqual(
+                            shown, true_gain, places=6)
+                    elif true_gain > 0:
+                        # Only dedupe may hide it: a shown move
+                        # with the same signing or the same
+                        # outgoing player at least as good.
+                        self.assertTrue(any(
+                            s["gain"] >= true_gain - 1e-9
+                            and (s["in"] == cand_name
+                                 or s["out"] == out_name)
+                            for s in suggestions),
+                            (out_name, cand_name, true_gain,
+                             suggestions))
+
 if __name__ == "__main__":
     unittest.main()
 
