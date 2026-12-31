@@ -21,7 +21,7 @@ FPL element fields used:
 """
 
 import re
-from datetime import date
+from datetime import date, datetime
 
 import requests
 
@@ -44,8 +44,12 @@ TEAM_ALIASES = {
 }
 
 _MONTHS = {
-    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
-    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+    "jan": 1, "january": 1, "feb": 2, "february": 2,
+    "mar": 3, "march": 3, "apr": 4, "april": 4, "may": 5,
+    "jun": 6, "june": 6, "jul": 7, "july": 7,
+    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10, "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
 }
 
 _RETURN_RE = re.compile(
@@ -63,11 +67,21 @@ def parse_expected_return(news, today=None):
     match = _RETURN_RE.search(news)
     if not match:
         return None
+    # "Not expected back 20 Dec" is the opposite of a return
+    # date; the bare regex read it as one.
+    prefix = news[:match.start()].strip().lower()
+    if prefix.endswith(("not", "n't", "never", "no longer")):
+        return None
     day = int(match.group(1))
-    month = _MONTHS.get(match.group(2)[:3].lower())
+    # Whole month names only: "20 Decemberish" and "20 Decx"
+    # parsed as December by their first three letters.
+    month = _MONTHS.get(match.group(2).lower())
     if not month:
         return None
-    today = today or date.today()
+    if isinstance(today, datetime):
+        today = today.date()
+    if not isinstance(today, date):
+        today = date.today()
     if match.group(3):
         try:
             return date(int(match.group(3)), month, day).isoformat()
@@ -102,9 +116,18 @@ def classify_status(status, chance_next=None):
     """FPL status -> OUT / DOUBT / None. Only genuine injury
     statuses count: 'i' is out, 'd' is a doubt. Suspended,
     unavailable and not-in-squad are not injuries."""
+    if not isinstance(status, str):
+        return None
+    status = status.strip().lower()
     if status == "i":
         return "OUT"
     if status == "d":
+        # A doubt with a published 0% chance is out, not a
+        # coin flip the projection discounts by a flat factor.
+        if (not isinstance(chance_next, bool)
+                and isinstance(chance_next, (int, float))
+                and chance_next == 0):
+            return "OUT"
         return "DOUBT"
     return None
 
@@ -117,13 +140,24 @@ def parse_bootstrap(raw, today=None):
     injectable for tests."""
     if not isinstance(raw, dict):
         return []
-    teams = {
-        t["id"]: t.get("name")
-        for t in raw.get("teams", []) or []
-        if isinstance(t, dict) and t.get("id") is not None
-    }
+    teams = {}
+    raw_teams = raw.get("teams")
+    for team in raw_teams if isinstance(raw_teams, list) else []:
+        if not isinstance(team, dict):
+            continue
+        team_id = team.get("id")
+        # An unhashable id crashed the dict build; a boolean
+        # id aliased team 1.
+        if isinstance(team_id, bool) or not isinstance(
+                team_id, (int, str)):
+            continue
+        name = team.get("name")
+        teams.setdefault(
+            team_id, name if isinstance(name, str) else None)
     injuries = []
-    for element in raw.get("elements", []) or []:
+    seen = set()
+    raw_elements = raw.get("elements")
+    for element in raw_elements if isinstance(raw_elements, list) else []:
         if not isinstance(element, dict):
             continue
         status = classify_status(
@@ -142,11 +176,22 @@ def parse_bootstrap(raw, today=None):
         news = element.get("news")
         news = news if isinstance(news, str) else ""
         injury_type, return_date = parse_injury_news(news, today=today)
+        team_id = element.get("team")
+        team_name = (teams.get(team_id)
+                     if isinstance(team_id, (int, str))
+                     and not isinstance(team_id, bool) else None)
+        # A duplicated element row listed the same injury
+        # twice.
+        identity = (name, team_name, status)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        web_name = element.get("web_name")
         injuries.append(
             {
                 "name": name,
-                "web_name": element.get("web_name"),
-                "team_name": teams.get(element.get("team")),
+                "web_name": web_name if isinstance(web_name, str) else None,
+                "team_name": team_name,
                 "status": status,
                 "injury_type": injury_type,
                 "return_date": return_date,

@@ -26,9 +26,11 @@ def _retry_after_seconds(response):
         return None
     if value is None:
         return None
+    if isinstance(value, bool):
+        return None
     try:
         seconds = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         # Retry-After may be an HTTP date instead of seconds.
         from datetime import datetime, timezone
         from email.utils import parsedate_to_datetime
@@ -41,7 +43,9 @@ def _retry_after_seconds(response):
         if when.tzinfo is None:
             when = when.replace(tzinfo=timezone.utc)
         seconds = (when - datetime.now(timezone.utc)).total_seconds()
-    if seconds != seconds:  # NaN
+    if seconds != seconds or seconds in (float("inf"), float("-inf")):
+        # Infinity clamped to a 30s wait the server never
+        # asked for; fall back to the normal backoff.
         return None
     # A negative Retry-After crashed sleep() outright.
     return max(0.0, min(seconds, _MAX_BACKOFF_SECONDS))
@@ -65,10 +69,17 @@ def fetch_json(session, url, params=None, timeout=20, retries=3):
     The last error is re-raised when retries run out, so callers
     wrap it in their own error type.
     """
-    try:
-        retries = max(0, int(retries))
-    except (TypeError, ValueError, OverflowError):
+    # Bounded: retries=10**9 would hammer a free-tier source
+    # effectively forever, and True/fractional counts are
+    # corrupt, not a retry policy.
+    if isinstance(retries, bool) or not isinstance(retries, int):
         retries = 0
+    retries = max(0, min(retries, 10))
+    if (isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or timeout != timeout or timeout in (float("inf"),)
+            or timeout <= 0):
+        timeout = 20
     last_error = None
     for attempt in range(retries + 1):
         response = None
@@ -78,6 +89,8 @@ def fetch_json(session, url, params=None, timeout=20, retries=3):
             else:
                 response = session.get(url, params=params, timeout=timeout)
             status = getattr(response, "status_code", None)
+            if isinstance(status, bool):
+                status = None
             if isinstance(status, int) and status >= 400:
                 if status not in _RETRYABLE_STATUSES:
                     response.raise_for_status()
@@ -91,6 +104,7 @@ def fetch_json(session, url, params=None, timeout=20, retries=3):
             status = getattr(response, "status_code", None)
             if (
                 isinstance(status, int)
+                and not isinstance(status, bool)
                 and 400 <= status < 500
                 and status not in _RETRYABLE_STATUSES
             ):

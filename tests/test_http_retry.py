@@ -90,5 +90,13 @@ class TestCorruptRetryInputs(unittest.TestCase):
             self.assertEqual(session.get.call_count, 1)
 
 
+    def test_infinite_retry_after_falls_back_to_backoff(self):
+        from ucl.http_retry import _retry_after_seconds
+        self.assertIsNone(_retry_after_seconds(
+            _response(429, headers={"Retry-After": "inf"})))
+        self.assertIsNone(_retry_after_seconds(
+            _response(429, headers={"Retry-After": True})))
+
+
 if __name__ == "__main__":
     unittest.main()

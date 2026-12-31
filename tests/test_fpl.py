@@ -189,5 +189,33 @@ class TestCorruptBootstrap(unittest.TestCase):
         self.assertEqual(rows[0]["team_name"], "Arsenal")
 
 
+    def test_negated_and_garbled_return_dates(self):
+        from datetime import date
+        from ucl.fpl import parse_expected_return
+        today = date(2026, 11, 1)
+        self.assertIsNone(parse_expected_return(
+            "Thigh - Not expected back 20 Dec", today=today))
+        self.assertIsNone(parse_expected_return(
+            "Expected back 20 Decemberish", today=today))
+        self.assertEqual(parse_expected_return(
+            "Expected back 20 December", today=today), "2026-12-20")
+
+    def test_doubt_with_zero_chance_is_out(self):
+        self.assertEqual(classify_status(" d ", 0), "OUT")
+        self.assertEqual(classify_status("I"), "OUT")
+
+    def test_unhashable_ids_and_duplicates(self):
+        rows = parse_bootstrap({
+            "teams": [{"id": [1], "name": "X"}],
+            "elements": [
+                {"status": "i", "first_name": "A",
+                 "second_name": "B", "team": [1]},
+                {"status": "i", "first_name": "A",
+                 "second_name": "B", "team": [1]},
+            ],
+        })
+        self.assertEqual(len(rows), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

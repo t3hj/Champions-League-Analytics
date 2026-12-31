@@ -81,4 +81,20 @@ class CorruptCoverageTests(unittest.TestCase):
             "uefa.champions", source="fotmob")
         self.assertEqual(len(self.store.injuries_for_player("9")),1)
 
+    def test_negated_block_markers_are_not_a_block(self):
+        self.assertFalse(is_block_error(
+            Exception("FotMob not forbidden, 200 ok")))
+        self.assertFalse(is_block_error(
+            Exception("no bot challenge encountered")))
+    def test_stale_scope_not_hidden_by_fresh_same_source(self):
+        now = datetime(2026,12,31,tzinfo=timezone.utc)
+        self.store.set_injury_coverage(
+            "league:uefa.champions","api",now.isoformat())
+        self.store.set_injury_coverage(
+            "league:other","api",
+            (now-timedelta(days=30)).isoformat())
+        h = injury_health(self.store, now=now)
+        self.assertEqual(h["status"],"critical")
+        self.assertEqual(len(h["sources"]),2)
+
 if __name__=="__main__": unittest.main()

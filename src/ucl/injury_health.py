@@ -37,6 +37,14 @@ def _parse(value):
 
 def is_block_error(exc):
     text = str(exc).lower()
+    # Negated markers are not a block: "not forbidden" and
+    # "no bot challenge encountered" put FotMob in a 72h
+    # cooldown for a successful fetch.
+    text = re.sub(
+        r"\b(not|no|never|without)\b[^.]{0,30}?"
+        r"(401|403|turnstile|forbidden|bot challenge|"
+        r"verify you are human)",
+        "", text)
     # Status codes as standalone numbers: "1403 players fetched"
     # is not a 403, and a Challenge Cup failure is not a bot
     # challenge — substring matching put FotMob in a 72h
@@ -78,15 +86,26 @@ def injury_health(store, now=None):
     """
     now = now or datetime.now(timezone.utc)
     coverage = store.injury_coverage()
+    if not isinstance(coverage, dict):
+        coverage = {}
     sources = {}
     for scope, cov in coverage.items():
-        source = cov.get("source") or "unknown"
+        if not isinstance(cov, dict):
+            cov = {}
+        source = cov.get("source")
+        source = source if isinstance(source, str) and source else "unknown"
         updated = _parse(cov.get("updated"))
-        current = sources.get(source)
+        # Only FPL per-club scopes collapse to one entry (the
+        # documented rule). Collapsing every source hid a
+        # 30-day-stale scope behind a fresh one from the same
+        # source and reported overall ok.
+        key = (source if isinstance(scope, str)
+               and scope.startswith("team:") else (source, scope))
+        current = sources.get(key)
         if current is None or (updated and (
                 current["updated_dt"] is None
                 or updated > current["updated_dt"])):
-            sources[source] = {
+            sources[key] = {
                 "source": source,
                 "scope": scope,
                 "updated": cov.get("updated"),
@@ -117,7 +136,10 @@ def injury_health(store, now=None):
                 f"(last landed {entry['updated'] or 'never'}); "
                 "affected players are downgraded, not trusted as fit."
             )
-    league = coverage.get("league:uefa.champions") or {}
+    league = coverage.get("league:uefa.champions")
+    if not isinstance(league, dict):
+        league = {}
+    league_alert = False
     league_updated = _parse(league.get("updated"))
     if (not league_updated
             or league_updated - now > timedelta(hours=1)
@@ -136,6 +158,7 @@ def injury_health(store, now=None):
                 "Unlock: add a free API-Football key as the "
                 "API_FOOTBALL_KEY repo secret to test its date probe."
             )
+        league_alert = True
         alerts.append(
             "No fresh league-wide injury source: non-Premier-League "
             "clubs rely on stale records (downgraded to DOUBT once "
@@ -147,8 +170,12 @@ def injury_health(store, now=None):
             f"FotMob is bot-blocked; respecting the block and "
             f"retrying automatically after {cooldown.isoformat()}."
         )
-    overall = (
-        "critical" if any(e["status"] == "critical" for e in out) or alerts
-        else "ok"
-    )
+    # A merely stale source is stale, not critical: the old
+    # any-alert rule made the three-level status two-level.
+    if any(e["status"] == "critical" for e in out) or league_alert:
+        overall = "critical"
+    elif alerts or any(e["status"] == "stale" for e in out):
+        overall = "stale"
+    else:
+        overall = "ok"
     return {"status": overall, "sources": out, "alerts": alerts}
