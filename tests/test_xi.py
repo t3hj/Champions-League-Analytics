@@ -616,6 +616,15 @@ class TestHandedInRankedList(unittest.TestCase):
         self.assertEqual([r["player_id"] for r in out["G"]], ["g1"])
         self.assertEqual([r["player_id"] for r in out["D"]], ["d2"])
 
+    def test_alternates_drop_corrupt_projections(self):
+        bad = self._entry("g9", "GK")
+        bad["expected_points"] = float("inf")
+        text = self._entry("g8", "GK")
+        text["expected_points"] = "9"
+        out = alternates(
+            self.store, ranked=[bad, text, self._entry("g1", "GK")])
+        self.assertEqual([r["player_id"] for r in out["G"]], ["g1"])
+
     def test_fractional_gameweek_is_no_gameweek(self):
         self.assertIsNone(best_xi(self.store, gameweek=0.5))
         self.assertEqual(alternates(self.store, gameweek=True), {})

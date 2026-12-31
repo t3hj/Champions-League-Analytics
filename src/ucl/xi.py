@@ -729,6 +729,10 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
                 continue
             seen_ids.add(player_id)
         pos = _entry_position(entry)
+        # An infinite or text projection is not a swap option:
+        # it headed the alternates list above every real one.
+        if _points(entry) is None:
+            continue
         if pos in out and len(out[pos]) < per_position:
             out[pos].append(
                 {
