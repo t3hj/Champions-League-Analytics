@@ -12,8 +12,17 @@ from .espn import ALL_COMPETITIONS, UCL
 
 # UEFA rule: a player is suspended for one match after 3 yellow
 # cards in the competition, then after every 2nd yellow after that
-# (5th, 7th, ...).
-SUSPENSION_YELLOWS = (3, 5, 7, 9, 11)
+# (5th, 7th, ...). The thresholds do not stop at 11: a fixed tuple
+# read 12 yellows as two away from a ban (the 13th triggers one)
+# and 13 as no ban due at all.
+def _is_ban_threshold(yellows):
+    return yellows >= 3 and yellows % 2 == 1
+
+
+def _next_ban(yellows):
+    if yellows < 3:
+        return 3
+    return yellows + 2 if yellows % 2 == 1 else yellows + 1
 
 COMBINED_KEYS = (
     "appearances",
@@ -142,7 +151,7 @@ def discipline(store, espn_id):
     yellows = _cards("yellow_cards")
     reds = _cards("red_cards")
 
-    if yellows in SUSPENSION_YELLOWS:
+    if _is_ban_threshold(yellows):
         risk = (
             f"{yellows} yellows — a one-match ban was due at {yellows}; "
             "check the team sheet for whether it has been served"
@@ -150,8 +159,7 @@ def discipline(store, espn_id):
     elif yellows == 2:
         risk = "2 yellows — one away from a one-match ban"
     elif yellows > 0:
-        upcoming = [b for b in SUSPENSION_YELLOWS if b > yellows]
-        next_ban = min(upcoming) if upcoming else yellows + 2
+        next_ban = _next_ban(yellows)
         noun = "yellow" if yellows == 1 else "yellows"
         risk = f"{yellows} {noun} — {next_ban - yellows} away from a ban"
     else:
@@ -161,7 +169,7 @@ def discipline(store, espn_id):
     # Yellow-card ban: threshold reached in the team's latest
     # finished UCL match means the ban is due next match. If a
     # match has been played since, the ban was served.
-    if yellows in SUSPENSION_YELLOWS:
+    if _is_ban_threshold(yellows):
         yellow_events = store.player_events(
             espn_id, event_type="yellow", since=store.season_start(UCL))
         player_row = store.conn.execute(
@@ -182,9 +190,7 @@ def discipline(store, espn_id):
                     # A match has been played since the threshold
                     # yellow, so that ban has been served; the
                     # next one is two yellows away, not due now.
-                    upcoming = [b for b in SUSPENSION_YELLOWS
-                                if b > yellows]
-                    next_ban = min(upcoming) if upcoming else yellows + 2
+                    next_ban = _next_ban(yellows)
                     risk = (
                         f"{yellows} yellows — ban served; "
                         f"{next_ban - yellows} away from the next ban")
@@ -227,7 +233,7 @@ def discipline(store, espn_id):
         # yellows >= 2, which flagged a player on 3 or 5 yellows
         # (ban just served, two away from the next) as BAN RISK.
         "ban_risk": bool(
-            not suspended and (yellows + 1) in SUSPENSION_YELLOWS),
+            not suspended and _is_ban_threshold(yellows + 1)),
     }
 
 

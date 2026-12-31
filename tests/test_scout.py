@@ -214,6 +214,16 @@ class TestScout(unittest.TestCase):
         self.assertFalse(disc["ban_risk"])
         set_yellows(4)
         self.assertTrue(discipline(self.store, "999")["ban_risk"])
+        # The thresholds do not stop at 11: 12 is one away from
+        # the 13th-yellow ban, and 13 is a ban due, not two away.
+        set_yellows(12)
+        disc = discipline(self.store, "999")
+        self.assertTrue(disc["ban_risk"])
+        self.assertIn("1 away", disc["risk"])
+        set_yellows(13)
+        disc = discipline(self.store, "999")
+        self.assertFalse(disc["ban_risk"])
+        self.assertIn("a one-match ban was due at 13", disc["risk"])
 
     def test_discipline_clean(self):
         disc = discipline(self.store, "231388")
