@@ -357,8 +357,15 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     that position — the starter or the best bench cover — not
     the starter alone: if the bench forward already projects
     above the starter, starting him is free and a transfer only
-    gains the excess over him. Gain is one matchday, gross:
-    before any -4 transfer cost and before captain effects."""
+    gains the excess over him. Gain is one matchday, gross of
+    any -4 transfer cost, and includes the captain effect: a
+    signing who takes the armband gains his excess over the
+    captain he replaces as well as over the man he replaces.
+    Left out, a 9-point star replacing a 4-point forward
+    (captain copy worth +1 over the current 8-point captain)
+    ranked below a 7.5-point defender replacing a 2-point one,
+    though the star move scores more. The Tuesday-to-Wednesday
+    captain-switch option is still not priced."""
     import math
 
     def _points(entry):
@@ -432,6 +439,21 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             or (isinstance(disc, dict)
                 and disc.get("suspended") is True)
         )
+
+    # Projected points of every XI starter (ruled out or
+    # missing from the pool is zero), for the captain effect.
+    xi_points = {}
+    for xi_name in xi_names:
+        starter = next(
+            (p for p in squad
+             if (p.get("name") or p.get("player")) == xi_name), None)
+        entry = (_pool_entry_for(starter) if starter is not None
+                 else next((e for e in pool
+                            if e.get("player") == xi_name
+                            and _points(e) is not None), None))
+        xi_points[xi_name] = (
+            0.0 if entry is None or _ruled_out(entry)
+            else _points(entry))
 
     suggestions = []
     for name in xi_names:
@@ -509,7 +531,17 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         if bench_best is not None and _points(bench_best) > baseline:
             baseline = _points(bench_best)
             bench_name = bench_best["player"]
-        gain = round(_points(best) - baseline, 2)
+        # Captain effect: the armband goes to the best starter
+        # either way, so the signing gains only his excess
+        # over the captain the no-transfer XI (bench cover
+        # started, if he is the baseline) would field.
+        remaining = [points for xi_name, points in xi_points.items()
+                     if xi_name != name]
+        captain_gain = (
+            max([_points(best)] + remaining)
+            - max([baseline] + remaining))
+        gain = round(
+            _points(best) - baseline + captain_gain, 2)
         if gain <= 0:
             continue
         suggestions.append(
@@ -530,6 +562,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "in_doubt": best.get("injury_status") == "DOUBT",
                 "baseline_points": baseline,
                 "bench_alternative": bench_name,
+                "captain_gain": round(captain_gain, 2),
             }
         )
     suggestions.sort(key=lambda s: s["gain"], reverse=True)

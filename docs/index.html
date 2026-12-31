@@ -1418,6 +1418,20 @@ function fantasySuggestions(rec) {
   // rule (a candidate whose club would reach 4 is skipped).
   var inSquad = {};
   FSTATE.squad.forEach(function (s) { inSquad[s.name] = true; });
+  // Projected points per XI starter (ruled out or missing is
+  // zero), for the captain effect below.
+  function xiPointsOf(name) {
+    var entry = POOL[name];
+    if (!entry) return 0;
+    var st = typeof entry.injury_status === "string"
+      ? entry.injury_status.toUpperCase() : "";
+    if (st === "OUT" || st === "SUSPENDED" ||
+        (entry.discipline && entry.discipline.suspended === true)) {
+      return 0;
+    }
+    var pts = fantasyPoolPoints(name);
+    return typeof pts === "number" && isFinite(pts) ? pts : 0;
+  }
   var out = [];
   rec.xi.forEach(function (name) {
     var mine = POOL[name];
@@ -1481,13 +1495,24 @@ function fantasySuggestions(rec) {
         baseline = entry.expected_points; benchAlt = s.name;
       }
     });
-    var gain = Math.round((best.expected_points - baseline) * 100) / 100;
+    // Captain effect, mirror of fantasy.suggest_transfers: a
+    // signing who takes the armband gains his excess over the
+    // captain the no-transfer XI would field as well.
+    var remaining = rec.xi.filter(function (n) {
+      return n !== name;
+    }).map(xiPointsOf);
+    var captainGain = Math.max.apply(
+        null, [best.expected_points].concat(remaining)) -
+      Math.max.apply(null, [baseline].concat(remaining));
+    var gain = Math.round(
+      (best.expected_points - baseline + captainGain) * 100) / 100;
     if (gain <= 0) return;
     out.push({
       out: name, in: best.player, gain: gain,
       inPoints: best.expected_points, outPoints: outPoints,
       inTeam: best.team, inDoubt: best.injury_status === "DOUBT",
-      baselinePoints: baseline, benchAlternative: benchAlt
+      baselinePoints: baseline, benchAlternative: benchAlt,
+      captainGain: Math.round(captainGain * 100) / 100
     });
   });
   out.sort(function (a, b) { return b.gain - a.gain; });
@@ -1660,7 +1685,7 @@ function renderFantasyMatchday() {
   // Suggestions measured against his own XI.
   var suggs = fantasySuggestions(rec);
   html += "<h3 style='margin-top:18px'>Moves for your squad</h3>" +
-    "<p class='hint'>Suggested swaps, biggest projected gain first. Gain is one matchday, gross — before any −4 transfer cost and captain effects — and measured against the best option you already own at that position, bench cover included. Using one counts as a transfer.</p>";
+    "<p class='hint'>Suggested swaps, biggest projected gain first. Gain is one matchday, gross of any −4 transfer cost, includes the captain effect if the signing takes the armband, and is measured against the best option you already own at that position, bench cover included. Using one counts as a transfer.</p>";
   if (suggs.length) {
     html += "<ul class='xi-list'>";
     suggs.forEach(function (s) {

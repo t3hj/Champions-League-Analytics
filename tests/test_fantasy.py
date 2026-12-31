@@ -231,7 +231,9 @@ class TestSuggestions(unittest.TestCase):
     def test_gain_measured_against_bench_cover(self):
         # Bench forward FW Three projects 8.6, starter FW One
         # 8.0, target 9.0: starting the bench man is free, so
-        # the transfer gains 0.4, not 1.0.
+        # the transfer gains 0.4 over him, not 1.0 over the
+        # starter — plus 0.4 of captain copy, the handed-in
+        # XI's only starter holding the armband either way.
         squad = _valid_squad()
         pool = self._pool() + [
             {"player": "FW Three", "position": "F",
@@ -239,7 +241,7 @@ class TestSuggestions(unittest.TestCase):
         ]
         out = suggest_transfers(squad, pool, ["FW One"])
         self.assertEqual(len(out), 1)
-        self.assertEqual(out[0]["gain"], 0.4)
+        self.assertEqual(out[0]["gain"], 0.8)
         self.assertEqual(out[0]["bench_alternative"], "FW Three")
         self.assertEqual(out[0]["baseline_points"], 8.6)
 
@@ -269,7 +271,7 @@ class TestSuggestions(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertEqual(out[0]["in"], "FW Star")
         self.assertEqual(out[0]["out_points"], 0.0)
-        self.assertEqual(out[0]["gain"], 9.0)
+        self.assertEqual(out[0]["gain"], 18.0)  # + captain copy
 
     def test_ruled_out_bench_cover_is_not_the_baseline(self):
         # Bench FW Three projects 8.6 but is OUT: starting him is
@@ -283,7 +285,7 @@ class TestSuggestions(unittest.TestCase):
         ]
         out = suggest_transfers(squad, pool, ["FW One"])
         self.assertEqual(len(out), 1)
-        self.assertEqual(out[0]["gain"], 1.0)
+        self.assertEqual(out[0]["gain"], 2.0)  # + captain copy
         self.assertIsNone(out[0]["bench_alternative"])
 
 
@@ -327,7 +329,7 @@ class TestIdentityCollisions(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertEqual(out[0]["in_id"], "9")
         self.assertEqual(out[0]["in_team"], "C")
-        self.assertEqual(out[0]["gain"], 6.0)
+        self.assertEqual(out[0]["gain"], 12.0)  # + captain copy
 
     def test_unknown_club_is_not_one_big_club(self):
         squad = [
@@ -382,7 +384,7 @@ class TestIdentityCollisions(unittest.TestCase):
         ]
         out = suggest_transfers(squad, pool, ["Starter"])
         self.assertEqual(len(out), 1)
-        self.assertEqual(out[0]["gain"], 7.0)
+        self.assertEqual(out[0]["gain"], 14.0)  # + captain copy
 
 
     def test_gk_alias_and_zero_free_available(self):
@@ -436,3 +438,34 @@ class TestRound20FantasyRules(unittest.TestCase):
 
     def test_corrupt_free_transfer_count_is_clamped(self):
         self.assertEqual(transfer_cost(5, 99), 8)
+
+
+class TestRound21CaptainGain(unittest.TestCase):
+    def test_signing_who_takes_the_armband_gains_the_copy(self):
+        # 9-point star for a 4-point forward, current captain
+        # 8: the move is worth 5 + 1 captain copy, so it beats
+        # a 7.5-for-2 defender swap worth 5.5. Captain-blind
+        # gain ranked the defender first.
+        squad = [
+            {"name": "FW One", "position": "F", "team": "A"},
+            {"name": "MID One", "position": "M", "team": "B"},
+            {"name": "DEF One", "position": "D", "team": "C"},
+        ]
+        pool = [
+            {"player": "FW One", "position": "F", "team": "A",
+             "expected_points": 4.0},
+            {"player": "MID One", "position": "M", "team": "B",
+             "expected_points": 8.0},
+            {"player": "DEF One", "position": "D", "team": "C",
+             "expected_points": 2.0},
+            {"player": "Star FW", "position": "F", "team": "D",
+             "expected_points": 9.0},
+            {"player": "Good DEF", "position": "D", "team": "E",
+             "expected_points": 7.5},
+        ]
+        out = suggest_transfers(
+            squad, pool, ["FW One", "MID One", "DEF One"])
+        self.assertEqual(out[0]["in"], "Star FW")
+        self.assertEqual(out[0]["gain"], 6.0)
+        self.assertEqual(out[0]["captain_gain"], 1.0)
+        self.assertEqual(out[1]["captain_gain"], 0.0)
