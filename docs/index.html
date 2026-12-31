@@ -716,8 +716,12 @@ function showSwap(index) {
     var seen = {};
     alts.forEach(function (a) { seen[a.player] = true; });
     DATA.players.filter(function (a) {
+      // The pool export excludes OUT/SUSPENDED, but a stale or
+      // older export must not offer a ruled-out player as a swap.
       return a.position === slot.position && !seen[a.player] &&
-        a.expected_points != null && !(a.discipline && a.discipline.suspended);
+        a.expected_points != null && a.injury_status !== "OUT" &&
+        a.injury_status !== "SUSPENDED" &&
+        !(a.discipline && a.discipline.suspended);
     }).sort(function (a, b) { return b.expected_points - a.expected_points; })
       .slice(0, 15).forEach(function (a) { alts.push(a); });
     alts.sort(function (a, b) { return b.expected_points - a.expected_points; });
@@ -725,6 +729,8 @@ function showSwap(index) {
   }
   alts = alts.filter(function (a) {
     return a.expected_points != null &&
+      (gwIndex !== 0 || (a.injury_status !== "OUT" &&
+        a.injury_status !== "SUSPENDED")) &&
       !workingXi.players.some(function (p) { return p.player === a.player; });
   });
   var html = "<div class='swap-panel'><h3>Swap " + esc(slot.player) + " (" + esc(slot.team) + ") — " + esc(slot.position) + "</h3>";

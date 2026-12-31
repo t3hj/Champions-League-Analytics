@@ -57,6 +57,10 @@ class StaleLabelTest(unittest.TestCase):
         self.assertIn("refresh timestamp is in the future", self.html)
         self.assertIn("injury data timestamp is in the future", self.html)
 
+    def test_swap_pool_never_offers_a_ruled_out_player(self):
+        self.assertIn('a.injury_status !== "OUT"', self.html)
+        self.assertIn('a.injury_status !== "SUSPENDED"', self.html)
+
     def test_doubt_discount_is_not_applied_twice(self):
         # rank_players already discounts DOUBT projections before
         # export; the dashboard must not discount them again, and
