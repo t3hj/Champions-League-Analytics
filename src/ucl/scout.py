@@ -151,7 +151,14 @@ def discipline(store, espn_id):
                 if last_yellow and last_yellow >= latest[:10]:
                     suspended = True
                     risk = f"{yellows} yellows — suspended for the next match"
-    red_events = store.player_events(espn_id, event_type="red")
+    # Season-scoped like the yellow check above: an unscoped red
+    # from a previous season, compared against an unscoped match
+    # list, could suspend a player for a ban served a year ago.
+    # Dates are compared by day — event dates and match dates do
+    # not always carry the same time part, and "2026-12-10" sorts
+    # before "2026-12-10T20:00Z" as a string.
+    red_events = store.player_events(
+        espn_id, event_type="red", since=store.season_start(UCL))
     if red_events:
         # A red in the team's most recent finished UCL match means
         # the player is suspended for the next one.
@@ -162,13 +169,16 @@ def discipline(store, espn_id):
         ).fetchone()
         if player and player["team_id"]:
             team_matches = store.matches_for_team(
-                player["team_id"], league=UCL, finished_only=True
+                player["team_id"], league=UCL, finished_only=True,
+                since=store.season_start(UCL),
             )
         if team_matches:
             latest = max(m["date"] or "" for m in team_matches)
             last_red = max(e["date"] or "" for e in red_events)
-            if last_red and last_red >= latest:
+            if last_red and last_red[:10] >= latest[:10]:
                 suspended = True
+                risk = "sent off in the last UCL match — suspended " \
+                    "for the next match"
     return {
         "yellow_cards": yellows,
         "red_cards": reds,

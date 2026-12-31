@@ -167,6 +167,25 @@ class TestScout(unittest.TestCase):
         self.assertIn("one away from a one-match ban", disc["risk"])
         self.assertTrue(disc["suspended"])  # red in the latest match
 
+    def test_discipline_red_date_only_still_suspends(self):
+        # Event stored by day, match stored with a kickoff time:
+        # the string compare used to miss this suspension.
+        self.store.conn.execute(
+            "UPDATE player_match_events SET date = '2026-11-24' "
+            "WHERE espn_id = '555'")
+        self.store.commit()
+        disc = discipline(self.store, "555")
+        self.assertTrue(disc["suspended"])
+        self.assertIn("sent off", disc["risk"])
+
+    def test_discipline_prior_season_red_does_not_suspend(self):
+        self.store.conn.execute(
+            "DELETE FROM player_match_events WHERE espn_id = '555'")
+        self.store.record_player_event(
+            "555", "old", "2025-11-24T20:00Z", "red")
+        self.store.commit()
+        self.assertFalse(discipline(self.store, "555")["suspended"])
+
     def test_discipline_one_yellow_singular(self):
         self.store.upsert_player_stats(
             "999",
