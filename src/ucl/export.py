@@ -129,7 +129,9 @@ def build_payload(store):
             "breakdown": {
                 k: breakdown[k]
                 for k in (
-                    "appearance", "goals", "assists", "clean sheet", "saves",
+                    "appearance", "goals", "assists", "clean sheet",
+                    "saves", "recoveries", "yellow cards",
+                    "goals conceded",
                 )
                 if k in breakdown
             },

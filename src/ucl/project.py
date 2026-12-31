@@ -10,7 +10,14 @@ next UCL fixture:
       + expected goals x goal value for the position
       + expected assists x 3
       + clean-sheet probability x clean-sheet value for the position
+      + expected recoveries / 3 (every 3 recoveries scores 1)
+      - expected yellow cards
       + goalkeepers: expected saves / 3
+      - goalkeepers/defenders: expected goals conceded / 2
+
+Recoveries are not a rounding term: a typical midfielder makes
+about 4-5 a game, worth roughly 1.5 points, so leaving them out
+systematically flattered forwards over midfielders and defenders.
 
 Expected goals/assists come from the player's per-90 rates in the UCL
 this season, scaled by expected minutes and adjusted for the opponent
@@ -196,11 +203,17 @@ def participation_profile(store, player, stats, team_matches=None,
 # starter at the position with the weight of PRIOR_90S full games,
 # so proven output over 450+ minutes still dominates.
 PRIOR_90S = 4.0
+# Recovery and yellow-card priors are the per-90 means for players
+# with 270+ UCL minutes in the cached data (Dec 2026).
 POSITION_PRIORS = {
-    "G": {"goals": 0.0, "assists": 0.02, "saves": 3.0},
-    "D": {"goals": 0.08, "assists": 0.10, "saves": 0.0},
-    "M": {"goals": 0.22, "assists": 0.20, "saves": 0.0},
-    "F": {"goals": 0.42, "assists": 0.20, "saves": 0.0},
+    "G": {"goals": 0.0, "assists": 0.02, "saves": 3.0,
+          "recoveries": 7.5, "yellow_cards": 0.02},
+    "D": {"goals": 0.08, "assists": 0.10, "saves": 0.0,
+          "recoveries": 4.2, "yellow_cards": 0.18},
+    "M": {"goals": 0.22, "assists": 0.20, "saves": 0.0,
+          "recoveries": 4.7, "yellow_cards": 0.19},
+    "F": {"goals": 0.42, "assists": 0.20, "saves": 0.0,
+          "recoveries": 3.3, "yellow_cards": 0.12},
 }
 
 
@@ -318,6 +331,10 @@ def expected_points(store, player, stats, fixture=None, participation=None):
     per90_goals = shrunk_per90(stats.get("goals"), minutes, position, "goals")
     per90_assists = shrunk_per90(stats.get("assists"), minutes, position, "assists")
     per90_saves = shrunk_per90(stats.get("saves"), minutes, position, "saves")
+    per90_recoveries = shrunk_per90(
+        stats.get("recoveries"), minutes, position, "recoveries")
+    per90_yellows = shrunk_per90(
+        stats.get("yellow_cards"), minutes, position, "yellow_cards")
 
     if str(fixture["home_id"]) == str(player.get("team_id")):
         opponent_id = fixture["away_id"]
@@ -346,6 +363,8 @@ def expected_points(store, player, stats, fixture=None, participation=None):
     # the chance of reaching the hour, not by featuring at all.
     cs_prob = cs_prob * _clamp(prob_60 / max(prob, 0.01), 0.0, 1.0) * prob
     expected_saves = per90_saves * (expected_minutes / 90.0)
+    expected_recoveries = per90_recoveries * (expected_minutes / 90.0)
+    expected_yellows = per90_yellows * (expected_minutes / 90.0)
 
     breakdown = {
         "appearance": round(prob + prob_60, 2),
@@ -354,9 +373,28 @@ def expected_points(store, player, stats, fixture=None, participation=None):
         "clean sheet": round(
             cs_prob * CLEAN_SHEET_POINTS.get(position, 0), 2
         ),
+        # Every 3 recoveries scores 1; the floor in the real game
+        # makes /3 a slight overestimate, as with saves.
+        "recoveries": round(expected_recoveries / 3, 2),
+        "yellow cards": round(-expected_yellows, 2),
     }
     if position == "G":
         breakdown["saves"] = round(expected_saves / 3, 2)
+    if position in ("G", "D"):
+        # Every 2 goals conceded costs 1. Expected concessions
+        # blend the team's own record with the opponent's attack,
+        # scaled by minutes on the pitch; /2 slightly overstates
+        # the deduction because the real game floors per match.
+        own_defence = team_defence(store, player.get("team_id"))
+        opp_attack = team_attack(store, opponent_id)
+        expected_conceded = (
+            own_defence["conceded_per_game"]
+            * opp_attack["scored_per_game"]
+            / max(averages["scored_per_game"], 0.1)
+            * (0.92 if is_home else 1.08)
+            * (expected_minutes / 90.0)
+        )
+        breakdown["goals conceded"] = round(-expected_conceded / 2, 2)
     total = round(sum(breakdown.values()), 2)
     breakdown["opponent"] = opponent_id
     breakdown["is_home"] = is_home

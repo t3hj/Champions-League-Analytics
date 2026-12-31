@@ -133,6 +133,32 @@ class TestProjection(unittest.TestCase):
         self.assertGreater(total_m, 4.0)  # appearance + goals at least
         self.assertEqual(breakdown_m["opponent"], "83")  # Barcelona next
 
+    def test_projection_counts_recoveries_cards_and_conceded(self):
+        # Recoveries score 1 per 3 and are worth ~1.5 pts a game
+        # to a midfielder; omitting them (and yellow cards, and
+        # the goals-conceded deduction) biased the XI forwards.
+        mid = {"espn_id": "7", "position": "M", "team_id": "86"}
+        total, breakdown = expected_points(
+            self.store, mid,
+            {"appearances": 5, "starts": 5, "minutes": 450,
+             "goals": 1, "assists": 1, "recoveries": 25,
+             "yellow_cards": 2},
+        )
+        self.assertGreater(breakdown["recoveries"], 0.8)
+        self.assertLess(breakdown["yellow cards"], 0)
+        self.assertNotIn("goals conceded", breakdown)
+        point_keys = ("appearance", "goals", "assists", "clean sheet",
+                      "recoveries", "yellow cards")
+        self.assertAlmostEqual(
+            total, sum(breakdown[k] for k in point_keys), places=2)
+        defender = {"espn_id": "8", "position": "D", "team_id": "86"}
+        _, def_breakdown = expected_points(
+            self.store, defender,
+            {"appearances": 5, "starts": 5, "minutes": 450,
+             "recoveries": 20},
+        )
+        self.assertLess(def_breakdown["goals conceded"], 0)
+
     def test_no_fixture_returns_none(self):
         # PSV have no upcoming fixture in the seeded data.
         player = {"espn_id": "1", "position": "F", "team_id": "148"}

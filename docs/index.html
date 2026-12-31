@@ -577,6 +577,9 @@ function breakdownLine(p) {
   if (bd.assists != null) parts.push("Ast " + bd.assists);
   if (bd["clean sheet"] != null) parts.push("CS " + bd["clean sheet"]);
   if (bd.saves != null) parts.push("Saves " + bd.saves);
+  if (bd.recoveries != null) parts.push("Rec " + bd.recoveries);
+  if (bd["yellow cards"] != null) parts.push("Yel " + bd["yellow cards"]);
+  if (bd["goals conceded"] != null) parts.push("GC " + bd["goals conceded"]);
   var line = parts.length ?
     "<br><span class='psub'>Expected points: " + esc(parts.join(" · ")) + "</span>" : "";
   var part = p.participation;

@@ -294,9 +294,13 @@ dashboard, so the two stay consistent.
   (goalkeeper/defender), conceding a penalty −1, penalty missed −2,
   yellow −1, red −3, own goal −2, every 3 recoveries 1, Player of the
   Match 3, winning a penalty 2.
-- **Projections:** per-90 rates adjusted for opponent leakiness (goals
-  conceded per game vs the league average) and home/away, multiplied by
-  appearance probability from starts/appearances.
+- **Projections:** per-90 rates (goals, assists, recoveries, yellow
+  cards, saves) shrunk towards positional priors, adjusted for opponent
+  leakiness (goals conceded per game vs the league average) and
+  home/away, scaled by expected minutes from starts, appearances and
+  recent team sheets. Goalkeepers and defenders also carry an expected
+  goals-conceded deduction. Recoveries matter: a typical midfielder
+  makes 4–5 a game, worth about 1.5 points.
 - **Elimination:** ranks 1–8 go straight to the round of 16, 9–24 to the
   knockout play-offs, 25–36 are out after Matchday 8 (no Europa League
   drop-down); play-off, round-of-16, quarter-final and semi-final losers
