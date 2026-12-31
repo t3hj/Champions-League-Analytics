@@ -308,7 +308,11 @@ dashboard, so the two stay consistent.
   opponent leakiness (goals conceded per game vs the league average)
   and home/away, scaled by expected minutes from starts, appearances
   and recent team sheets. Goalkeepers and defenders also carry an
-  expected goals-conceded deduction. Recoveries matter: a typical
+  expected goals-conceded deduction. The floored terms
+  (recoveries and saves per 3, conceded per 2) use the Poisson
+  expectation of the floor, not the mean divided by 3 or 2,
+  and clean-sheet probability is exp(-expected concessions)
+  from the same mean as the conceded deduction. Recoveries matter: a typical
   midfielder makes 4–5 a game, worth about 1.5 points. There is no
   bookmaker-odds input and no xG (ESPN publishes neither for this
   competition), so the opponent adjustment is the team's own record,

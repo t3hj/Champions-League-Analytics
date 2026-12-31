@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ucl.project import (
     appearance_probability,
     clean_sheet_probability,
+    expected_floor_points,
     expected_points,
     rank_players,
     team_attack,
@@ -187,6 +188,19 @@ class TestProjection(unittest.TestCase):
         # Without a cache the rate is recomputed, not shared.
         self.assertIsNot(team_attack(self.store, "86"), first)
         self.assertEqual(team_attack(self.store, "86"), first)
+
+    def test_floor_points_model_the_games_floor(self):
+        # Averaging exactly 3 recoveries is not 1 point a game:
+        # floor(X/3) for Poisson(3) is about 0.66.
+        self.assertEqual(expected_floor_points(0, 3), 0.0)
+        self.assertAlmostEqual(expected_floor_points(3, 3), 0.66, places=2)
+        self.assertLess(expected_floor_points(3, 3), 1.0)
+        self.assertLess(expected_floor_points(6, 3), 2.0)
+        self.assertGreater(expected_floor_points(6, 3),
+                           expected_floor_points(3, 3))
+        # Conceded: averaging 2 a game costs less than 1 a game.
+        self.assertLess(expected_floor_points(2, 2), 1.0)
+        self.assertGreater(expected_floor_points(2, 2), 0.5)
 
     def test_clean_sheet_probability_has_home_edge(self):
         home = clean_sheet_probability(self.store, "86", "83", True)

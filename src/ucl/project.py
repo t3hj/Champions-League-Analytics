@@ -10,11 +10,12 @@ next UCL fixture:
       + expected goals x goal value for the position
       + expected assists x 3
       + clean-sheet probability x clean-sheet value for the position
-      + expected recoveries / 3 (every 3 recoveries scores 1)
+      + E[floor(recoveries / 3)] (every 3 recoveries scores 1;
+        the game's floor is modelled, not divided away)
       - expected yellow cards
       - 3 x expected red cards
-      + goalkeepers: expected saves / 3
-      - goalkeepers/defenders: expected goals conceded / 2
+      + goalkeepers: E[floor(saves / 3)]
+      - goalkeepers/defenders: E[floor(goals conceded / 2)]
 
 Recoveries are not a rounding term: a typical midfielder makes
 about 4-5 a game, worth roughly 1.5 points, so leaving them out
@@ -27,6 +28,8 @@ probability comes from the player's team defensive record against the
 opponent's attack. All inputs and weights are documented here so the
 numbers can be argued with.
 """
+
+import math
 
 from .points import CLEAN_SHEET_POINTS, GOAL_POINTS
 
@@ -47,6 +50,34 @@ UEFA_POSITION_OVERRIDES = {
 
 def _clamp(value, low, high):
     return max(low, min(high, value))
+
+
+def expected_floor_points(mean_count, per_point):
+    """E[floor(X / per_point)] for X ~ Poisson(mean_count).
+
+    Recoveries and saves score 1 per 3, goals conceded cost 1
+    per 2 — all floored per match in the real game. Dividing the
+    mean by 3 (or 2) overstates every one of those terms: a
+    player averaging exactly 3 recoveries does not score a
+    recovery point every game, he scores one in about 58% of
+    games and two in about 8%. E[floor(X/k)] is the sum over
+    points of P(X >= k), P(X >= 2k), ... ."""
+    lam = max(float(mean_count or 0.0), 0.0)
+    if lam == 0.0:
+        return 0.0
+    # Poisson pmf by recurrence, then tail sums at each threshold.
+    pmf = [math.exp(-lam)]
+    while len(pmf) < 200 and (len(pmf) <= lam or pmf[-1] > 1e-12):
+        pmf.append(pmf[-1] * lam / len(pmf))
+    total = 0.0
+    threshold = per_point
+    while threshold < len(pmf):
+        tail = sum(pmf[threshold:])
+        if tail < 1e-9:
+            break
+        total += tail
+        threshold += per_point
+    return total
 
 
 def appearance_probability(stats):
@@ -341,25 +372,25 @@ def next_fixture(store, team_id, league="uefa.champions"):
 
 def clean_sheet_probability(store, team_id, opponent_id, is_home=True, cache=None):
     """Probability the team keeps a clean sheet against this
-    opponent: own defensive record against the opponent's attack,
-    blended towards the league-average rate, with a home edge
-    (x1.12 at home, x0.90 away)."""
+    opponent: Poisson with mean = own goals-conceded rate scaled
+    by the opponent's attack relative to the league average and
+    a home factor, so P(clean sheet) = exp(-mean). The old
+    formula blended the team's clean-sheet rate with a fixed
+    0.3 prior and a linear (2 - attack ratio) term, which put a
+    floor of about 0.16 under every defence however strong the
+    opponent — a number with no meaning. This uses the same
+    expected-concessions mean as the goals-conceded deduction,
+    so the two terms cannot disagree."""
     averages = league_averages(store, cache=cache)
     opp_attack = team_attack(store, opponent_id, cache=cache)
     own_defence = team_defence(store, team_id, cache=cache)
-    attack_ratio = opp_attack["scored_per_game"] / max(
-        averages["scored_per_game"], 0.1
+    mean_conceded = (
+        own_defence["conceded_per_game"]
+        * opp_attack["scored_per_game"]
+        / max(averages["scored_per_game"], 0.1)
+        * (0.92 if is_home else 1.08)
     )
-    cs_prob = _clamp(
-        own_defence["clean_sheet_rate"] * (2.0 - attack_ratio) / 1.0,
-        0.05,
-        0.8,
-    )
-    # Blend towards the league-average clean-sheet rate so one good or
-    # bad run does not dominate, then apply a modest home edge.
-    blended = 0.5 * cs_prob + 0.5 * 0.3
-    return _clamp(blended * (1.12 if is_home else 0.90), 0.05, 0.8)
-
+    return _clamp(math.exp(-mean_conceded), 0.02, 0.85)
 
 def expected_points(store, player, stats, fixture=None, participation=None, cache=None):
     """Expected UCL Fantasy points for the player's next fixture.
@@ -427,9 +458,9 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
         "clean sheet": round(
             cs_prob * CLEAN_SHEET_POINTS.get(position, 0), 2
         ),
-        # Every 3 recoveries scores 1; the floor in the real game
-        # makes /3 a slight overestimate, as with saves.
-        "recoveries": round(expected_recoveries / 3, 2),
+        # Every 3 recoveries scores 1, floored per match.
+        "recoveries": round(
+            expected_floor_points(expected_recoveries, 3), 2),
         "yellow cards": round(-expected_yellows, 2),
         # A red costs 3. The term is small (about 0.03 points for
         # a typical defender) but leaving it out flattered the
@@ -437,12 +468,11 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
         "red cards": round(-3 * expected_reds, 2),
     }
     if position == "G":
-        breakdown["saves"] = round(expected_saves / 3, 2)
+        breakdown["saves"] = round(expected_floor_points(expected_saves, 3), 2)
     if position in ("G", "D"):
-        # Every 2 goals conceded costs 1. Expected concessions
-        # blend the team's own record with the opponent's attack,
-        # scaled by minutes on the pitch; /2 slightly overstates
-        # the deduction because the real game floors per match.
+        # Every 2 goals conceded costs 1, floored per match.
+        # Expected concessions blend the team's own record with
+        # the opponent's attack, scaled by minutes on the pitch.
         own_defence = team_defence(store, player.get("team_id"), cache=cache)
         opp_attack = team_attack(store, opponent_id, cache=cache)
         expected_conceded = (
@@ -452,7 +482,8 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
             * (0.92 if is_home else 1.08)
             * (expected_minutes / 90.0)
         )
-        breakdown["goals conceded"] = round(-expected_conceded / 2, 2)
+        breakdown["goals conceded"] = round(
+            -expected_floor_points(expected_conceded, 2), 2)
     total = round(sum(breakdown.values()), 2)
     breakdown["opponent"] = opponent_id
     breakdown["is_home"] = is_home
