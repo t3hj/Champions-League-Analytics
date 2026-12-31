@@ -1724,17 +1724,43 @@ function fantasySuggestions(rec) {
 // a pick that cannot be made. Needs matchday_dates and
 // per-player fixture_date from the export; returns null when the
 // data is absent (older exports), so the line is hidden.
+// Night labels from the actual fixture dates: MD8 is a
+// single Wednesday, and every captain label on the page
+// called it Tuesday. The stored captainTue/captainWed keys
+// stay first/second night; only the words change.
+function fantasyNightLabels() {
+  var dates = (DATA.matchday_dates && DATA.matchday_dates.dates) || [];
+  var names = ["Sunday", "Monday", "Tuesday", "Wednesday",
+               "Thursday", "Friday", "Saturday"];
+  function label(date, fallback) {
+    if (!date) return fallback;
+    var day = new Date(date + "T12:00:00Z").getUTCDay();
+    return names[day] || fallback;
+  }
+  var first = label(dates[0], "Tuesday");
+  var second = label(dates[1], "Wednesday");
+  return {
+    first: first, second: second,
+    firstShort: first.slice(0, 3), secondShort: second.slice(0, 3),
+  };
+}
+
 function fantasyBestCaptains(rec) {
-  if (!DATA.matchday_dates || !DATA.matchday_dates.tue) return null;
-  var tue = DATA.matchday_dates.tue;
+  var dates = DATA.matchday_dates && DATA.matchday_dates.dates;
+  // The first fixture date is the first night, whatever
+  // weekday it is: requiring a Tuesday hid the line
+  // entirely on a Wednesday-only matchday.
+  var first = (dates && dates[0]) ||
+    (DATA.matchday_dates && DATA.matchday_dates.tue);
+  if (!first) return null;
   function dayOf(name) {
     var entry = POOL[name];
     if (!entry || !entry.fixture_date) return null;
-    if (entry.fixture_date === tue) return "tue";
+    if (entry.fixture_date === first) return "tue";
     // Any later date is the second captain day: the opening
     // matchday runs to Thursday, and a Thursday player was
     // neither day's captain candidate.
-    if (entry.fixture_date > tue) return "wed";
+    if (entry.fixture_date > first) return "wed";
     return null;
   }
   var best = { tue: null, wed: null };
@@ -1768,9 +1794,10 @@ function renderFantasyMatchday() {
   var totalTue = Math.round((xiTotal + capTuePts - cost) * 100) / 100;
   var totalWed = capWedPts !== null ? Math.round((xiTotal + capWedPts - cost) * 100) / 100 : null;
   var freeLeft = rec.chip ? "unlimited" : Math.max(0, rec.freeAvailable - rec.transfers.length);
+  var nights = fantasyNightLabels();
 
   var html = "<div class='md-block'><h3>Matchday " + esc(md) + " — your team</h3>" +
-    "<p class='hint'>Your starting XI, captains and transfers for this matchday. The captain's points are doubled — you can switch captain from Tuesday to Wednesday after the first night's games.</p>";
+    "<p class='hint'>Your starting XI, captains and transfers for this matchday. The captain's points are doubled — you can switch captain from " + nights.first + " to " + nights.second + " after the first night's games.</p>";
 
   // Formation picker.
   html += "<div class='formations'><span class='lbl'>Formation</span>";
@@ -1783,12 +1810,12 @@ function renderFantasyMatchday() {
   // Projected totals.
   html += "<div class='totals'>" +
     "<div class='stat'><div class='k'>XI projected</div><div class='v'>" + xiTotal.toFixed(2) + " pts</div><div class='s'>11 starters</div></div>" +
-    "<div class='stat'><div class='k'>Captain (Tue)</div><div class='v gold'>" + esc(rec.captainTue || "—") + "</div><div class='s'>+" + capTuePts.toFixed(2) + " pts doubled</div></div>" +
+    "<div class='stat'><div class='k'>Captain (" + nights.firstShort + ")</div><div class='v gold'>" + esc(rec.captainTue || "—") + "</div><div class='s'>+" + capTuePts.toFixed(2) + " pts doubled</div></div>" +
     "<div class='stat'><div class='k'>Transfer cost</div><div class='v'>" + (cost ? "−" + cost + " pts" : "0 pts") + "</div><div class='s'>" +
     (rec.chip ? (rec.chip === "wildcard" ? "Wildcard active" : "Limitless active") : rec.transfers.length + " transfer" + (rec.transfers.length === 1 ? "" : "s") + " · " + freeLeft + " free left") + "</div></div>" +
     "<div class='stat'><div class='k'>Projected total</div><div class='v'>" + totalTue.toFixed(2) + " pts</div><div class='s'>" +
     (totalWed !== null && rec.captainWed !== rec.captainTue
-      ? "Switch to " + esc(rec.captainWed) + " Wed: " + totalWed.toFixed(2) + " pts"
+      ? "Switch to " + esc(rec.captainWed) + " " + nights.secondShort + ": " + totalWed.toFixed(2) + " pts"
       : "Captain: " + esc(rec.captainTue || "—")) + "</div></div>" +
     "</div>";
 
@@ -1804,8 +1831,8 @@ function renderFantasyMatchday() {
     var entry = POOL[name];
     html += "<li><span class='xpos'>" + esc(s.position) + "</span>" +
       "<span><span class='xname'>" + esc(name) + "</span>" + injuryBadge(entry) + injuryDetail(entry) +
-      (name === rec.captainTue ? " <span class='cap-tag'>C · Tue</span>" : "") +
-      (name === rec.captainWed ? " <span class='cap-tag wed'>C · Wed</span>" : "") +
+      (name === rec.captainTue ? " <span class='cap-tag'>C · " + nights.firstShort + "</span>" : "") +
+      (name === rec.captainWed ? " <span class='cap-tag wed'>C · " + nights.secondShort + "</span>" : "") +
       "<br><span class='xsub'>" + esc(s.team) + "</span></span>" +
       "<span class='xpts'>" + (pts === null ? "—" : pts.toFixed(2) + " pts") + "</span>";
     if (benchSame.length) {
@@ -1831,16 +1858,16 @@ function renderFantasyMatchday() {
     var status = entry && entry.injury_status ? " · " + entry.injury_status : "";
     return "<option value='" + esc(n) + "'" + (selected ? " selected" : "") + ">" + esc(n) + status + "</option>";
   }
-  html += "<div class='cap-row'><label for='cap-tue'>Tuesday captain</label><select id='cap-tue'>" +
+  html += "<div class='cap-row'><label for='cap-tue'>" + nights.first + " captain</label><select id='cap-tue'>" +
     rec.xi.map(function (n) { return capOption(n, n === rec.captainTue); }).join("") + "</select>" +
-    "<label for='cap-wed'>Wednesday captain</label><select id='cap-wed'><option value=''>Same as Tuesday</option>" +
+    "<label for='cap-wed'>" + nights.second + " captain</label><select id='cap-wed'><option value=''>Same as " + nights.first + "</option>" +
     rec.xi.map(function (n) { return capOption(n, n === rec.captainWed); }).join("") + "</select></div>" +
-    "<p class='hint'>Switching captain to Wednesday means only the Wednesday captain's points are doubled — the Tuesday captain scores normally.</p>";
+    "<p class='hint'>Switching captain to " + nights.second + " means only the " + nights.second + " captain's points are doubled — the " + nights.first + " captain scores normally.</p>";
   var bestCaps = fantasyBestCaptains(rec);
   if (bestCaps) {
-    html += "<p class='hint'>Best captain by day — Tue: " +
+    html += "<p class='hint'>Best captain by day — " + nights.firstShort + ": " +
       (bestCaps.tue ? esc(bestCaps.tue.name) + " (" + bestCaps.tue.pts.toFixed(2) + " pts)" : "—") +
-      " · Wed: " +
+      " · " + nights.secondShort + ": " +
       (bestCaps.wed ? esc(bestCaps.wed.name) + " (" + bestCaps.wed.pts.toFixed(2) + " pts)" : "—") +
       ".</p>";
   }

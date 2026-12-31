@@ -179,11 +179,13 @@ class TestExport(unittest.TestCase):
             self.assertIsInstance(mid["clean_sheet_prob"], float)
 
     def test_fixtures_and_matchday_dates(self):
-        # The seeded matchday is a single fixture, Tue 9 Dec 2026.
+        # The seeded matchday is a single fixture, Wed 9 Dec
+        # 2026: calling it "tue" labelled every captain pick
+        # with the wrong night.
         payload = build_payload(self.store)
         self.assertEqual(
             payload["matchday_dates"],
-            {"tue": "2026-12-09", "wed": None, "dates": ["2026-12-09"]},
+            {"tue": None, "wed": "2026-12-09", "dates": ["2026-12-09"]},
         )
         self.assertEqual(len(payload["fixtures"]), 3)
         real = payload["fixtures"]["Real Madrid"]

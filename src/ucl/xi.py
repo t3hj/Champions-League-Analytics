@@ -28,7 +28,7 @@ one; 1 and 2 are the ones after that.
 """
 
 from .espn import UCL
-from .models import canonical_id, name_key
+from .models import canonical_id, instant, name_key, utc_date
 from .project import expected_points, rank_players
 
 MAX_PER_CLUB = 3
@@ -144,7 +144,13 @@ def gameweek_clusters(store, count=3):
     from datetime import datetime
 
     upcoming = store.upcoming_fixtures(league=UCL, limit=200)
-    upcoming.sort(key=lambda m: m.get("date") or "")
+    # By moment, not date text: an offset spelling sorted a
+    # Tuesday-night fixture after Wednesday's and clustered
+    # it into the wrong matchday.
+    upcoming.sort(key=lambda m: (
+        instant(m.get("date")) is None,
+        instant(m.get("date")) or 0.0,
+        str(m.get("date") or "")))
     clusters = []
     seen_fixtures = set()
     for match in upcoming:
@@ -164,15 +170,12 @@ def gameweek_clusters(store, count=3):
         if canonical_id(match.get("home_id")) is not None and \
                 canonical_id(match.get("home_id")) == canonical_id(match.get("away_id")):
             continue
-        date = (match.get("date") or "")[:10]
+        # The UTC date, not the feed's local first ten
+        # characters (see models.utc_date). An unreadable
+        # date ("2027-13-99") formed a phantom matchday of
+        # its own and pushed every real matchday later.
+        date = utc_date(match.get("date"))
         if not date:
-            continue
-        # An unreadable date ("2027-13-99") formed a phantom
-        # matchday of its own, labelled with the raw string,
-        # and pushed every real matchday one label later.
-        try:
-            datetime.fromisoformat(date)
-        except ValueError:
             continue
         # Two days from the cluster's first date, not one: the
         # opening matchday runs Tue-Thu, and the Thursday
@@ -180,7 +183,8 @@ def gameweek_clusters(store, count=3):
         # pushing every later label (and XI) one matchday out.
         # Matchdays are a week apart, so a two-day window cannot
         # merge two real ones.
-        if clusters and _days_between(clusters[-1]["date"], date) <= 2:
+        if clusters and 0 <= _days_between(
+                clusters[-1]["date"], date) <= 2:
             clusters[-1]["fixtures"].append(match)
         else:
             clusters.append({"date": date, "fixtures": [match]})
@@ -196,9 +200,14 @@ def gameweek_clusters(store, count=3):
     played_values = []
     for r in rows:
         value = r.get("played") if isinstance(r, dict) else None
+        # UCL Fantasy matchdays run past the league phase
+        # (MD9 is the play-off first leg, MD17 the final), so
+        # played counts to 16 are a real season. Capping at
+        # the league phase's 8 read a knockout table as no
+        # games played and labelled it Matchday 1.
         if (isinstance(value, (int, float))
                 and not isinstance(value, bool)
-                and float(value).is_integer() and 0 <= value <= 8):
+                and float(value).is_integer() and 0 <= value <= 16):
             played_values.append(int(value))
     played = max(played_values) if played_values else 0
     for i, cluster in enumerate(clusters):
@@ -333,11 +342,13 @@ def _captains_by_day(cluster, chosen):
         # that had not happened. Thursday is the second night.
         from datetime import datetime
 
-        try:
-            weekday = datetime.fromisoformat(
-                (fixture.get("date") or "")[:10]).weekday()
-        except ValueError:
+        # The UTC weekday: an offset spelling of a Tuesday
+        # kickoff read as Wednesday and promised a switch
+        # after a night that was still to come.
+        fixture_date = utc_date(fixture.get("date"))
+        if not fixture_date:
             continue
+        weekday = datetime.fromisoformat(fixture_date).weekday()
         # A Monday/Friday fixture is not a matchday night:
         # labelling it "wed" promised a captain switch after
         # games that are not part of this matchday at all.
@@ -354,7 +365,7 @@ def _captains_by_day(cluster, chosen):
                 "player": choice["entry"]["player"]["name"],
                 "player_id": canonical_id(espn_id),
                 "expected_points": choice["expected_points"],
-                "date": (fixture.get("date") or "")[:10] or None,
+                "date": fixture_date,
             }
     return best
 

@@ -718,6 +718,41 @@ class TestExactPickPrecisionAndClusterDates(unittest.TestCase):
             [f["espn_id"] for f in clusters[0]["fixtures"]],
             ["1", "2"])
 
+    def test_offset_dates_cluster_by_utc_night(self):
+        # Wed 00:30+02:00 is Tuesday 22:30 UTC: the local
+        # date read it as the second night.
+        class FakeStore:
+            def upcoming_fixtures(self, league=None, limit=200):
+                return [
+                    {"espn_id": "1",
+                     "date": "2026-11-25T00:30:00+02:00",
+                     "home_id": "1", "away_id": "2"},
+                    {"espn_id": "2", "date": "2026-12-08T20:00Z",
+                     "home_id": "3", "away_id": "4"},
+                ]
+
+            def standings(self, league):
+                return [{"played": 4}]
+
+        clusters = gameweek_clusters(FakeStore(), count=3)
+        self.assertEqual(clusters[0]["date"], "2026-11-24")
+        self.assertIn("Tue 24 Nov", clusters[0]["label"])
+
+    def test_knockout_played_counts_past_the_league_phase(self):
+        # MD9+ are real UCL Fantasy matchdays; played=10
+        # read as no games played and labelled Matchday 1.
+        class FakeStore:
+            def upcoming_fixtures(self, league=None, limit=200):
+                return [{"espn_id": "1",
+                         "date": "2027-02-16T20:00Z",
+                         "home_id": "1", "away_id": "2"}]
+
+            def standings(self, league):
+                return [{"played": 10}]
+
+        clusters = gameweek_clusters(FakeStore(), count=1)
+        self.assertEqual(clusters[0]["matchday"], 11)
+
 class TestExactPickRound23(unittest.TestCase):
     def _entry(self, pid, points, club, team_id=None):
         return {"player": {"espn_id": pid, "team_id": team_id},

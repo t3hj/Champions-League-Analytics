@@ -134,6 +134,21 @@ def instant(value):
     return parsed.timestamp()
 
 
+def utc_date(value):
+    """The UTC calendar date of an ISO datetime, or None.
+
+    The first ten characters are the feed's local date: a
+    Tuesday-night kickoff written "2026-11-25T00:30+02:00"
+    read as Wednesday, so the matchday cluster, the
+    per-day captain and the dashboard dates all called it
+    the second night."""
+    moment = instant(value)
+    if moment is None:
+        return None
+    return datetime.fromtimestamp(
+        moment, tz=timezone.utc).date().isoformat()
+
+
 @dataclass
 class Team:
     espn_id: str

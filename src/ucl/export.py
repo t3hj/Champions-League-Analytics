@@ -10,7 +10,7 @@ from pathlib import Path
 from .form import form_string
 from .elimination import team_status, zone_label
 from .injury_health import injury_health
-from .models import canonical_id, name_key
+from .models import canonical_id, name_key, utc_date
 from .points import CLEAN_SHEET_POINTS
 
 UCL = "uefa.champions"
@@ -38,16 +38,23 @@ def build_payload(store):
     if current is not None:
         dates = sorted(
             {
-                (f.get("date") or "")[:10]
+                date
                 for f in current["fixtures"]
-                if f.get("date")
+                if (date := utc_date(f.get("date")))
             }
         )
+
+        def _weekday(date):
+            return datetime.fromisoformat(date).weekday()
+
+        # By actual weekday, not position: MD8 is a single
+        # Wednesday, and calling it "tue" labelled every
+        # captain pick on the dashboard with the wrong night.
         matchday_dates = {
-            "tue": dates[0] if dates else None,
-            "wed": dates[1] if len(dates) > 1 else None,
-            # Actual fixture dates (MD8 is a single Wednesday, so
-            # tue/wed labels alone mislead).
+            "tue": next(
+                (d for d in dates if _weekday(d) == 1), None),
+            "wed": next(
+                (d for d in dates if _weekday(d) in (2, 3)), None),
             "dates": dates,
         }
     else:
@@ -179,7 +186,7 @@ def build_payload(store):
                     cs_prob = round(breakdown["clean sheet"] / value, 2)
         disc = discipline(store, entry["player"]["espn_id"])
         return {
-            "fixture_date": (fixture.get("date") or "")[:10] or None,
+            "fixture_date": utc_date(fixture.get("date")),
             "fixture_rating": next_fx["score"] if next_fx else None,
             "breakdown": {
                 k: breakdown[k]
