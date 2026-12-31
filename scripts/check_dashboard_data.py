@@ -25,7 +25,7 @@ from pathlib import Path
 
 
 def _parse_time(value):
-    if not value:
+    if not isinstance(value, str) or not value:
         return None
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -36,16 +36,45 @@ def _parse_time(value):
     return parsed
 
 
+def _rows(value):
+    """Dict rows from a payload list; anything else is no rows,
+    and the caller reports the shortfall instead of crashing."""
+    if not isinstance(value, list):
+        return []
+    return [row for row in value if isinstance(row, dict)]
+
+
+def _number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if math.isfinite(value) else None
+
+
 def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     """Return (problems, warnings) for an exported payload."""
     now = now or datetime.now(timezone.utc)
     problems = []
     warnings = []
+    if not isinstance(data, dict):
+        return ["payload is not a JSON object"], warnings
+    for label, hours in (("max-age-hours", max_age_hours),
+                         ("injuries-max-age-hours",
+                          injuries_max_age_hours)):
+        # --max-age-hours inf waved a years-old export through
+        # as fresh; NaN compared False against every age.
+        if _number(hours) is None or hours <= 0:
+            problems.append(f"{label} {hours!r} is not a positive number")
+    max_age_hours = _number(max_age_hours) or 48
+    injuries_max_age_hours = _number(injuries_max_age_hours) or 72
 
-    table = data.get("table") or []
+    table = _rows(data.get("table"))
     if len(table) != 36:
         problems.append(f"table has {len(table)} teams, expected 36")
-    players = data.get("players") or []
+    table_teams = [row.get("team") for row in table if row.get("team")]
+    if len(table_teams) != len(set(table_teams)):
+        # 36 copies of one club passed the size check.
+        problems.append("table lists the same team more than once")
+    players = _rows(data.get("players"))
     if not players:
         problems.append("player pool is empty")
     if not data.get("xi"):
@@ -76,8 +105,8 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     elif len(ids) != len(set(ids)):
         problems.append("duplicate player_id values in the pool")
     # XI sanity: 11 players, captain in XI, total = XI + captain.
-    xi = data.get("xi") or {}
-    xi_players = xi.get("players") or []
+    xi = data.get("xi") if isinstance(data.get("xi"), dict) else {}
+    xi_players = _rows(xi.get("players"))
     if xi and len(xi_players) != 11:
         problems.append(f"best XI has {len(xi_players)} players, expected 11")
     if xi_players and xi.get("captain") not in {p.get("player") for p in xi_players}:
@@ -96,8 +125,13 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
         problems.append("best XI contains a player twice")
     club_counts = {}
     for slot in xi_players:
-        if slot.get("team"):
+        if slot.get("team") and slot["team"] != "?":
             club_counts[slot["team"]] = club_counts.get(slot["team"], 0) + 1
+        elif xi_players:
+            # An unknown club was skipped, so eleven unknowns
+            # passed the 3-per-club cap by being uncountable.
+            problems.append("best XI has a player with no club")
+            break
     for team, count in sorted(club_counts.items()):
         if count > 3:
             problems.append(
@@ -105,6 +139,9 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
             )
     formation = str(xi.get("formation") or "")
     parts = formation.split("-")
+    if xi_players and not (len(parts) >= 3
+                           and all(p.isdigit() for p in parts)):
+        problems.append(f"best XI formation {formation!r} is unreadable")
     if xi_players and len(parts) >= 3 and all(p.isdigit() for p in parts):
         # 4-2-3-1 is 4-5-1 in squad counts: sum the middle lines.
         wanted = {"G": 1, "D": int(parts[0]),
@@ -114,34 +151,50 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
         for slot in xi_players:
             if slot.get("position"):
                 got[slot["position"]] = got.get(slot["position"], 0) + 1
-        if got and got != wanted:
+        if got != wanted:
             problems.append(
                 f"best XI positions {got} do not match formation {formation}"
             )
     # The headline total must be the XI sum plus the captain's
     # extra copy — the comment above always claimed this check.
     if xi_players and xi.get("total_points") is not None:
-        xi_sum = sum(p.get("expected_points") or 0 for p in xi_players)
-        captain_pts = next(
-            (p.get("expected_points") or 0 for p in xi_players
-             if p.get("player") == xi.get("captain")), 0)
-        if abs(xi["total_points"] - (xi_sum + captain_pts)) > 0.05:
+        total = _number(xi.get("total_points"))
+        slot_points = [_number(p.get("expected_points"))
+                       for p in xi_players]
+        captain_slots = [
+            _number(p.get("expected_points")) for p in xi_players
+            if p.get("player") == xi.get("captain")]
+        if total is None or any(v is None for v in slot_points):
+            problems.append(
+                "best XI total or expected_points is not a number")
+        elif captain_slots and len(set(captain_slots)) > 1:
+            # Captain is a name in the export; two same-name
+            # slots make the doubled score ambiguous.
+            problems.append(
+                "best XI captain name matches two different scores")
+        elif captain_slots and abs(
+                total - (sum(slot_points) + captain_slots[0])) > 0.05:
             problems.append(
                 f"best XI total {xi['total_points']} does not match "
-                f"XI sum {round(xi_sum, 2)} + captain {captain_pts}"
+                f"XI sum {round(sum(slot_points), 2)} + captain "
+                f"{captain_slots[0]}"
             )
     # Every other XI the dashboard can show gets the same
     # legality checks, not just the headline one: a relaxed or
     # over-cap formation XI was publishable while the default
     # was clean. Re-run check() on a copy carrying that XI as
     # the headline and keep only the XI problems.
+    by_formation = data.get("xi_by_formation")
     other_xis = [
         (formation, xi)
-        for formation, xi in (data.get("xi_by_formation") or {}).items()
+        for formation, xi in
+        (by_formation.items() if isinstance(by_formation, dict) else [])
     ] + [
         (f"{upcoming.get('label', 'upcoming')} {formation}", xi)
-        for upcoming in data.get("upcoming_xi") or []
-        for formation, xi in (upcoming.get("formations") or {}).items()
+        for upcoming in _rows(data.get("upcoming_xi"))
+        for formation, xi in (
+            upcoming.get("formations").items()
+            if isinstance(upcoming.get("formations"), dict) else [])
     ]
     for label, other in other_xis:
         if not other:
@@ -158,8 +211,20 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     # A matchday whose dates have all passed is history, however
     # fresh the export timestamp is (stale fixtures still marked
     # upcoming in the cache).
-    md_dates = (data.get("matchday_dates") or {}).get("dates") or []
-    if md_dates and max(md_dates) < now.date().isoformat():
+    md = data.get("matchday_dates")
+    md_dates = md.get("dates") if isinstance(md, dict) else None
+    md_dates = md_dates if isinstance(md_dates, list) else []
+    valid_dates = []
+    for value in md_dates:
+        try:
+            valid_dates.append(
+                datetime.fromisoformat(str(value)[:10]).date().isoformat()
+                if isinstance(value, str) else None)
+        except ValueError:
+            valid_dates.append(None)
+    if md_dates and any(d is None for d in valid_dates):
+        problems.append(f"matchday dates {md_dates} are unreadable")
+    elif valid_dates and max(valid_dates) < now.date().isoformat():
         problems.append(
             f"matchday dates {md_dates} have all passed — the XI "
             "and projections are for a past matchday"
@@ -177,17 +242,21 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
             for p in xi_players):
         problems.append("best XI has non-finite expected_points")
     # Absurd projections signal a model/data break, not a pick.
+    if any(_number(p.get("expected_points")) is None
+           and not _bad_number(p.get("expected_points"))
+           for p in players):
+        problems.append("player pool has non-numeric expected_points")
     top = max(
-        (p.get("expected_points") or 0 for p in players
-         if not _bad_number(p.get("expected_points"))),
+        (_number(p.get("expected_points")) or 0 for p in players),
         default=0)
     if top > 14:
         problems.append(f"top projection {top} pts is implausibly high")
     elif top > 11:
         warnings.append(f"top projection {top} pts looks inflated")
     # Watch must not repeat projections verbatim.
-    watch = [w.get("player") for w in data.get("watch") or []]
-    proj = [w.get("player") for w in (data.get("projections") or [])[:len(watch)]]
+    watch = [w.get("player") for w in _rows(data.get("watch"))]
+    proj = [w.get("player")
+            for w in _rows(data.get("projections"))[:len(watch)]]
     if watch and watch == proj:
         warnings.append("watch list duplicates the projections list")
     # Match ruled-out players by ID where the export carries one:
@@ -195,7 +264,7 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     # good export or pass a bad one.
     pool_ids = {str(p.get("player_id")) for p in players if p.get("player_id")}
     in_pool = {p.get("player") for p in players}
-    for ruled in data.get("ruled_out") or []:
+    for ruled in _rows(data.get("ruled_out")):
         ruled_id = ruled.get("player_id")
         still_in = (
             str(ruled_id) in pool_ids if ruled_id
@@ -222,9 +291,11 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
             f"injury data is from {data.get('injuries_updated')}, "
             f"more than {injuries_max_age_hours}h old"
         )
-    for alert in (data.get("injury_health") or {}).get("alerts") or []:
-        warnings.append(alert)
-    if not (data.get("ruled_out") or []):
+    health = data.get("injury_health")
+    alerts = health.get("alerts") if isinstance(health, dict) else None
+    for alert in alerts if isinstance(alerts, list) else []:
+        warnings.append(str(alert))
+    if not _rows(data.get("ruled_out")):
         warnings.append(
             "ruled_out is empty — no injury source matched any "
             "players (cold cache, or every injury feed is down)"
@@ -262,9 +333,9 @@ def main(argv=None):
         return 1
     print(
         "dashboard guard ok: "
-        f"{len(data.get('table') or [])} teams, "
-        f"{len(data.get('players') or [])} players, "
-        f"{len(data.get('ruled_out') or [])} ruled out, "
+        f"{len(_rows(data.get('table')))} teams, "
+        f"{len(_rows(data.get('players')))} players, "
+        f"{len(_rows(data.get('ruled_out')))} ruled out, "
         f"data as of {data.get('generated_at')}, "
         f"injuries as of {data.get('injuries_updated')}"
     )

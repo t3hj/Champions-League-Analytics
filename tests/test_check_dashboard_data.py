@@ -149,5 +149,45 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(len(problems), 2)
 
 
+class TestCorruptSeededExport(unittest.TestCase):
+    def test_non_object_and_corrupt_rows_fail_cleanly(self):
+        problems, _ = check([], now=NOW)
+        self.assertTrue(problems)
+        problems, _ = check(_payload(
+            players=["x"], xi="x", matchday_dates={"dates": [20260101]},
+            watch=["x"], ruled_out=["x"],
+            injury_health={"alerts": "dead"}), now=NOW)
+        self.assertTrue(any("matchday" in p for p in problems))
+
+    def test_same_team_36_times_is_not_a_table(self):
+        problems, _ = check(
+            _payload(table=[{"team": "Same"}] * 36), now=NOW)
+        self.assertTrue(any("same team" in p for p in problems))
+
+    def test_unknown_club_and_position_do_not_pass_the_cap(self):
+        players = _xi_players()
+        for slot in players:
+            slot["team"] = "?"
+            slot["position"] = None
+        xi = {"formation": "4-3-3", "captain": "Fit Player",
+              "players": players, "total_points": "12"}
+        problems, _ = check(_payload(xi=xi), now=NOW)
+        self.assertTrue(any("no club" in p for p in problems))
+        self.assertTrue(any("positions" in p for p in problems))
+        self.assertTrue(any("not a number" in p for p in problems))
+
+    def test_infinite_max_age_does_not_wave_stale_data_through(self):
+        problems, _ = check(
+            _payload(generated_at="2020-01-01T00:00:00+00:00"),
+            now=NOW, max_age_hours=float("inf"))
+        self.assertTrue(any("max-age" in p for p in problems))
+        self.assertTrue(any("more than 48h" in p for p in problems))
+
+    def test_captain_outside_xi_with_a_total_does_not_crash(self):
+        xi = {"formation": "4-3-3", "captain": "Ghost",
+              "players": _xi_players(), "total_points": 12.0}
+        problems, _ = check(_payload(xi=xi), now=NOW)
+        self.assertTrue(any("captain is not in" in p for p in problems))
+
 if __name__ == "__main__":
     unittest.main()
