@@ -505,6 +505,15 @@ class TestProjection(unittest.TestCase):
                  "conceded_per_game": 1.5})
 
 
+class TestPositionAliases(unittest.TestCase):
+    def test_feed_spellings_price_as_their_position(self):
+        from ucl.project import uefa_position
+        for raw, want in (("GK", "G"), (" g ", "G"), ("DEF", "D"),
+                          ("Midfielder", "M"), ("FWD", "F"),
+                          ("ST", None), (5, None), (None, None)):
+            self.assertEqual(
+                uefa_position({"name": "X", "position": raw}), want, raw)
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -62,7 +62,14 @@ def uefa_position(player):
     override = UEFA_POSITION_OVERRIDES.get(player.get("name"))
     if override:
         return override
-    return (player.get("position") or "").upper() or None
+    raw = player.get("position")
+    position = raw.strip().upper() if isinstance(raw, str) else ""
+    # "GK"/"DEF" priced as no position at all: no clean-sheet
+    # or goal value, on a player the feed had labelled fine.
+    return {"G": "G", "GK": "G", "GOALKEEPER": "G",
+            "D": "D", "DEF": "D", "DEFENDER": "D",
+            "M": "M", "MID": "M", "MIDFIELDER": "M",
+            "F": "F", "FWD": "F", "FORWARD": "F"}.get(position)
 
 
 def _clamp(value, low, high):

@@ -66,7 +66,9 @@ def build_payload(store):
             fx["opponent_abbr"] = abbr.get(
                 str(fx.get("opponent_id")), ""
             ) or (fx.get("opponent") or "")[:3].upper()
-        fixtures_map[row.get("name") or "?"] = fixtures
+        # First row wins: a duplicated standings row overwrote
+        # the club's fixture strip with its own copy.
+        fixtures_map.setdefault(row.get("name") or "?", fixtures)
 
     # Players ruled out by injury, joined to the player pool so
     # the dashboard can say why a name is missing instead of
@@ -111,9 +113,22 @@ def build_payload(store):
             continue
         team = store.get_team(player["team_id"])
         stats = store.player_stats(str(espn_id)) or {}
-        relevance = int(stats.get("goals") or 0) + int(
-            stats.get("assists") or 0
-        )
+        def _count(value):
+            import math
+
+            if isinstance(value, bool):
+                return 0
+            try:
+                number = float(value or 0)
+            except (TypeError, ValueError, OverflowError):
+                return 0
+            # Infinite goals crashed int() and took the whole
+            # export with it over a sort key.
+            return int(number) if math.isfinite(number) \
+                and number > 0 else 0
+
+        relevance = _count(stats.get("goals")) + _count(
+            stats.get("assists"))
         ruled.append(
             (
                 relevance,
