@@ -112,8 +112,20 @@ def discipline(store, espn_id):
     """Yellow/red cards and suspension risk in the UCL. Returns a
     dict with counts and a plain-English risk line."""
     stats = store.player_stats(espn_id) or {}
-    yellows = int(stats.get("yellow_cards") or 0)
-    reds = int(stats.get("red_cards") or 0)
+
+    def _cards(key):
+        # A corrupt count ("x", NaN, -2) crashed the export or
+        # read as a clean record with a negative tally.
+        try:
+            value = float(stats.get(key) or 0)
+        except (TypeError, ValueError):
+            return 0
+        import math
+
+        return int(value) if math.isfinite(value) and value > 0 else 0
+
+    yellows = _cards("yellow_cards")
+    reds = _cards("red_cards")
 
     if yellows in SUSPENSION_YELLOWS:
         risk = (
@@ -378,7 +390,9 @@ def availability(store, espn_id):
     """
     disc = discipline(store, espn_id)
     if disc["suspended"]:
-        return "SUSPENDED", "sent off in the last UCL match"
+        # The discipline line says which ban it is: a yellow-card
+        # ban was reported as a sending-off here.
+        return "SUSPENDED", disc["risk"]
     flag = injury_flag(store, espn_id)
     if flag is not None:
         if flag["status"] == "OUT":

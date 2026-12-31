@@ -233,6 +233,34 @@ class TestScout(unittest.TestCase):
         self.assertEqual(status, "SUSPENDED")
         self.assertIn("sent off", detail)
 
+    def test_yellow_ban_is_not_reported_as_a_sending_off(self):
+        # 3 yellows, the third in the team's latest match: a
+        # yellow-card ban. Availability called it a sending-off.
+        self.store.upsert_player_stats(
+            "231388",
+            {"goals": 0, "assists": 0, "appearances": 4,
+             "minutes": 300, "starts": 4, "recoveries": 5,
+             "clean_sheets": 1, "yellow_cards": 3, "red_cards": 0})
+        self.store.record_player_event(
+            "231388", "m3", "2026-11-24T20:00Z", "yellow")
+        self.store.commit()
+        status, detail = availability(self.store, "231388")
+        self.assertEqual(status, "SUSPENDED")
+        self.assertIn("3 yellows", detail)
+        self.assertNotIn("sent off", detail)
+
+    def test_corrupt_card_counts_do_not_crash(self):
+        self.store.upsert_player_stats(
+            "231388",
+            {"goals": 0, "assists": 0, "appearances": 4,
+             "minutes": 300, "starts": 4, "recoveries": 5,
+             "clean_sheets": 1, "yellow_cards": "x",
+             "red_cards": -2})
+        disc = discipline(self.store, "231388")
+        self.assertEqual(disc["yellow_cards"], 0)
+        self.assertEqual(disc["red_cards"], 0)
+        self.assertFalse(disc["suspended"])
+
     def test_availability_no_data_without_coverage(self):
         # No injury source has reported: never AVAILABLE.
         status, detail = availability(self.store, "231388")
