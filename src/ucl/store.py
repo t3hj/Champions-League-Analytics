@@ -558,6 +558,13 @@ class Store:
             "DELETE FROM injuries WHERE league = ? AND source = ?",
             (league, source),
         )
+        # A source listing one player twice crashed the whole
+        # refresh on the primary key, after the delete above.
+        deduped = {}
+        for inj in injuries:
+            if isinstance(inj, dict) and inj.get("athlete_id") is not None:
+                deduped[str(inj["athlete_id"])] = inj
+        injuries = list(deduped.values())
         self.conn.executemany(
             "INSERT INTO injuries "
             "(espn_id, league, source, status, detail, injury_type, "
@@ -623,7 +630,9 @@ class Store:
             try:
                 age = datetime.now(timezone.utc) - datetime.fromisoformat(
                     str(cov.get("updated")).replace("Z", "+00:00"))
-                return age.total_seconds() < 3 * 86400
+                # Future coverage is corrupt, not fresh: it hid
+                # every other source's rows indefinitely.
+                return -3600 <= age.total_seconds() < 3 * 86400
             except (TypeError, ValueError):
                 return False
         if _fresh("league:uefa.champions") and coverage.get(

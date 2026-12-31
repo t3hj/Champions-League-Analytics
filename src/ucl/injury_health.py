@@ -15,6 +15,7 @@ honestly and heal itself without a human:
   on the run) plus dashboard/export fields — no paid service.
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 
 FOTMOB_COOLDOWN_HOURS = 72
@@ -36,9 +37,16 @@ def _parse(value):
 
 def is_block_error(exc):
     text = str(exc).lower()
+    # Status codes as standalone numbers: "1403 players fetched"
+    # is not a 403, and a Challenge Cup failure is not a bot
+    # challenge — substring matching put FotMob in a 72h
+    # cooldown for either.
+    if re.search(r"(?<![0-9])(401|403)(?![0-9])", text):
+        return True
     return any(
         marker in text
-        for marker in ("401", "403", "turnstile", "forbidden", "challenge")
+        for marker in ("turnstile", "forbidden", "bot challenge",
+                       "verify you are human")
     )
 
 
@@ -75,7 +83,9 @@ def injury_health(store, now=None):
         source = cov.get("source") or "unknown"
         updated = _parse(cov.get("updated"))
         current = sources.get(source)
-        if current is None or (updated and updated > current["updated_dt"]):
+        if current is None or (updated and (
+                current["updated_dt"] is None
+                or updated > current["updated_dt"])):
             sources[source] = {
                 "source": source,
                 "scope": scope,
@@ -90,7 +100,9 @@ def injury_health(store, now=None):
             round((now - updated).total_seconds() / 3600, 1)
             if updated else None
         )
-        if age_hours is None or age_hours > CRITICAL_HOURS:
+        if age_hours is None or age_hours < -1 or age_hours > CRITICAL_HOURS:
+            # A timestamp in the future is corrupt, not fresh:
+            # it read as ok with a negative age of years.
             status = "critical"
         elif age_hours > STALE_HOURS:
             status = "stale"
@@ -107,9 +119,9 @@ def injury_health(store, now=None):
             )
     league = coverage.get("league:uefa.champions") or {}
     league_updated = _parse(league.get("updated"))
-    if not league_updated or now - league_updated > timedelta(
-        hours=CRITICAL_HOURS
-    ):
+    if (not league_updated
+            or league_updated - now > timedelta(hours=1)
+            or now - league_updated > timedelta(hours=CRITICAL_HOURS)):
         probe = store.get_meta("injuries_api_football_date_probe")
         if probe == "plan_error":
             unlock = (

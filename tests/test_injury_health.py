@@ -40,4 +40,45 @@ class HealthTests(unittest.TestCase):
         self.store.conn.commit()
         self.assertIsNone(injury_flag(self.store,"1"))
 
+class CorruptCoverageTests(unittest.TestCase):
+    def setUp(self):
+        self.store = Store(Path(tempfile.mkdtemp()) / "t.db")
+    def tearDown(self): self.store.close()
+    def test_future_coverage_is_critical_not_fresh(self):
+        now = datetime(2026,12,31,tzinfo=timezone.utc)
+        self.store.set_injury_coverage(
+            "league:uefa.champions","api-football",
+            "2999-01-01T00:00:00+00:00")
+        h = injury_health(self.store, now=now)
+        self.assertEqual(h["status"],"critical")
+        self.assertEqual(h["sources"][0]["status"],"critical")
+    def test_missing_then_valid_coverage_same_source(self):
+        now = datetime(2026,12,31,tzinfo=timezone.utc)
+        self.store.set_injury_coverage("team:1","fpl",None)
+        self.store.set_injury_coverage(
+            "team:2","fpl","2026-12-31T00:00:00+00:00")
+        h = injury_health(self.store, now=now)
+        fpl = [s for s in h["sources"] if s["source"]=="fpl"][0]
+        self.assertEqual(fpl["status"],"ok")
+    def test_block_error_needs_a_real_status_code(self):
+        self.assertFalse(is_block_error(Exception("1403 players fetched")))
+        self.assertFalse(is_block_error(Exception("Challenge Cup failed")))
+        self.assertTrue(is_block_error(Exception("HTTP 403 from FotMob")))
+    def test_duplicate_injury_rows_do_not_crash_refresh(self):
+        self.store.upsert_injuries(
+            [{"athlete_id":"9","status":"DOUBT"},
+             {"athlete_id":"9","status":"OUT"}],
+            "uefa.champions", source="fotmob")
+        rows = self.store.injuries_for_player("9")
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["status"],"OUT")
+    def test_future_coverage_does_not_hide_other_sources(self):
+        self.store.set_injury_coverage(
+            "league:uefa.champions","api-football",
+            "2999-01-01T00:00:00+00:00")
+        self.store.upsert_injuries(
+            [{"athlete_id":"9","status":"OUT"}],
+            "uefa.champions", source="fotmob")
+        self.assertEqual(len(self.store.injuries_for_player("9")),1)
+
 if __name__=="__main__": unittest.main()
