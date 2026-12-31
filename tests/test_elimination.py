@@ -92,6 +92,24 @@ class TestElimination(unittest.TestCase):
         self.assertIn("lost the tie (1-3 on aggregate)", team_status(self.store, "9")[1])
         self.assertEqual(team_status(self.store, "1")[0], "active")
 
+    def test_legs_with_round_name_variants_are_one_tie(self):
+        _seed(self.store, played=8)
+        self.store.upsert_matches([
+            {"espn_id": "k1", "league": "uefa.champions",
+             "date": "2027-03-09T20:00Z", "home_id": "9",
+             "home_name": "Team 9", "home_score": 0,
+             "away_id": "1", "away_name": "Team 1",
+             "away_score": 2, "state": "post",
+             "round": "Round of 16"},
+            {"espn_id": "k2", "league": "uefa.champions",
+             "date": "2027-03-16T20:00Z", "home_id": "1",
+             "home_name": "Team 1", "home_score": 1,
+             "away_id": "9", "away_name": "Team 9",
+             "away_score": 0, "state": "post",
+             "round": "round  of 16"},
+        ])
+        self.assertEqual(team_status(self.store, "9")[0], "eliminated")
+
     def test_tied_aggregate_stays_active(self):
         _seed(self.store, played=8)
         self.store.upsert_matches(

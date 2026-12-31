@@ -99,7 +99,11 @@ def _knockout_ties(store, team_id):
     ties = {}
     for match in matches:
         pair = tuple(sorted([str(match["home_id"]), str(match["away_id"])]))
-        key = (match["round"].strip(), pair)
+        # Round names arrive with feed casing/spacing per leg:
+        # "Round of 16" and "round  of 16" grouped as two
+        # one-leg ties, so the loser was never eliminated.
+        round_name = " ".join(match["round"].split()).casefold()
+        key = (round_name, pair)
         ties.setdefault(key, []).append(match)
     return ties
 
