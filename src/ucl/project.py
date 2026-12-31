@@ -137,6 +137,8 @@ def participation_profile(store, player, stats, team_matches=None,
             player.get("team_id"), league="uefa.champions",
             finished_only=True, since=store.season_start(),
         )
+    team_matches = _unique_team_matches(
+        team_matches, player.get("team_id"))
     team_games = len(team_matches)
     if not team_games or not apps:
         prob = appearance_probability(stats)
@@ -283,6 +285,13 @@ def _league_averages(store, league):
         # opponent factor at its ceiling.
         return {"scored_per_game": 1.5, "conceded_per_game": 1.5}
     avg = scored / played
+    if not 0.5 <= avg <= 3.0:
+        # Implausible as goals per team per game (a corrupt
+        # played or goals total): at 0.0045 every clean-sheet
+        # probability clamped to the floor, at 1000 to the
+        # ceiling, for every team alike. The neutral average
+        # is the honest fallback, as for missing standings.
+        return {"scored_per_game": 1.5, "conceded_per_game": 1.5}
     return {"scored_per_game": avg, "conceded_per_game": avg}
 
 
@@ -292,6 +301,29 @@ def _league_averages(store, league):
 # treating it as one made clean-sheet and opponent factors swing
 # on one result.
 TEAM_PRIOR_GAMES = 3.0
+
+
+def _unique_team_matches(matches, team_id):
+    """One row per match, and never a team against itself. A
+    duplicated clean sheet counted four times shrank the
+    defence rate towards a record the team never had; a
+    self-fixture priced the same goals as scored and conceded."""
+    seen = set()
+    unique = []
+    for match in matches:
+        if str(match.get("home_id")) == str(match.get("away_id")):
+            continue
+        espn_id = match.get("espn_id")
+        identity = (
+            ("id", str(espn_id)) if espn_id
+            else ("fixture", match.get("date"),
+                  str(match.get("home_id")),
+                  str(match.get("away_id"))))
+        if identity in seen:
+            continue
+        seen.add(identity)
+        unique.append(match)
+    return unique
 
 
 def team_defence(store, team_id, league="uefa.champions", cache=None):
@@ -307,7 +339,9 @@ def team_defence(store, team_id, league="uefa.champions", cache=None):
 
 
 def _team_defence(store, team_id, league, cache=None):
-    matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
+    matches = _unique_team_matches(
+        store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league)),
+        team_id)
     if not matches:
         return {"conceded_per_game": 1.5, "clean_sheet_rate": 0.3}
     conceded = 0.0
@@ -360,7 +394,9 @@ def team_attack(store, team_id, league="uefa.champions", cache=None):
 
 
 def _team_attack(store, team_id, league, cache=None):
-    matches = store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league))
+    matches = _unique_team_matches(
+        store.matches_for_team(team_id, league=league, finished_only=True, since=store.season_start(league)),
+        team_id)
     if not matches:
         return {"scored_per_game": 1.5}
     scored = 0.0
@@ -634,7 +670,9 @@ def rank_players(store, limit=20, fixture_by_team=None,
         if current_availability and disc.get("suspended"):
             continue
         stats = store.player_stats(player["espn_id"]) or {}
-        if not stats.get("appearances"):
+        # Parsed, not truthiness: appearances "0" or -1 is
+        # truthy and ranked a player who never played.
+        if not _count(stats.get("appearances")):
             continue
         participation = participation_profile(
             store, player, stats,

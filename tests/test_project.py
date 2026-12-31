@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.project import (
+    _league_averages,
     appearance_probability,
     clean_sheet_probability,
     expected_floor_points,
@@ -442,6 +443,51 @@ class TestProjection(unittest.TestCase):
 
         self.assertEqual(
             next_fixture(FakeStore(), "1")["espn_id"], "dated")
+
+
+    def test_duplicated_match_does_not_move_team_rates(self):
+        class Stub:
+            def __init__(self, matches):
+                self.matches = matches
+
+            def matches_for_team(self, *args, **kwargs):
+                return list(self.matches)
+
+            def season_start(self, league=None):
+                return "2026-09-01"
+
+            def standings(self, league):
+                return [{"played": 8, "goals_for": 12}]
+
+        match = {"espn_id": "m1", "home_id": "1", "away_id": "2",
+                 "home_score": 3, "away_score": 0,
+                 "date": "2026-11-01"}
+        once = team_defence(Stub([match]), "1")
+        four = team_defence(Stub([match] * 4), "1")
+        self.assertEqual(once, four)
+        self.assertEqual(
+            team_attack(Stub([match]), "1"),
+            team_attack(Stub([match] * 4), "1"))
+        # A team cannot play itself.
+        self_match = dict(match, away_id="1")
+        self.assertEqual(
+            team_defence(Stub([self_match]), "1"),
+            {"conceded_per_game": 1.5, "clean_sheet_rate": 0.3})
+
+    def test_implausible_league_average_falls_back(self):
+        class Stub:
+            def __init__(self, rows):
+                self.rows = rows
+
+            def standings(self, league):
+                return self.rows
+
+        for rows in ([{"played": 8000, "goals_for": 36}],
+                     [{"played": 8, "goals_for": 8000}]):
+            self.assertEqual(
+                _league_averages(Stub(rows), "uefa.champions"),
+                {"scored_per_game": 1.5,
+                 "conceded_per_game": 1.5})
 
 
 if __name__ == "__main__":
