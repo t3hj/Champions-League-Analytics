@@ -66,6 +66,14 @@ class TestValidateSquad(unittest.TestCase):
         errors = validate_squad(squad)
         self.assertTrue(any("Arsenal" in e and "4 players" in e for e in errors))
 
+    def test_club_name_variants_are_one_club(self):
+        squad = _valid_squad()
+        squad[2]["team"] = " Arsenal"
+        squad[3]["team"] = "arsenal"
+        squad[14] = _player("FW Four", "F", "Arsenal ")
+        errors = validate_squad(squad)
+        self.assertTrue(any("4 players" in e for e in errors), errors)
+
     def test_duplicate_player(self):
         squad = _valid_squad()
         squad[1] = _player("GK One", "G", "Real Madrid")

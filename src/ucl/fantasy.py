@@ -92,7 +92,18 @@ def _known_club(team):
     every "?" as one club failed a legal squad (and blocked
     every unknown-club transfer suggestion) for a data gap,
     the same merge the XI cap was fixed for."""
-    return team if isinstance(team, str) and team and team != "?" else None
+    if not isinstance(team, str):
+        return None
+    team = team.strip()
+    return team if team and team != "?" else None
+
+
+def _club_key(team):
+    """Club identity for the cap: " Arsenal", "Arsenal " and
+    "arsenal" are one club, and counting them as three let a
+    squad hold four from it."""
+    known = _known_club(team)
+    return known.casefold() if known else None
 
 
 def _identity(player):
@@ -169,11 +180,14 @@ def validate_squad(squad):
                 f"{'s' if want > 1 else ''} but has {counts[pos]}."
             )
     clubs = {}
+    labels = {}
     for player in squad:
-        team = _known_club(player.get("team"))
-        if team:
-            clubs[team] = clubs.get(team, 0) + 1
-    for team, count in sorted(clubs.items()):
+        key = _club_key(player.get("team"))
+        if key:
+            clubs[key] = clubs.get(key, 0) + 1
+            labels.setdefault(key, _known_club(player.get("team")))
+    for key, count in sorted(clubs.items()):
+        team = labels[key]
         if count > MAX_PER_CLUB:
             errors.append(
                 f"{team} has {count} players in the squad "
@@ -317,7 +331,8 @@ def apply_transfer(squad, out_name, in_player):
     if in_club:
         club_count = sum(
             1 for p in squad
-            if p is not out and _known_club(p.get("team")) == in_club)
+            if p is not out
+            and _club_key(p.get("team")) == _club_key(in_club))
         if club_count >= MAX_PER_CLUB:
             raise ValueError(
                 f"That would be {club_count + 1} players from "
@@ -484,7 +499,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         for player in squad:
             if player is starter:
                 continue
-            team = _known_club(player.get("team"))
+            team = _club_key(player.get("team"))
             if team:
                 clubs[team] = clubs.get(team, 0) + 1
         best = None
@@ -495,7 +510,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 continue
             if _norm_position(entry) != pos:
                 continue
-            entry_club = _known_club(entry.get("team"))
+            entry_club = _club_key(entry.get("team"))
             if entry_club and clubs.get(entry_club, 0) >= MAX_PER_CLUB:
                 continue
             if _ruled_out(entry):
