@@ -42,6 +42,14 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(warnings, [])
 
+    def test_non_finite_projection_fails(self):
+        problems, _ = check(
+            _payload(players=[{"player": "Fit Player",
+                               "player_id": "1",
+                               "expected_points": float("nan")}]),
+            now=NOW)
+        self.assertTrue(any("non-finite" in p for p in problems))
+
     def test_stale_generated_at_fails(self):
         problems, _ = check(
             _payload(

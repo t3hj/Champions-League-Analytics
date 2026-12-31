@@ -18,6 +18,7 @@ dashboard stayed frozen at 29 Nov 2026 while every run failed.
 
 import argparse
 import json
+import math
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -163,8 +164,23 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
             f"matchday dates {md_dates} have all passed — the XI "
             "and projections are for a past matchday"
         )
+    # NaN/Infinity are not JSON: Python's loader accepts them,
+    # the dashboard's parser does not, and every comparison
+    # below with NaN is False, so they sailed through.
+    def _bad_number(value):
+        return isinstance(value, float) and not math.isfinite(value)
+
+    if any(_bad_number(p.get("expected_points")) for p in players):
+        problems.append("player pool has non-finite expected_points")
+    if _bad_number(xi.get("total_points")) or any(
+            _bad_number(p.get("expected_points"))
+            for p in xi_players):
+        problems.append("best XI has non-finite expected_points")
     # Absurd projections signal a model/data break, not a pick.
-    top = max((p.get("expected_points") or 0) for p in players) if players else 0
+    top = max(
+        (p.get("expected_points") or 0 for p in players
+         if not _bad_number(p.get("expected_points"))),
+        default=0)
     if top > 14:
         problems.append(f"top projection {top} pts is implausibly high")
     elif top > 11:

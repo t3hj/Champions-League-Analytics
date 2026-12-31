@@ -18,6 +18,9 @@ class TestExport(unittest.TestCase):
         self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self.store = Store(self.tmp.name)
         _seed(self.store)
+        from datetime import datetime, timezone
+        self.store.set_meta(
+            "last_refresh", datetime.now(timezone.utc).isoformat())
 
     def tearDown(self):
         self.store.close()
@@ -45,6 +48,14 @@ class TestExport(unittest.TestCase):
             loaded = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(loaded["table"][0]["team"], "Real Madrid")
             self.assertEqual(len(loaded["watch"]), 2)
+
+    def test_stale_cache_refuses_to_export(self):
+        self.store.set_meta("last_refresh", "2020-01-01T00:00:00Z")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output = Path(tmpdir) / "data.json"
+            with self.assertRaises(ExportError):
+                export_payload(self.store, output)
+            self.assertFalse(output.exists())
 
     def test_broken_export_does_not_overwrite_good_data(self):
         with tempfile.TemporaryDirectory() as tmpdir:

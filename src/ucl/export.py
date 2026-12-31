@@ -4,7 +4,7 @@ the static GitHub Pages dashboard (docs/data.json)."""
 import json
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .form import form_string
@@ -402,6 +402,32 @@ def _payload_problems(payload, existing):
     players = payload.get("players") or []
     if not table:
         problems.append("table is empty")
+    # Freshness is checked whether or not a previous export
+    # exists: a first publish from a month-old cache, or one
+    # whose predecessor was corrupt, is still stale data.
+    new_at = payload.get("generated_at")
+    parsed_new = None
+    if new_at:
+        try:
+            parsed_new = datetime.fromisoformat(
+                str(new_at).replace("Z", "+00:00"))
+            if parsed_new.tzinfo is None:
+                parsed_new = parsed_new.replace(tzinfo=timezone.utc)
+        except ValueError:
+            problems.append(
+                f"generated_at {new_at!r} is unparseable")
+    else:
+        problems.append("generated_at is missing")
+    if parsed_new is not None:
+        age = datetime.now(timezone.utc) - parsed_new
+        if age < timedelta(hours=-1):
+            problems.append(
+                f"generated_at {new_at} is in the future — "
+                "the export timestamp cannot be trusted")
+        elif age > timedelta(hours=48):
+            problems.append(
+                f"generated_at {new_at} is more than 48h old — "
+                "refresh before exporting")
     if existing:
         if len(table) < len(existing.get("table") or []):
             problems.append(
@@ -421,23 +447,21 @@ def _payload_problems(payload, existing):
             )
         if existing.get("xi") and not payload.get("xi"):
             problems.append("best XI is missing")
-        new_at = payload.get("generated_at")
         old_at = existing.get("generated_at")
-        if new_at:
+        # Compare parsed times, not strings: lexical order
+        # across timezone offsets calls newer data older.
+        parsed_old = None
+        if old_at:
             try:
-                parsed = datetime.fromisoformat(
-                    new_at.replace("Z", "+00:00"))
-                if parsed.tzinfo is None:
-                    parsed = parsed.replace(tzinfo=timezone.utc)
-                if (parsed - datetime.now(timezone.utc)).total_seconds() > 3600:
-                    problems.append(
-                        f"generated_at {new_at} is in the future — "
-                        "the export timestamp cannot be trusted"
-                    )
+                parsed_old = datetime.fromisoformat(
+                    str(old_at).replace("Z", "+00:00"))
+                if parsed_old.tzinfo is None:
+                    parsed_old = parsed_old.replace(
+                        tzinfo=timezone.utc)
             except ValueError:
-                problems.append(
-                    f"generated_at {new_at!r} is unparseable")
-        if old_at and (not new_at or new_at < old_at):
+                parsed_old = None
+        if parsed_old is not None and (
+                parsed_new is None or parsed_new < parsed_old):
             problems.append(
                 f"data is older than the published export "
                 f"({new_at or 'no timestamp'} < {old_at})"
@@ -473,7 +497,8 @@ def export_payload(store, output_path):
     )
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(payload, fh, indent=2, ensure_ascii=False)
+            json.dump(payload, fh, indent=2, ensure_ascii=False,
+                      allow_nan=False)
         os.replace(tmp_name, output_path)
     except BaseException:
         try:
