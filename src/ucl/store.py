@@ -106,13 +106,12 @@ def _safe_limit(limit, default=None):
     is no rows, never SQLite's LIMIT -1 (unlimited)."""
     if limit is None:
         return default
-    if isinstance(limit, bool):
+    # Fractional/boolean/string limits truncating into a row
+    # count are corrupt input, not a limit.
+    if isinstance(limit, bool) or not isinstance(limit, (int, float)) \
+            or not float(limit).is_integer():
         return 0
-    try:
-        value = int(limit)
-    except (TypeError, ValueError, OverflowError):
-        return 0
-    return max(0, value)
+    return max(0, int(limit))
 
 
 class Store:
@@ -379,13 +378,20 @@ class Store:
             (league,),
         ).fetchall()
         def valid(date):
-            if not isinstance(date, str) or len(date) < 7:
+            # A real calendar date: "2027-02-99" and "2027x07"
+            # passed the year/month slice check and moved the
+            # season start.
+            if not isinstance(date, str) or len(date) < 10:
                 return False
+            from datetime import date as _date
+
             try:
-                year, month = int(date[:4]), int(date[5:7])
+                parsed = _date(int(date[:4]), int(date[5:7]),
+                               int(date[8:10]))
             except ValueError:
                 return False
-            return 1900 < year < 2100 and 1 <= month <= 12
+            return (date[4] == "-" and date[7] == "-"
+                    and 1900 < parsed.year < 2100)
         finished = [r["date"] for r in rows
                     if r["state"] == "post" and valid(r["date"])]
         pool = finished or [r["date"] for r in rows if valid(r["date"])]
@@ -431,7 +437,11 @@ class Store:
         if league:
             query += "AND league = ? "
             params.append(league)
-        query += "ORDER BY date LIMIT ?"
+        # Undated fixtures sort last: SQLite puts NULL dates
+        # first, so an undated row headed the list (and ate the
+        # limit) ahead of the dated fixture actually coming up —
+        # every other surface already sorts them last.
+        query += "ORDER BY date IS NULL, date = '', date LIMIT ?"
         params.append(_safe_limit(limit, default=20))
         rows = self.conn.execute(query, params).fetchall()
         return [dict(row) for row in rows]
@@ -483,7 +493,8 @@ class Store:
         import unicodedata
 
         def normalize(text):
-            decomposed = unicodedata.normalize("NFKD", text or "")
+            decomposed = unicodedata.normalize(
+                "NFKD", text if isinstance(text, str) else "")
             return "".join(
                 ch for ch in decomposed if not unicodedata.combining(ch)
             ).lower()
@@ -530,6 +541,12 @@ class Store:
         return out
 
     def record_player_start(self, espn_id, match_id, date, starter):
+        # Parsed, not truthiness: the text "false" is truthy and
+        # started every bench player whose flag arrived as a
+        # string (the ESPN parser was fixed for this; the store
+        # write was not).
+        if isinstance(starter, str):
+            starter = starter.strip().lower() in ("true", "1", "yes")
         self.conn.execute(
             "INSERT OR REPLACE INTO player_match_starts "
             "(espn_id, match_id, date, starter) VALUES (?, ?, ?, ?)",
@@ -690,10 +707,10 @@ class Store:
 
     def record_player_event(self, espn_id, match_id, date, event_type,
                             seq=0):
-        try:
-            seq = max(0, int(seq))
-        except (TypeError, ValueError, OverflowError):
+        if isinstance(seq, bool) or not isinstance(seq, (int, float)) \
+                or not float(seq).is_integer():
             seq = 0
+        seq = max(0, int(seq))
         self.conn.execute(
             "INSERT OR IGNORE INTO player_match_events "
             "(espn_id, match_id, date, event_type, seq) "

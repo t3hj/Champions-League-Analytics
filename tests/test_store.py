@@ -403,3 +403,39 @@ class TestMatchEventOccurrences(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStoreRound18(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(f"{self.tmp.name}/ucl.db")
+
+    def tearDown(self):
+        self.store.close()
+        self.tmp.cleanup()
+
+    def test_undated_fixture_sorts_last_and_starter_text(self):
+        self.store.upsert_matches([
+            {"espn_id": "u", "league": "uefa.champions", "date": None,
+             "home_id": "1", "home_name": "A", "away_id": "2",
+             "away_name": "B", "state": "pre"},
+            {"espn_id": "d", "league": "uefa.champions",
+             "date": "2027-01-19", "home_id": "1", "home_name": "A",
+             "away_id": "2", "away_name": "B", "state": "pre"},
+        ])
+        self.store.commit()
+        rows = self.store.upcoming_fixtures(limit=1)
+        self.assertEqual([r["espn_id"] for r in rows], ["d"])
+        self.store.record_player_start("1", "m", "2026-01-01", "false")
+        self.store.commit()
+        self.assertEqual(self.store.player_starts("1")[0]["starter"], 0)
+
+    def test_impossible_date_does_not_move_season_start(self):
+        self.store.upsert_matches([
+            {"espn_id": "x", "league": "uefa.champions",
+             "date": "2027-02-99", "home_id": "1", "home_name": "A",
+             "away_id": "2", "away_name": "B", "state": "post",
+             "home_score": 1, "away_score": 0},
+        ])
+        self.store.commit()
+        self.assertIsNone(self.store.season_start())
