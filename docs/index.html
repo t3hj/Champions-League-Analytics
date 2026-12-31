@@ -883,8 +883,61 @@ function fantasyLoad() {
     if (!raw) return fantasyDefault();
     var parsed = JSON.parse(raw);
     if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.squad)) return fantasyDefault();
-    if (!parsed.chipsUsed) parsed.chipsUsed = { wildcard: null, limitless: null };
-    if (!parsed.matchdays) parsed.matchdays = {};
+    // Stored state is hand-editable and survives schema
+    // changes: corrupt rows crashed the render, and a
+    // chipsUsed/matchdays of the wrong shape broke every
+    // matchday control. Keep only well-formed entries.
+    var seenNames = {};
+    parsed.squad = parsed.squad.filter(function (row) {
+      if (!row || typeof row !== "object" ||
+          typeof row.name !== "string" || !row.name ||
+          ["G", "D", "M", "F"].indexOf(row.position) === -1 ||
+          typeof row.team !== "string" || !row.team ||
+          seenNames[row.name]) return false;
+      seenNames[row.name] = true;
+      return true;
+    }).slice(0, 15);
+    if (!parsed.chipsUsed || typeof parsed.chipsUsed !== "object" ||
+        Array.isArray(parsed.chipsUsed)) {
+      parsed.chipsUsed = { wildcard: null, limitless: null };
+    }
+    ["wildcard", "limitless"].forEach(function (chip) {
+      if (typeof parsed.chipsUsed[chip] !== "number" ||
+          !isFinite(parsed.chipsUsed[chip])) {
+        parsed.chipsUsed[chip] = null;
+      }
+    });
+    if (!parsed.matchdays || typeof parsed.matchdays !== "object" ||
+        Array.isArray(parsed.matchdays)) {
+      parsed.matchdays = {};
+    }
+    Object.keys(parsed.matchdays).forEach(function (md) {
+      var rec = parsed.matchdays[md];
+      if (!rec || typeof rec !== "object" || Array.isArray(rec)) {
+        delete parsed.matchdays[md];
+        return;
+      }
+      if (!Array.isArray(rec.xi)) rec.xi = [];
+      rec.xi = rec.xi.filter(function (n) {
+        return typeof n === "string" && n;
+      });
+      if (!Array.isArray(rec.transfers)) rec.transfers = [];
+      rec.transfers = rec.transfers.filter(function (t) {
+        return t && typeof t.out === "string" &&
+          typeof t.in === "string";
+      });
+      if (["wildcard", "limitless"].indexOf(rec.chip) === -1) {
+        rec.chip = null;
+      }
+      if (typeof rec.freeAvailable !== "number" ||
+          !isFinite(rec.freeAvailable) ||
+          Math.floor(rec.freeAvailable) !== rec.freeAvailable ||
+          rec.freeAvailable < 0 || rec.freeAvailable > 3) {
+        rec.freeAvailable = F_FREE_TRANSFERS;
+      }
+      if (typeof rec.captainTue !== "string") rec.captainTue = null;
+      if (typeof rec.captainWed !== "string") rec.captainWed = null;
+    });
     return parsed;
   } catch (e) {
     return fantasyDefault();
@@ -900,10 +953,15 @@ function fantasySquadErrors(squad) {
   var counts = { G: 0, D: 0, M: 0, F: 0 };
   var names = {};
   var clubs = {};
-  squad.forEach(function (p) {
+  (Array.isArray(squad) ? squad : []).forEach(function (p) {
+    if (!p || typeof p !== "object" || typeof p.name !== "string" || !p.name) {
+      errors.push("The squad has a corrupt player row.");
+      return;
+    }
     if (names[p.name]) errors.push(p.name + " is in the squad twice.");
     names[p.name] = true;
     if (counts[p.position] !== undefined) counts[p.position] += 1;
+    else errors.push(p.name + " has unknown position '" + p.position + "'.");
     // "?" is an unknown club, not one big club (mirror of
     // fantasy.py): four unknowns merged over the cap.
     if (p.team && p.team !== "?") clubs[p.team] = (clubs[p.team] || 0) + 1;
@@ -918,13 +976,16 @@ function fantasySquadErrors(squad) {
   Object.keys(clubs).forEach(function (team) {
     if (clubs[team] > F_MAX_PER_CLUB) errors.push(team + " has " + clubs[team] + " players (max 3 per club).");
   });
-  if (squad.length > 15) errors.push("The squad has more than 15 players.");
+  if (Array.isArray(squad) && squad.length > 15) errors.push("The squad has more than 15 players.");
   return errors;
 }
 
 function fantasyPoolPoints(name) {
   var entry = POOL[name];
-  return entry ? entry.expected_points : null;
+  // A string/NaN projection poisoned every sort and total it
+  // touched; unknown points are null, not a number.
+  return entry && typeof entry.expected_points === "number" &&
+    isFinite(entry.expected_points) ? entry.expected_points : null;
 }
 
 function fantasyAddPlayer(name, team) {
@@ -935,6 +996,7 @@ function fantasyAddPlayer(name, team) {
   if (FSTATE.squad.some(function (p) { return p.name === name; })) return name + " is already in your squad.";
   if (FSTATE.squad.length >= 15) return "Your squad already has 15 players.";
   var pos = entry.position;
+  if (F_SQUAD_COUNTS[pos] === undefined) return "Unknown position for " + name + ".";
   var have = FSTATE.squad.filter(function (p) { return p.position === pos; }).length;
   if (have >= F_SQUAD_COUNTS[pos]) return "You already have " + F_SQUAD_COUNTS[pos] + " " + pos + "s.";
   var clubHave = (entry.team && entry.team !== "?")
@@ -1177,7 +1239,9 @@ function fantasyMatchday() {
   // chip was played. (Mirrors fantasy.free_transfers in Python.)
   var prev = FSTATE.matchdays[String(DATA.matchday - 1)];
   var rolled = 0;
-  if (prev && !prev.chip) {
+  if (prev && !prev.chip && Array.isArray(prev.transfers) &&
+      typeof prev.freeAvailable === "number" &&
+      isFinite(prev.freeAvailable)) {
     var usedFree = Math.min(prev.transfers.length, prev.freeAvailable);
     if (usedFree < prev.freeAvailable) rolled = 1;
   }
@@ -1192,8 +1256,12 @@ function fantasyMatchday() {
 }
 
 function fantasyTransferCost(rec) {
+  if (!rec || typeof rec !== "object") return 0;
   if (rec.chip === "wildcard" || rec.chip === "limitless") return 0;
-  return Math.max(0, rec.transfers.length - rec.freeAvailable) * F_EXTRA_COST;
+  var free = typeof rec.freeAvailable === "number" &&
+    isFinite(rec.freeAvailable) ? rec.freeAvailable : F_FREE_TRANSFERS;
+  var made = Array.isArray(rec.transfers) ? rec.transfers.length : 0;
+  return Math.max(0, made - free) * F_EXTRA_COST;
 }
 
 // A squad player is available for the XI unless the pool flags
@@ -1204,12 +1272,14 @@ function fantasyTransferCost(rec) {
 function fantasyAvailable(name) {
   var entry = POOL[name];
   if (!entry) return true;
-  return entry.injury_status !== "OUT" &&
-    !(entry.discipline && entry.discipline.suspended);
+  var status = typeof entry.injury_status === "string"
+    ? entry.injury_status.toUpperCase() : "";
+  return status !== "OUT" && status !== "SUSPENDED" &&
+    !(entry.discipline && entry.discipline.suspended === true);
 }
 
 function fantasyAutoXi(rec) {
-  var counts = F_FORMATIONS[rec.formation];
+  var counts = F_FORMATIONS[rec.formation] || F_FORMATIONS["4-3-3"];
   var xi = [];
   ["G", "D", "M", "F"].forEach(function (pos) {
     var group = FSTATE.squad.filter(function (s) { return s.position === pos; });
@@ -1230,7 +1300,8 @@ function fantasyAutoXi(rec) {
 }
 
 function fantasyEnsureXi(rec) {
-  var counts = F_FORMATIONS[rec.formation];
+  var counts = F_FORMATIONS[rec.formation] || F_FORMATIONS["4-3-3"];
+  if (!Array.isArray(rec.xi)) rec.xi = [];
   var inSquad = {};
   FSTATE.squad.forEach(function (s) { inSquad[s.name] = s; });
   var ok = rec.xi.length === 11 && rec.xi.every(function (n) { return inSquad[n]; });
@@ -1346,10 +1417,12 @@ function fantasySuggestions(rec) {
     });
     if (!mine && !squadEntry) return;
     var pos = mine ? mine.position : squadEntry.position;
-    var outPoints = mine && mine.injury_status !== "OUT" &&
-      mine.injury_status !== "SUSPENDED" &&
-      !(mine.discipline && mine.discipline.suspended)
-      ? mine.expected_points : 0;
+    var mineStatus = mine && typeof mine.injury_status === "string"
+      ? mine.injury_status.toUpperCase() : "";
+    var outPoints = mine && mineStatus !== "OUT" &&
+      mineStatus !== "SUSPENDED" &&
+      !(mine.discipline && mine.discipline.suspended === true)
+      ? (fantasyPoolPoints(name) || 0) : 0;
     var clubs = {};
     FSTATE.squad.forEach(function (s) {
       if (s.name === name) return;
@@ -1360,11 +1433,15 @@ function fantasySuggestions(rec) {
     (DATA.players || []).forEach(function (p) {
       if (inSquad[p.player] || p.position !== pos) return;
       if ((clubs[p.team] || 0) >= F_MAX_PER_CLUB) return;
-      if (p.discipline && p.discipline.suspended) return;
+      if (p.discipline && p.discipline.suspended === true) return;
+      if (typeof p.expected_points !== "number" ||
+          !isFinite(p.expected_points)) return;
       // The Python mirror skips ruled-out players; this copy
       // only checked discipline, so an OUT player in an older
       // or hand-built pool could be suggested as the upgrade.
-      if (p.injury_status === "OUT" || p.injury_status === "SUSPENDED") return;
+      var pStatus = typeof p.injury_status === "string"
+        ? p.injury_status.toUpperCase() : "";
+      if (pStatus === "OUT" || pStatus === "SUSPENDED") return;
       if (!best || p.expected_points > best.expected_points) best = p;
     });
     if (!best) return;
@@ -1378,10 +1455,14 @@ function fantasySuggestions(rec) {
       var entry = POOL[s.name];
       if (!entry || entry.position !== pos) return;
       // Ruled-out bench cover is not cover.
-      if (entry.injury_status === "OUT" ||
-          entry.injury_status === "SUSPENDED" ||
-          (entry.discipline && entry.discipline.suspended)) return;
-      if (entry.expected_points > baseline) {
+      var entryStatus = typeof entry.injury_status === "string"
+        ? entry.injury_status.toUpperCase() : "";
+      if (entryStatus === "OUT" ||
+          entryStatus === "SUSPENDED" ||
+          (entry.discipline && entry.discipline.suspended === true)) return;
+      if (typeof entry.expected_points === "number" &&
+          isFinite(entry.expected_points) &&
+          entry.expected_points > baseline) {
         baseline = entry.expected_points; benchAlt = s.name;
       }
     });

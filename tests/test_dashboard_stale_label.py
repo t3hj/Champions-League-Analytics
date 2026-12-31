@@ -175,5 +175,13 @@ class DashboardControlsLabelTest(unittest.TestCase):
                 "aria-pressed='\" + active"):
             self.assertIn(needle, html)
 
+    def test_stored_state_is_validated_on_load(self):
+        # Corrupt localStorage rows crashed the render and a
+        # wrong-shaped chipsUsed broke matchday controls.
+        self.assertIn("seenNames[row.name]", self.html)
+        self.assertIn("rec.freeAvailable = F_FREE_TRANSFERS", self.html)
+        self.assertIn("suspended === true", self.html)
+
+
 if __name__ == "__main__":
     unittest.main()
