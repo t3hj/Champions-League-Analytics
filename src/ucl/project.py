@@ -4,14 +4,15 @@ Every number is explainable — no black box. For a player with a
 next UCL fixture:
 
     expected points =
-        appearance probability x 2
-            (appearance point + 60-minute point, from how often the
-             player starts)
+        appearance probability + 60-minute probability
+            (one point for featuring, one for reaching 60 minutes,
+             from how often the player starts)
       + expected goals x goal value for the position
       + expected assists x 3
       + clean-sheet probability x clean-sheet value for the position
       + expected recoveries / 3 (every 3 recoveries scores 1)
       - expected yellow cards
+      - 3 x expected red cards
       + goalkeepers: expected saves / 3
       - goalkeepers/defenders: expected goals conceded / 2
 
@@ -203,17 +204,18 @@ def participation_profile(store, player, stats, team_matches=None,
 # starter at the position with the weight of PRIOR_90S full games,
 # so proven output over 450+ minutes still dominates.
 PRIOR_90S = 4.0
-# Recovery and yellow-card priors are the per-90 means for players
-# with 270+ UCL minutes in the cached data (Dec 2026).
+# Recovery, yellow-card and red-card priors are the per-90 means
+# for players with 270+ UCL minutes in the cached data (Dec 2026:
+# reds per 90 were G 0.000, D 0.010, M 0.003, F 0.009).
 POSITION_PRIORS = {
     "G": {"goals": 0.0, "assists": 0.02, "saves": 3.0,
-          "recoveries": 7.5, "yellow_cards": 0.02},
+          "recoveries": 7.5, "yellow_cards": 0.02, "red_cards": 0.0},
     "D": {"goals": 0.08, "assists": 0.10, "saves": 0.0,
-          "recoveries": 4.2, "yellow_cards": 0.18},
+          "recoveries": 4.2, "yellow_cards": 0.18, "red_cards": 0.01},
     "M": {"goals": 0.22, "assists": 0.20, "saves": 0.0,
-          "recoveries": 4.7, "yellow_cards": 0.19},
+          "recoveries": 4.7, "yellow_cards": 0.19, "red_cards": 0.003},
     "F": {"goals": 0.42, "assists": 0.20, "saves": 0.0,
-          "recoveries": 3.3, "yellow_cards": 0.12},
+          "recoveries": 3.3, "yellow_cards": 0.12, "red_cards": 0.009},
 }
 
 
@@ -355,6 +357,8 @@ def expected_points(store, player, stats, fixture=None, participation=None):
         stats.get("recoveries"), minutes, position, "recoveries")
     per90_yellows = shrunk_per90(
         stats.get("yellow_cards"), minutes, position, "yellow_cards")
+    per90_reds = shrunk_per90(
+        stats.get("red_cards"), minutes, position, "red_cards")
 
     if str(fixture["home_id"]) == str(player.get("team_id")):
         opponent_id = fixture["away_id"]
@@ -385,6 +389,7 @@ def expected_points(store, player, stats, fixture=None, participation=None):
     expected_saves = per90_saves * (expected_minutes / 90.0)
     expected_recoveries = per90_recoveries * (expected_minutes / 90.0)
     expected_yellows = per90_yellows * (expected_minutes / 90.0)
+    expected_reds = per90_reds * (expected_minutes / 90.0)
 
     breakdown = {
         "appearance": round(prob + prob_60, 2),
@@ -397,6 +402,10 @@ def expected_points(store, player, stats, fixture=None, participation=None):
         # makes /3 a slight overestimate, as with saves.
         "recoveries": round(expected_recoveries / 3, 2),
         "yellow cards": round(-expected_yellows, 2),
+        # A red costs 3. The term is small (about 0.03 points for
+        # a typical defender) but leaving it out flattered the
+        # most card-prone players in every projection.
+        "red cards": round(-3 * expected_reds, 2),
     }
     if position == "G":
         breakdown["saves"] = round(expected_saves / 3, 2)
@@ -505,7 +514,7 @@ def rank_players(store, limit=20, fixture_by_team=None):
             breakdown = dict(breakdown)
             for key in ("appearance", "goals", "assists",
                         "clean sheet", "saves", "recoveries",
-                        "yellow cards", "goals conceded"):
+                        "yellow cards", "red cards", "goals conceded"):
                 if key in breakdown:
                     breakdown[key] = round(breakdown[key] * 0.8, 2)
         team = store.get_team(player.get("team_id"))

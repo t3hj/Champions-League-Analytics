@@ -149,13 +149,14 @@ class TestProjection(unittest.TestCase):
             self.store, mid,
             {"appearances": 5, "starts": 5, "minutes": 450,
              "goals": 1, "assists": 1, "recoveries": 25,
-             "yellow_cards": 2},
+             "yellow_cards": 2, "red_cards": 1},
         )
         self.assertGreater(breakdown["recoveries"], 0.8)
         self.assertLess(breakdown["yellow cards"], 0)
+        self.assertLess(breakdown["red cards"], 0)
         self.assertNotIn("goals conceded", breakdown)
         point_keys = ("appearance", "goals", "assists", "clean sheet",
-                      "recoveries", "yellow cards")
+                      "recoveries", "yellow cards", "red cards")
         self.assertAlmostEqual(
             total, sum(breakdown[k] for k in point_keys), places=2)
         defender = {"espn_id": "8", "position": "D", "team_id": "86"}
