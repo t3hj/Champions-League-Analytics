@@ -95,6 +95,30 @@ def league_phase_complete(store):
         for row in rows)
 
 
+_ROUND_ALIASES = {
+    "play-offs": "play-offs",
+    "playoffs": "play-offs",
+    "play-off": "play-offs",
+    "knockout play-offs": "play-offs",
+    "knockout playoffs": "play-offs",
+    "knockout round play-offs": "play-offs",
+    "quarter-finals": "quarter-final",
+    "quarterfinals": "quarter-final",
+    "quarter-final": "quarter-final",
+    "semi-finals": "semi-final",
+    "semifinals": "semi-final",
+    "semi-final": "semi-final",
+}
+
+
+def _round_name(value):
+    # The two legs arrive with feed naming per leg: "Knockout
+    # play-offs" and "Play-offs" grouped as two one-leg ties,
+    # so the loser was never eliminated.
+    name = " ".join(str(value).split()).casefold()
+    return _ROUND_ALIASES.get(name, name)
+
+
 def _knockout_ties(store, team_id):
     """Completed knockout ties involving the team, grouped by round
     and opponent. Each tie is a list of finished matches."""
@@ -107,7 +131,8 @@ def _knockout_ties(store, team_id):
         # lowercase "league phase" counted as a knockout tie
         # and eliminated the loser of a league match.
         and m["round"].strip().lower() not in ("", "league phase")
-        and m.get("state") == "post"
+        and isinstance(m.get("state"), str)
+        and m["state"].strip().lower() == "post"
         and m.get("home_id") is not None
         and m.get("away_id") is not None
         and str(m["home_id"]) != str(m["away_id"])
@@ -136,7 +161,7 @@ def _knockout_ties(store, team_id):
         # Round names arrive with feed casing/spacing per leg:
         # "Round of 16" and "round  of 16" grouped as two
         # one-leg ties, so the loser was never eliminated.
-        round_name = " ".join(match["round"].split()).casefold()
+        round_name = _round_name(match["round"])
         key = (round_name, pair)
         ties.setdefault(key, []).append(match)
     return ties
@@ -152,8 +177,12 @@ def _tie_loser(tie_matches, team_id):
     for match in tie_matches:
         if not isinstance(match, dict):
             return None, None
-        home_score = _number(match.get("home_score"))
-        away_score = _number(match.get("away_score"))
+        # Fifteen is the implausible-scoreline line the
+        # projection model already draws: a 99-0 feed glitch
+        # decided a tie here while every other surface called
+        # it missing data.
+        home_score = _number(match.get("home_score"), 0, 15)
+        away_score = _number(match.get("away_score"), 0, 15)
         if home_score is None or away_score is None:
             # A finished match with no score recorded is missing
             # data, not a 0-0: counting it as one decided ties

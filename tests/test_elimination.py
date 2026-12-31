@@ -257,5 +257,22 @@ class TestTableIntegrity(unittest.TestCase):
             team_status(_FakeStore(rows), 36)[0], "active")
 
 
+    def test_tie_round_synonyms_and_implausible_scores(self):
+        rows = self._rows()
+        legs = [
+            {"espn_id": "a", "round": "Knockout play-offs",
+             "state": "POST", "home_id": 1, "away_id": 2,
+             "home_score": 0, "away_score": 2, "date": "2027-02-01"},
+            {"espn_id": "b", "round": "Play-offs", "state": "post",
+             "home_id": 2, "away_id": 1, "home_score": 0,
+             "away_score": 0, "date": "2027-02-08"},
+        ]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0], "eliminated")
+        legs[0]["away_score"] = 99
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0], "active")
+
+
 if __name__ == "__main__":
     unittest.main()
