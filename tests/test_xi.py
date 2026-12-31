@@ -9,7 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ucl.store import Store
 from ucl.xi import (
-    FORMATIONS, _exact_pick, _pick_reason, alternates, best_xi,
+    FORMATIONS, _best_pick_with_captain, _exact_pick, _pick_reason,
+    alternates, best_xi,
     gameweek_clusters,
 )
 
@@ -340,6 +341,51 @@ class TestExactPick(unittest.TestCase):
                 self.assertAlmostEqual(
                     sum(c["expected_points"] for c in picked), best,
                     places=6, msg=str(trial))
+
+    def test_captain_copy_is_in_the_optimised_total(self):
+        # The scored total is XI sum + captain's copy. Optimising
+        # the sum alone can leave out a star whose double would
+        # more than pay for the weaker team-mate his club slot
+        # forces in. Compare against exhaustive search on the
+        # scored total, not the sum.
+        import itertools
+        import random
+
+        rng = random.Random(20261230)
+        counts = {"G": 1, "D": 2, "M": 2, "F": 1}
+        for trial in range(40):
+            by_position = {}
+            for pos, n in (("G", 3), ("D", 6), ("M", 6), ("F", 4)):
+                by_position[pos] = [
+                    {"team_name": f"Club {rng.randrange(4)}",
+                     "expected_points": round(rng.uniform(0, 12), 2),
+                     "player": {"name": f"{pos}{i}"}}
+                    for i in range(n)
+                ]
+            picked = _best_pick_with_captain(by_position, counts)
+            best = None
+            for combo in itertools.product(*(
+                itertools.combinations(by_position[pos], counts[pos])
+                for pos in ("G", "D", "M", "F")
+            )):
+                flat = [e for group in combo for e in group]
+                clubs = {}
+                for e in flat:
+                    clubs[e["team_name"]] = clubs.get(e["team_name"], 0) + 1
+                if max(clubs.values()) > 3:
+                    continue
+                total = (sum(e["expected_points"] for e in flat)
+                         + max(e["expected_points"] for e in flat))
+                if best is None or total > best:
+                    best = total
+            if best is None:
+                self.assertIsNone(picked, trial)
+            else:
+                self.assertIsNotNone(picked, trial)
+                scored = (sum(c["expected_points"] for c in picked)
+                          + max(c["expected_points"] for c in picked))
+                self.assertAlmostEqual(scored, best, places=6,
+                                       msg=str(trial))
 
 
 if __name__ == "__main__":

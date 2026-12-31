@@ -6,9 +6,10 @@ per club. The pick is exact for the XI points sum (min-cost flow
 under the club cap), not greedy by position: filling defenders
 first can spend a club's three slots and block a better forward.
 The captain is the highest projected scorer in that XI (double
-points in UCL Fantasy); the captain's extra copy is not part of
-the optimised sum, so a lower-sum XI built around one star is
-not preferred over the best eleven.
+points in UCL Fantasy), and the captain's extra copy IS part of
+the optimised total: a lower-sum XI built around one star can
+beat the best eleven on the total that is actually scored, and
+when it does, it is the pick.
 
 Injury rule: players recorded OUT are never picked for the XI —
 they cannot score. DOUBT players stay eligible at their
@@ -225,7 +226,8 @@ def _captains_by_day(cluster, chosen):
     return best
 
 
-def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB):
+def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
+                club_caps=None, exclude_ids=None):
     """Highest-total legal pick, exactly, or None if the pool
     cannot fill the formation under the club cap.
 
@@ -236,6 +238,7 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB):
     old position-by-position greedy it cannot spend a club's
     slots on the wrong position. Points are scaled to integer
     hundredths (projections are rounded to 2dp upstream)."""
+    exclude_ids = exclude_ids or set()
     clubs = sorted({
         entry["team_name"]
         for entries in by_position.values() for entry in entries
@@ -244,6 +247,7 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB):
         (pos, entry)
         for pos in ("G", "D", "M", "F")
         for entry in by_position.get(pos, [])
+        if id(entry) not in exclude_ids
     ]
     # Node ids: 0 source, 1 sink, then clubs, players, positions.
     club_node = {club: 2 + i for i, club in enumerate(clubs)}
@@ -261,7 +265,8 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB):
         graph[v].append([u, 0, -cost, len(graph[u]) - 1])
 
     for club in clubs:
-        add_edge(0, club_node[club], max_per_club, 0)
+        cap = (club_caps or {}).get(club, max_per_club)
+        add_edge(0, club_node[club], cap, 0)
     player_edge = {}
     for i, (pos, entry) in enumerate(players):
         cost = -round(entry["expected_points"] * 100)
@@ -307,6 +312,58 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB):
         for i, (pos, entry) in enumerate(players)
         if player_edge[i][1] == 0
     ]
+
+
+def _best_pick_with_captain(by_position, counts, max_per_club=MAX_PER_CLUB):
+    """Exact pick for the scored total: XI sum + captain's copy.
+
+    Start from the sum-optimal XI (sum S*, captain C*). Any XI
+    beating its scored total S* + C* needs a captain above C*:
+    its sum is at most S*, so a captain at or below C* cannot
+    close the gap. Only players projected above C* who were left
+    out (the club cap or the formation squeezed them out) can
+    therefore improve the total, and there are rarely more than a
+    handful. Force each one in — one fewer slot at his position,
+    one fewer club slot for his club — pick the rest exactly, and
+    keep the best scored total. That is exact, not a shortlist
+    heuristic: every XI that could win is either the sum-optimal
+    one or has one of those players as captain, and for a fixed
+    captain the flow pick is optimal."""
+    chosen = _exact_pick(by_position, counts, max_per_club=max_per_club)
+    if chosen is None:
+        return None
+
+    def scored(pick):
+        return (sum(c["expected_points"] for c in pick)
+                + max(c["expected_points"] for c in pick))
+
+    best, best_total = chosen, scored(chosen)
+    captain_points = max(c["expected_points"] for c in chosen)
+    picked_ids = {id(c["entry"]) for c in chosen}
+    for pos in ("G", "D", "M", "F"):
+        if counts.get(pos, 0) < 1:
+            continue
+        for entry in by_position.get(pos, []):
+            if id(entry) in picked_ids:
+                continue
+            if entry["expected_points"] <= captain_points:
+                continue
+            rest_counts = dict(counts)
+            rest_counts[pos] -= 1
+            club_caps = {
+                entry["team_name"]: max(0, max_per_club - 1)}
+            rest = _exact_pick(
+                by_position, rest_counts, max_per_club=max_per_club,
+                club_caps=club_caps, exclude_ids={id(entry)})
+            if rest is None:
+                continue
+            pick = rest + [{
+                "entry": entry, "position": pos,
+                "expected_points": entry["expected_points"],
+            }]
+            if scored(pick) > best_total:
+                best, best_total = pick, scored(pick)
+    return best
 
 
 def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
@@ -356,7 +413,7 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
     # Exact pick under the club cap (see _exact_pick). The old
     # greedy tried five position orders and took the best of
     # those, which is not the best legal XI when clubs are tight.
-    chosen = _exact_pick(by_position, counts)
+    chosen = _best_pick_with_captain(by_position, counts)
     club_cap_relaxed = False
     if chosen is None:
         # The pool cannot fill 11 under the club cap (should not
@@ -364,7 +421,8 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
         # cap rather than failing, but say so in the result: an
         # XI with four from one club is not a legal Fantasy XI
         # and must never be presented as one.
-        chosen = _exact_pick(by_position, counts, max_per_club=11)
+        chosen = _best_pick_with_captain(
+            by_position, counts, max_per_club=11)
         club_cap_relaxed = chosen is not None
     if chosen is None:
         return {
