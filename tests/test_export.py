@@ -167,7 +167,7 @@ class TestExport(unittest.TestCase):
             self.assertIn("clean sheet", player["breakdown"])
             self.assertEqual(
                 set(player["discipline"]),
-                {"yellows", "reds", "risk", "suspended"},
+                {"yellows", "reds", "risk", "suspended", "ban_risk"},
             )
             self.assertFalse(player["discipline"]["suspended"])
         # Mbappe is a forward (no clean-sheet points), so no
