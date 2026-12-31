@@ -12,6 +12,7 @@ from ucl.project import (
     clean_sheet_probability,
     expected_floor_points,
     expected_points,
+    next_fixture,
     rank_players,
     team_attack,
     team_defence,
@@ -206,6 +207,21 @@ class TestProjection(unittest.TestCase):
         home = clean_sheet_probability(self.store, "86", "83", True)
         away = clean_sheet_probability(self.store, "86", "83", False)
         self.assertGreater(home, away)
+
+    def test_live_match_is_not_the_next_fixture(self):
+        # A match already in progress is not a future scoring
+        # chance; state != "post" used to price it as one.
+        self.store.upsert_matches([{
+            "espn_id": "live1", "league": "uefa.champions",
+            "date": "2026-12-08T20:00Z", "home_id": "86",
+            "home_name": "Real Madrid", "home_score": 1,
+            "away_id": "148", "away_name": "PSV Eindhoven",
+            "away_score": 0, "state": "in", "round": "League Phase",
+        }])
+        self.store.commit()
+        fixture = next_fixture(self.store, "86")
+        self.assertIsNotNone(fixture)
+        self.assertEqual(fixture["state"], "pre")
 
     def test_no_fixture_returns_none(self):
         # PSV have no upcoming fixture in the seeded data.

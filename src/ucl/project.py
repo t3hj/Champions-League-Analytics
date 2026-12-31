@@ -349,10 +349,13 @@ def _team_attack(store, team_id, league, cache=None):
 
 
 def next_fixture(store, team_id, league="uefa.champions"):
-    """The team's next UCL fixture, or None if there is none."""
+    """The team's next UCL fixture, or None if there is none.
+    Only a not-yet-started fixture counts: a live match is not
+    a future scoring chance, and pricing it as one disagreed
+    with the gameweek clusters, which only take pre fixtures."""
     upcoming = [
         m for m in store.matches_for_team(team_id, league=league)
-        if m.get("state") != "post"
+        if m.get("state") in (None, "pre")
     ]
     if not upcoming:
         return None

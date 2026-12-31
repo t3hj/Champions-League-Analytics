@@ -1290,7 +1290,7 @@ def format_team_report(store, query):
 
     upcoming = [
         m for m in store.matches_for_team(team_id, league=UCL)
-        if m.get("state") != "post"
+        if m.get("state") in (None, "pre")
     ]
     upcoming.sort(key=lambda m: m.get("date") or "")
     lines.append("")
@@ -1320,7 +1320,7 @@ def format_fixtures(store, team=None, limit=10):
         resolved = resolve_team(store, team)
         matches = [
             m for m in store.matches_for_team(resolved["espn_id"], league=UCL)
-            if m.get("state") != "post"
+            if m.get("state") in (None, "pre")
         ]
         matches.sort(key=lambda m: m.get("date") or "")
         title = f"Upcoming fixtures — {resolved['name']}"

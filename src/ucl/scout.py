@@ -400,7 +400,7 @@ def fixture_difficulty(store, team_id, count=3):
     fixtures = []
     upcoming = [
         m for m in store.matches_for_team(team_id, league=UCL)
-        if m.get("state") != "post"
+        if m.get("state") in (None, "pre")
     ]
     upcoming.sort(key=lambda m: m.get("date") or "")
     for match in upcoming[:count]:
