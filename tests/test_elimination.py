@@ -131,5 +131,33 @@ class TestElimination(unittest.TestCase):
         self.assertIsNone(loser)
 
 
+    def test_partial_table_is_not_a_finished_league_phase(self):
+        # 25 rows all on 8 played, 11 teams missing: the team
+        # ranked 25th was eliminated on a feed gap.
+        self.store.upsert_teams(
+            [{"espn_id": str(i), "name": "Team %d" % i,
+              "abbreviation": "T%d" % i} for i in range(1, 26)],
+            "uefa.champions")
+        self.store.upsert_standings(
+            # Level on points, so nobody is mathematically out;
+            # only the rank-25 line could eliminate team 25.
+            [_standing(str(i), i, 8, points=10)
+             for i in range(1, 26)], "uefa.champions")
+        self.assertFalse(league_phase_complete(self.store))
+        self.assertEqual(team_status(self.store, "25")[0], "active")
+
+    def test_duplicated_leg_does_not_decide_the_tie(self):
+        _seed(self.store, played=8)
+        leg = {
+            "espn_id": "k1", "league": "uefa.champions",
+            "date": "2027-03-10T20:00Z", "home_id": "1",
+            "home_name": "Team 1", "home_score": 0,
+            "away_id": "9", "away_name": "Team 9",
+            "away_score": 1, "state": "post", "round": "Round of 16",
+        }
+        self.store.upsert_matches([leg, dict(leg)])
+        self.assertEqual(team_status(self.store, "1")[0], "active")
+
+
 if __name__ == "__main__":
     unittest.main()

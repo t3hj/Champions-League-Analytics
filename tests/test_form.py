@@ -88,5 +88,13 @@ class TestHeadToHead(unittest.TestCase):
         self.assertEqual(head_to_head(self.matches, "1", "99"), [])
 
 
+    def test_duplicated_row_is_one_result(self):
+        match = _match("2026-11-25", "1", "2", 2, 0)
+        self.assertEqual(form_string([match, dict(match)], "1"), "W")
+        self.assertEqual(
+            len(head_to_head([match, dict(match)], "1", "2")), 1)
+        self.assertEqual(last_results([match], "1", count="x"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

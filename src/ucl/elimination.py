@@ -15,14 +15,35 @@ projections.
 """
 
 LEAGUE_PHASE_MATCHES = 8
+LEAGUE_PHASE_TEAMS = 36
 UCL = "uefa.champions"
+
+
+def _number(value):
+    """A finite count from a standings field, or None. A string
+    rank crashed the zone checks, and a corrupt played count
+    could complete the league phase on its own."""
+    import math
+
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
 
 
 def league_phase_complete(store):
     rows = store.standings(UCL)
-    if not rows:
+    # A partial table is not a finished league phase: 25 rows
+    # all on 8 played (11 teams missing from the cache)
+    # eliminated the team ranked 25th on a feed gap.
+    if len({str(row["espn_id"]) for row in rows}) < LEAGUE_PHASE_TEAMS:
         return False
-    return all((row["played"] or 0) >= LEAGUE_PHASE_MATCHES for row in rows)
+    return all(
+        (_number(row.get("played")) or 0) >= LEAGUE_PHASE_MATCHES
+        for row in rows)
 
 
 def _knockout_ties(store, team_id):
@@ -34,6 +55,23 @@ def _knockout_ties(store, team_id):
         if m.get("round") and m["round"] != "League Phase"
         and m.get("state") == "post"
     ]
+    # One row per leg: a duplicated first leg read as a
+    # completed two-legged tie and eliminated the loser of a
+    # single match on aggregate.
+    seen = set()
+    unique = []
+    for match in matches:
+        espn_id = match.get("espn_id")
+        identity = (
+            ("id", str(espn_id)) if espn_id
+            else ("fixture", match.get("date"),
+                  str(match.get("home_id")),
+                  str(match.get("away_id"))))
+        if identity in seen:
+            continue
+        seen.add(identity)
+        unique.append(match)
+    matches = unique
     ties = {}
     for match in matches:
         pair = tuple(sorted([str(match["home_id"]), str(match["away_id"])]))
@@ -75,19 +113,20 @@ def team_status(store, team_id):
     row = rows.get(str(team_id))
     if row is None:
         return "active", "no standings data"
-    rank = row["rank"]
+    rank = _number(row.get("rank"))
     if not league_phase_complete(store):
         # Mathematically eliminated: even winning every remaining
         # game cannot lift the team into the top 24, because at
         # least 24 teams already hold more points than this team
         # can reach. (Slovan, 0 pts with 2 games left and 28 teams
         # on 7+, is the live example.)
-        remaining = max(0, LEAGUE_PHASE_MATCHES - (row["played"] or 0))
-        max_points = (row["points"] or 0) + 3 * remaining
+        remaining = max(
+            0, LEAGUE_PHASE_MATCHES - (_number(row.get("played")) or 0))
+        max_points = (_number(row.get("points")) or 0) + 3 * remaining
         ahead = sum(
             1 for r in rows.values()
             if str(r["espn_id"]) != str(team_id)
-            and (r["points"] or 0) > max_points
+            and (_number(r.get("points")) or 0) > max_points
         )
         if ahead >= 24:
             return "eliminated", (
