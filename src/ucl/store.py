@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS player_match_events (
     match_id TEXT NOT NULL,
     date TEXT,
     event_type TEXT NOT NULL,
-    PRIMARY KEY (espn_id, match_id, event_type)
+    seq INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (espn_id, match_id, event_type, seq)
 );
 CREATE TABLE IF NOT EXISTS player_match_starts (
     espn_id TEXT NOT NULL,
@@ -182,6 +183,37 @@ class Store:
                     FROM injuries;
                 DROP TABLE injuries;
                 ALTER TABLE injuries_new RENAME TO injuries;
+                """
+            )
+            self.conn.commit()
+
+        # Match events were keyed by (player, match, type): a
+        # hat-trick collapsed to one goal row. Rebuild keyed by
+        # occurrence too, keeping old rows as the first occurrence.
+        event_cols = [
+            row[1]
+            for row in self.conn.execute(
+                "PRAGMA table_info(player_match_events)"
+            )
+        ]
+        if event_cols and "seq" not in event_cols:
+            self.conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS player_match_events_new (
+                    espn_id TEXT NOT NULL,
+                    match_id TEXT NOT NULL,
+                    date TEXT,
+                    event_type TEXT NOT NULL,
+                    seq INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (espn_id, match_id, event_type, seq)
+                );
+                INSERT OR IGNORE INTO player_match_events_new
+                    (espn_id, match_id, date, event_type, seq)
+                    SELECT espn_id, match_id, date, event_type, 0
+                    FROM player_match_events;
+                DROP TABLE player_match_events;
+                ALTER TABLE player_match_events_new
+                    RENAME TO player_match_events;
                 """
             )
             self.conn.commit()
@@ -647,11 +679,17 @@ class Store:
         ).fetchall()
         return [dict(row) for row in rows]
 
-    def record_player_event(self, espn_id, match_id, date, event_type):
+    def record_player_event(self, espn_id, match_id, date, event_type,
+                            seq=0):
+        try:
+            seq = max(0, int(seq))
+        except (TypeError, ValueError, OverflowError):
+            seq = 0
         self.conn.execute(
             "INSERT OR IGNORE INTO player_match_events "
-            "(espn_id, match_id, date, event_type) VALUES (?, ?, ?, ?)",
-            (str(espn_id), str(match_id), date, event_type),
+            "(espn_id, match_id, date, event_type, seq) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (str(espn_id), str(match_id), date, event_type, seq),
         )
 
     def player_events(self, espn_id, event_type=None, since=None):

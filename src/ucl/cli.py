@@ -367,7 +367,7 @@ def _refresh_players(client, store, team_competitions=None):
         for event in parse_key_events(summary):
             store.record_player_event(
                 event["athlete_id"], match["espn_id"], match.get("date"),
-                event["event_type"],
+                event["event_type"], seq=event.get("seq", 0),
             )
             events_recorded += 1
         for start in parse_roster_starts(summary):

@@ -378,5 +378,23 @@ class TestLiveEspn(unittest.TestCase):
         self.assertGreater(len(raw["events"]), 0)
 
 
+class TestKeyEventOccurrences(unittest.TestCase):
+    def test_hat_trick_is_three_goals_and_own_goal_is_none(self):
+        goal = {"scoringPlay": True, "type": {"type": "goal"},
+                "participants": [{"athlete": {"id": "9"}}]}
+        events = parse_key_events({"keyEvents": [goal, goal, goal]})
+        self.assertEqual([e["seq"] for e in events], [0, 1, 2])
+        own = {"scoringPlay": True, "type": {"type": "own-goal"},
+               "participants": [{"athlete": {"id": "1"}}]}
+        self.assertEqual(parse_key_events({"keyEvents": [own]}), [])
+
+    def test_corrupt_summary_is_no_events_not_a_crash(self):
+        self.assertEqual(parse_key_events(None), [])
+        self.assertEqual(parse_key_events({"keyEvents": "x"}), [])
+        self.assertEqual(parse_key_events(
+            {"keyEvents": [None, {"scoringPlay": True,
+                                  "participants": [None]}]}), [])
+
+
 if __name__ == "__main__":
     unittest.main()

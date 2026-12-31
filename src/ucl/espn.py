@@ -261,59 +261,58 @@ def parse_key_events(summary):
     """Per-player goal/assist/card involvement from a match summary.
 
     Goal events list the scorer first and the assister second; penalty
-    goals list only the scorer. Returns a list of dicts with
-    athlete_id, name and event type ('goal', 'assist', 'yellow', 'red').
-    """
+    goals list only the scorer. An own goal is not goal involvement
+    for the player who scored it. Returns a list of dicts with
+    athlete_id, name, event type ('goal', 'assist', 'yellow', 'red')
+    and seq — the occurrence number of that event type for that
+    player in this match, so a hat-trick is three goal rows, not
+    one collapsed by the store's primary key."""
     events = []
-    for event in summary.get("keyEvents", []):
-        etype = (event.get("type") or {}).get("type", "")
-        participants = event.get("participants", [])
+    if not isinstance(summary, dict):
+        return events
+    key_events = summary.get("keyEvents")
+    if not isinstance(key_events, list):
+        return events
+    counts = {}
+
+    def add(athlete, event_type):
+        if not isinstance(athlete, dict) or not athlete.get("id"):
+            return
+        key = (str(athlete["id"]), event_type)
+        seq = counts.get(key, 0)
+        counts[key] = seq + 1
+        events.append({
+            "athlete_id": str(athlete["id"]),
+            "name": athlete.get("displayName"),
+            "event_type": event_type,
+            "seq": seq,
+        })
+
+    def athlete_at(participants, index):
+        if index >= len(participants):
+            return None
+        participant = participants[index]
+        if not isinstance(participant, dict):
+            return None
+        return participant.get("athlete")
+
+    for event in key_events:
+        if not isinstance(event, dict):
+            continue
+        etype = (event.get("type") or {}).get("type", "") \
+            if isinstance(event.get("type"), dict) else ""
+        participants = event.get("participants")
+        if not isinstance(participants, list):
+            participants = []
         if event.get("scoringPlay"):
-            # Goal events list the scorer first and the assister second;
-            # penalty goals list only the scorer.
-            if not participants:
+            if "own-goal" in str(etype) or "own_goal" in str(etype):
                 continue
-            scorer = participants[0].get("athlete") or {}
-            if scorer.get("id"):
-                events.append(
-                    {
-                        "athlete_id": str(scorer["id"]),
-                        "name": scorer.get("displayName"),
-                        "event_type": "goal",
-                    }
-                )
-            if len(participants) > 1:
-                assister = participants[1].get("athlete") or {}
-                if assister.get("id"):
-                    events.append(
-                        {
-                            "athlete_id": str(assister["id"]),
-                            "name": assister.get("displayName"),
-                            "event_type": "assist",
-                        }
-                    )
+            add(athlete_at(participants, 0), "goal")
+            add(athlete_at(participants, 1), "assist")
         elif etype == "yellow-card":
-            if participants:
-                athlete = participants[0].get("athlete") or {}
-                if athlete.get("id"):
-                    events.append(
-                        {
-                            "athlete_id": str(athlete["id"]),
-                            "name": athlete.get("displayName"),
-                            "event_type": "yellow",
-                        }
-                    )
+            add(athlete_at(participants, 0), "yellow")
         elif etype in ("red-card", "second-yellow"):
-            if participants:
-                athlete = participants[0].get("athlete") or {}
-                if athlete.get("id"):
-                    events.append(
-                        {
-                            "athlete_id": str(athlete["id"]),
-                            "name": athlete.get("displayName"),
-                            "event_type": "red",
-                        }
-                    )
+            add(athlete_at(participants, 0), "red")
     return events
 
 

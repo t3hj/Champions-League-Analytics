@@ -388,5 +388,18 @@ class TestSeasonStart(unittest.TestCase):
         self.assertEqual(store.season_start(), "2026-07-01")
 
 
+class TestMatchEventOccurrences(unittest.TestCase):
+    def test_hat_trick_rows_coexist_and_replay_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / "t.db")
+            for seq in (0, 1, 2, 0, 1, 2):
+                store.record_player_event(
+                    "9", "m1", "2026-09-16", "goal", seq=seq)
+            store.commit()
+            self.assertEqual(
+                len(store.player_events("9", event_type="goal")), 3)
+            store.close()
+
+
 if __name__ == "__main__":
     unittest.main()
