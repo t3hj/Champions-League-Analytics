@@ -6,7 +6,7 @@ size, empty player pool, missing XI, a ruled-out player still in
 the pool, or generated_at older than --max-age-hours. Those mean
 publishing would replace good dashboard data with bad data.
 
-Injury problems only warn. FotMob returning 401 must not freeze
+Injury problems only warn. A dead injury source must not freeze
 the whole dashboard again: fresh ESPN data with stale injury
 data (which the dashboard now banners as stale) beats no update
 at all. The old guard failed the publish when ruled_out was
@@ -129,6 +129,40 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
                 f"best XI total {xi['total_points']} does not match "
                 f"XI sum {round(xi_sum, 2)} + captain {captain_pts}"
             )
+    # Every other XI the dashboard can show gets the same
+    # legality checks, not just the headline one: a relaxed or
+    # over-cap formation XI was publishable while the default
+    # was clean. Re-run check() on a copy carrying that XI as
+    # the headline and keep only the XI problems.
+    other_xis = [
+        (formation, xi)
+        for formation, xi in (data.get("xi_by_formation") or {}).items()
+    ] + [
+        (f"{upcoming.get('label', 'upcoming')} {formation}", xi)
+        for upcoming in data.get("upcoming_xi") or []
+        for formation, xi in (upcoming.get("formations") or {}).items()
+    ]
+    for label, other in other_xis:
+        if not other:
+            problems.append(f"{label} XI is missing")
+            continue
+        copy = dict(data, xi=other, xi_by_formation={},
+                    upcoming_xi=[], matchday_dates={})
+        sub_problems, _ = check(
+            copy, now=now, max_age_hours=max_age_hours,
+            injuries_max_age_hours=injuries_max_age_hours)
+        for problem in sub_problems:
+            if "XI" in problem:
+                problems.append(f"{label}: {problem}")
+    # A matchday whose dates have all passed is history, however
+    # fresh the export timestamp is (stale fixtures still marked
+    # upcoming in the cache).
+    md_dates = (data.get("matchday_dates") or {}).get("dates") or []
+    if md_dates and max(md_dates) < now.date().isoformat():
+        problems.append(
+            f"matchday dates {md_dates} have all passed — the XI "
+            "and projections are for a past matchday"
+        )
     # Absurd projections signal a model/data break, not a pick.
     top = max((p.get("expected_points") or 0) for p in players) if players else 0
     if top > 14:

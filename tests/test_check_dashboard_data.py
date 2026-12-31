@@ -122,6 +122,18 @@ class TestCheck(unittest.TestCase):
         problems, _ = check(_payload(xi=xi), now=NOW)
         self.assertTrue(any("formation" in p for p in problems))
 
+    def test_illegal_formation_xi_fails_even_if_headline_is_clean(self):
+        bad = {"formation": "4-3-3", "captain": "Fit Player",
+               "club_cap_relaxed": True, "players": _xi_players()}
+        problems, _ = check(
+            _payload(xi_by_formation={"4-3-3": bad}), now=NOW)
+        self.assertTrue(any("4-3-3" in p for p in problems))
+
+    def test_past_matchday_fails_however_fresh_the_export(self):
+        problems, _ = check(
+            _payload(matchday_dates={"dates": ["2026-12-09"]}), now=NOW)
+        self.assertTrue(any("past matchday" in p for p in problems))
+
     def test_short_table_and_missing_xi_fail(self):
         problems, _ = check(
             _payload(table=[{"team": "Only"}], xi=None), now=NOW

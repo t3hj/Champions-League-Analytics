@@ -404,10 +404,33 @@ def _payload_problems(payload, existing):
             )
         if (existing.get("players") or []) and not players:
             problems.append("player pool is empty")
+        elif len(players) < len(existing.get("players") or []) // 2:
+            # A pool that halves is a broken refresh, not a
+            # smaller competition — it used to publish as long
+            # as it was non-empty.
+            problems.append(
+                f"player pool shrank from "
+                f"{len(existing.get('players') or [])} to "
+                f"{len(players)} players"
+            )
         if existing.get("xi") and not payload.get("xi"):
             problems.append("best XI is missing")
         new_at = payload.get("generated_at")
         old_at = existing.get("generated_at")
+        if new_at:
+            try:
+                parsed = datetime.fromisoformat(
+                    new_at.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=timezone.utc)
+                if (parsed - datetime.now(timezone.utc)).total_seconds() > 3600:
+                    problems.append(
+                        f"generated_at {new_at} is in the future — "
+                        "the export timestamp cannot be trusted"
+                    )
+            except ValueError:
+                problems.append(
+                    f"generated_at {new_at!r} is unparseable")
         if old_at and (not new_at or new_at < old_at):
             problems.append(
                 f"data is older than the published export "
