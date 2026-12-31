@@ -308,5 +308,52 @@ class TestIdentityCollisions(unittest.TestCase):
         self.assertEqual(validate_squad(squad), [])
 
 
+    def test_question_mark_club_is_not_one_big_club(self):
+        # The export writes "?" for an unknown club; four of
+        # them merged into one club over the cap.
+        squad = _valid_squad()
+        for player in squad[:4]:
+            player["team"] = "?"
+        self.assertEqual(validate_squad(squad), [])
+
+    def test_same_name_different_id_can_transfer_in(self):
+        squad = [
+            {"name": "Pedrinho", "position": "M", "team": "A",
+             "player_id": 1},
+            {"name": "Y", "position": "M", "team": "B",
+             "player_id": 9},
+        ]
+        replaced = apply_transfer(
+            squad, "Y",
+            {"name": "Pedrinho", "position": "M", "team": "C",
+             "player_id": 2})
+        self.assertEqual(
+            [p["player_id"] for p in replaced], [1, 2])
+
+    def test_corrupt_position_and_counts_do_not_crash(self):
+        squad = _valid_squad()
+        squad[0]["position"] = 5
+        self.assertTrue(validate_squad(squad))
+        self.assertEqual(
+            free_transfers({"transfers_used": float("inf")}), 2)
+        self.assertEqual(transfer_cost(float("inf"), 2), 0)
+
+    def test_suggestion_for_unknown_club_and_string_points(self):
+        squad = [
+            {"name": "S%d" % i, "position": "M", "team": "?",
+             "player_id": i} for i in range(3)
+        ] + [{"name": "Starter", "position": "M", "team": "A",
+              "player_id": 9}]
+        pool = [
+            {"player": "Starter", "position": "M", "team": "A",
+             "expected_points": 2.0, "player_id": 9},
+            {"player": "Upgrade", "position": "M", "team": "?",
+             "expected_points": "9.0", "player_id": 10},
+        ]
+        out = suggest_transfers(squad, pool, ["Starter"])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["gain"], 7.0)
+
+
 if __name__ == "__main__":
     unittest.main()

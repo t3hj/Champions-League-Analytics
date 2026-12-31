@@ -46,7 +46,17 @@ CHIP_LABELS = {
 
 
 def _norm_position(player):
-    return (player.get("position") or "").upper()
+    position = player.get("position")
+    return position.upper() if isinstance(position, str) else ""
+
+
+def _known_club(team):
+    """A club label that can be counted against the cap. The
+    export writes "?" for a club it does not know; counting
+    every "?" as one club failed a legal squad (and blocked
+    every unknown-club transfer suggestion) for a data gap,
+    the same merge the XI cap was fixed for."""
+    return team if isinstance(team, str) and team and team != "?" else None
 
 
 def _identity(player):
@@ -66,6 +76,13 @@ def _identity(player):
 
 
 def _same_player(a, b):
+    a_id = a.get("player_id") or a.get("id")
+    b_id = b.get("player_id") or b.get("id")
+    if a_id and b_id:
+        # Two different ids are two footballers, even with the
+        # same name: the name fallback below called the second
+        # Pedrinho "already in the squad" and blocked the swap.
+        return str(a_id) == str(b_id)
     if _identity(a) == _identity(b):
         return True
     # One side may carry an id the other lacks; name plus club
@@ -108,9 +125,7 @@ def validate_squad(squad):
             )
     clubs = {}
     for player in squad:
-        # An unknown club is not a club: counting every "?" as
-        # one team failed a legal squad for a data gap.
-        team = player.get("team")
+        team = _known_club(player.get("team"))
         if team:
             clubs[team] = clubs.get(team, 0) + 1
     for team, count in sorted(clubs.items()):
@@ -176,7 +191,7 @@ def free_transfers(prev_record):
         used = max(0, int(prev_record.get("transfers_used") or 0))
         available = int(
             prev_record.get("free_available") or FREE_TRANSFERS)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return FREE_TRANSFERS
     available = max(0, min(FREE_TRANSFERS + MAX_ROLLED, available))
     rolled = MAX_ROLLED if used < available else 0
@@ -192,7 +207,7 @@ def transfer_cost(n_transfers, free_available, chip=None):
     try:
         extra = max(0, max(0, int(n_transfers))
                     - max(0, int(free_available)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         extra = 0
     return extra * EXTRA_TRANSFER_COST
 
@@ -319,34 +334,39 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                            and _points(e) is not None), None))
         if mine is None:
             continue
-        pos = (mine.get("position") or "").upper()
+        pos = _norm_position(mine)
         # Club counts after the outgoing player leaves the squad:
         # only him, not every squad player who shares his name.
         clubs = {}
         for player in squad:
             if player is starter:
                 continue
-            team = player.get("team") or "?"
-            clubs[team] = clubs.get(team, 0) + 1
+            team = _known_club(player.get("team"))
+            if team:
+                clubs[team] = clubs.get(team, 0) + 1
         best = None
         for entry in pool:
             if _points(entry) is None:
                 continue
             if any(_matches(p, entry) for p in squad):
                 continue
-            if (entry.get("position") or "").upper() != pos:
+            if _norm_position(entry) != pos:
                 continue
-            if clubs.get(entry.get("team") or "?", 0) >= MAX_PER_CLUB:
+            entry_club = _known_club(entry.get("team"))
+            if entry_club and clubs.get(entry_club, 0) >= MAX_PER_CLUB:
                 continue
-            disc = entry.get("discipline") or {}
-            if disc.get("suspended"):
+            disc = entry.get("discipline")
+            if isinstance(disc, dict) and disc.get("suspended"):
                 continue
             if entry.get("injury_status") in ("OUT", "SUSPENDED"):
                 # The export pool excludes them; a pool handed in
                 # from elsewhere must not suggest a ruled-out
                 # player as the upgrade.
                 continue
-            if best is None or entry["expected_points"] > best["expected_points"]:
+            # Parsed points, not the raw field: a string "9.0"
+            # in the pool crashed the comparison against a
+            # float, and the gain arithmetic after it.
+            if best is None or _points(entry) > _points(best):
                 best = entry
         if best is None:
             continue
@@ -357,19 +377,17 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             entry = _pool_entry_for(player)
             if entry is None:
                 continue
-            if (entry.get("position") or "").upper() != pos:
+            if _norm_position(entry) != pos:
                 continue
             if (bench_best is None
-                    or entry["expected_points"]
-                    > bench_best["expected_points"]):
+                    or _points(entry) > _points(bench_best)):
                 bench_best = entry
-        baseline = mine["expected_points"]
+        baseline = _points(mine)
         bench_name = None
-        if (bench_best is not None
-                and bench_best["expected_points"] > baseline):
-            baseline = bench_best["expected_points"]
+        if bench_best is not None and _points(bench_best) > baseline:
+            baseline = _points(bench_best)
             bench_name = bench_best["player"]
-        gain = round(best["expected_points"] - baseline, 2)
+        gain = round(_points(best) - baseline, 2)
         if gain <= 0:
             continue
         suggestions.append(
@@ -384,8 +402,8 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "in_id": (str(_pool_id(best))
                           if _pool_id(best) else None),
                 "gain": gain,
-                "in_points": best["expected_points"],
-                "out_points": mine["expected_points"],
+                "in_points": _points(best),
+                "out_points": _points(mine),
                 "in_team": best["team"],
                 "in_doubt": best.get("injury_status") == "DOUBT",
                 "baseline_points": baseline,
@@ -393,4 +411,8 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             }
         )
     suggestions.sort(key=lambda s: s["gain"], reverse=True)
-    return suggestions[:max(0, limit)]
+    try:
+        limit = max(0, int(limit))
+    except (TypeError, ValueError, OverflowError):
+        limit = 0
+    return suggestions[:limit]
