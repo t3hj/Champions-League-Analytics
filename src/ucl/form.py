@@ -7,6 +7,33 @@ matches for a team, most recent last.
 from .models import Match
 
 
+_MATCH_FIELDS = (
+    "espn_id", "league", "date", "home_id", "home_name",
+    "home_score", "away_id", "away_name", "away_score",
+    "state", "round",
+)
+
+
+def _match(row):
+    """A Match from a cache row, or None. An extra column in
+    the row crashed Match(**row) and took the form string with
+    it; a non-dict row crashed .get the same way."""
+    if not isinstance(row, dict):
+        return None
+    return Match(**{field: row.get(field) for field in _MATCH_FIELDS})
+
+
+def _count(value):
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, float):
+        return int(value) if value.is_integer() else 0
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def _unique_matches(matches):
     """One row per match. A duplicated cache row counted the
     same win twice in the form string and listed the same
@@ -14,7 +41,9 @@ def _unique_matches(matches):
     carried, else the fixture itself."""
     seen = set()
     unique = []
-    for m in matches:
+    for m in matches or []:
+        if not isinstance(m, dict):
+            continue
         espn_id = m.get("espn_id")
         identity = (
             ("id", str(espn_id)) if espn_id
@@ -30,22 +59,20 @@ def _unique_matches(matches):
 def last_results(matches, team_id, count=5):
     """List of 'W'/'D'/'L' for the team's most recent finished matches,
     oldest first."""
-    finished = [
-        m for m in _unique_matches(matches)
-        if Match(**m).finished
-        and str(team_id) in (str(Match(**m).home_id), str(Match(**m).away_id))
-    ]
-    finished.sort(key=lambda m: m.get("date") or "")
-    try:
-        count = max(0, int(count))
-    except (TypeError, ValueError, OverflowError):
-        count = 0
+    finished = []
+    for row in _unique_matches(matches):
+        match = _match(row)
+        if match is not None and match.finished and str(team_id) in (
+                str(match.home_id), str(match.away_id)):
+            finished.append((row, match))
+    finished.sort(key=lambda pair: str(pair[0].get("date") or ""))
+    count = max(0, _count(count))
     if count <= 0:
         return []
     return [
-        Match(**m).result_for(team_id)
-        for m in finished[-count:]
-        if Match(**m).result_for(team_id)
+        match.result_for(team_id)
+        for _row, match in finished[-count:]
+        if match.result_for(team_id)
     ]
 
 
@@ -59,7 +86,9 @@ def head_to_head(matches, team_a_id, team_b_id):
     matches. Each entry is a dict with date, scores and the winner."""
     meetings = []
     for m in _unique_matches(matches):
-        match = Match(**m)
+        match = _match(m)
+        if match is None:
+            continue
         pair = {str(match.home_id), str(match.away_id)}
         if pair != {str(team_a_id), str(team_b_id)}:
             continue
@@ -82,5 +111,5 @@ def head_to_head(matches, team_a_id, team_b_id):
                 "winner_id": winner,
             }
         )
-    meetings.sort(key=lambda m: m.get("date") or "")
+    meetings.sort(key=lambda m: str(m.get("date") or ""))
     return meetings

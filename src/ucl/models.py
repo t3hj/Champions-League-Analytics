@@ -46,12 +46,24 @@ class Match:
     state: str | None = None
     round: str | None = None
 
+    @staticmethod
+    def _valid_score(value):
+        # A score is a whole non-negative count. "2" crashed the
+        # comparison in result_for, True read as a 1-1 draw, and
+        # 1.5, -1 and infinity all produced a result.
+        if isinstance(value, bool):
+            return False
+        if isinstance(value, float):
+            return value.is_integer() and value >= 0
+        return isinstance(value, int) and value >= 0
+
     @property
     def finished(self):
         # Both scores: a post match with only the home score in
         # the feed used to crash result_for comparing int to None.
-        return (self.state == "post" and self.home_score is not None
-                and self.away_score is not None)
+        return (self.state == "post"
+                and self._valid_score(self.home_score)
+                and self._valid_score(self.away_score))
 
     def result_for(self, team_id):
         """'W', 'D' or 'L' for the given team, or None if not finished."""

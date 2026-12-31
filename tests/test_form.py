@@ -96,5 +96,19 @@ class TestHeadToHead(unittest.TestCase):
         self.assertEqual(last_results([match], "1", count="x"), [])
 
 
+    def test_corrupt_rows_and_scores_are_not_results(self):
+        # An extra column crashed Match(**row); a string score
+        # crashed the comparison; True read as a 1-1 draw.
+        extra = dict(_match("2026-11-25", "1", "2", 2, 0), venue="X")
+        self.assertEqual(last_results([extra], "1"), ["W"])
+        for bad in ("2", True, 1.5, -1, float("inf")):
+            row = _match("2026-11-25", "1", "2", bad, 1)
+            self.assertEqual(last_results([row], "1"), [], bad)
+            self.assertEqual(head_to_head([row], "1", "2"), [], bad)
+        self.assertEqual(last_results(["junk", None], "1"), [])
+        self.assertEqual(
+            last_results([extra], "1", count=True), [])
+
+
 if __name__ == "__main__":
     unittest.main()

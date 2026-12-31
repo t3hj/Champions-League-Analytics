@@ -159,5 +159,38 @@ class TestElimination(unittest.TestCase):
         self.assertEqual(team_status(self.store, "1")[0], "active")
 
 
+    def test_one_leg_semi_final_is_not_a_decided_tie(self):
+        # "final" as a substring decided one-leg semi-finals
+        # and quarter-finals on aggregate.
+        _seed(self.store, played=8)
+        self.store.upsert_matches([{
+            "espn_id": "s1", "league": "uefa.champions",
+            "date": "2027-05-01T20:00Z", "home_id": "1",
+            "home_name": "Team 1", "home_score": 0,
+            "away_id": "9", "away_name": "Team 9",
+            "away_score": 2, "state": "post", "round": "Semi-final",
+        }])
+        self.assertEqual(team_status(self.store, "1")[0], "active")
+
+    def test_corrupt_rank_and_played_do_not_eliminate(self):
+        # Rank 0 read as the round-of-16 zone and played=99
+        # completed the league phase.
+        from ucl.elimination import _number
+        self.assertIsNone(_number(0, 1, 36))
+        self.assertIsNone(_number(24.5, 1, 36))
+        self.assertIsNone(_number(99, 0, 8))
+        self.assertEqual(_number("8", 0, 8), 8)
+
+    def test_corrupt_tie_scores_are_undecided(self):
+        from ucl.elimination import _tie_loser
+        for bad in ("2", True, 1.5, -5, float("inf")):
+            loser, _ = _tie_loser(
+                [{"home_id": "1", "away_id": "2",
+                  "home_score": bad, "away_score": 0},
+                 {"home_id": "2", "away_id": "1",
+                  "home_score": 0, "away_score": 0}], "1")
+            self.assertIsNone(loser, bad)
+
+
 if __name__ == "__main__":
     unittest.main()

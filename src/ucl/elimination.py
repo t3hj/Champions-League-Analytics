@@ -19,30 +19,45 @@ LEAGUE_PHASE_TEAMS = 36
 UCL = "uefa.champions"
 
 
-def _number(value):
-    """A finite count from a standings field, or None. A string
-    rank crashed the zone checks, and a corrupt played count
-    could complete the league phase on its own."""
-    import math
-
+def _number(value, low=0, high=None):
+    """A whole count in range from a standings field, or None.
+    Rank 0 and rank -3 read as the round-of-16 zone, rank 24.5
+    as the play-off zone, and played=99 completed the league
+    phase: a fractional or out-of-range count is corrupt data,
+    not a standing."""
     if isinstance(value, bool):
         return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
+    if isinstance(value, str):
+        value = value.strip()
+        if not value.lstrip("-").isdigit():
+            return None
+        value = int(value)
+    if isinstance(value, float):
+        if not value.is_integer():
+            return None
+        value = int(value)
+    if not isinstance(value, int):
         return None
-    return number if math.isfinite(number) else None
+    if value < low or (high is not None and value > high):
+        return None
+    return value
+
+
+def _rows(store):
+    return [r for r in (store.standings(UCL) or [])
+            if isinstance(r, dict) and r.get("espn_id") is not None]
 
 
 def league_phase_complete(store):
-    rows = store.standings(UCL)
+    rows = _rows(store)
     # A partial table is not a finished league phase: 25 rows
     # all on 8 played (11 teams missing from the cache)
     # eliminated the team ranked 25th on a feed gap.
     if len({str(row["espn_id"]) for row in rows}) < LEAGUE_PHASE_TEAMS:
         return False
     return all(
-        (_number(row.get("played")) or 0) >= LEAGUE_PHASE_MATCHES
+        _number(row.get("played"), 0, LEAGUE_PHASE_MATCHES)
+        == LEAGUE_PHASE_MATCHES
         for row in rows)
 
 
@@ -52,8 +67,17 @@ def _knockout_ties(store, team_id):
     matches = [
         m for m in store.matches_for_team(
             team_id, league=UCL, since=store.season_start(UCL))
-        if m.get("round") and m["round"] != "League Phase"
+        if isinstance(m, dict)
+        and isinstance(m.get("round"), str)
+        # Round names arrive with feed casing/spacing: a
+        # lowercase "league phase" counted as a knockout tie
+        # and eliminated the loser of a league match.
+        and m["round"].strip().lower() not in ("", "league phase")
         and m.get("state") == "post"
+        and m.get("home_id") is not None
+        and m.get("away_id") is not None
+        and str(m["home_id"]) != str(m["away_id"])
+        and str(team_id) in (str(m["home_id"]), str(m["away_id"]))
     ]
     # One row per leg: a duplicated first leg read as a
     # completed two-legged tie and eliminated the loser of a
@@ -75,7 +99,7 @@ def _knockout_ties(store, team_id):
     ties = {}
     for match in matches:
         pair = tuple(sorted([str(match["home_id"]), str(match["away_id"])]))
-        key = (match["round"], pair)
+        key = (match["round"].strip(), pair)
         ties.setdefault(key, []).append(match)
     return ties
 
@@ -88,19 +112,29 @@ def _tie_loser(tie_matches, team_id):
     opp_goals = 0
     opponent_id = None
     for match in tie_matches:
-        if match.get("home_score") is None or match.get("away_score") is None:
+        if not isinstance(match, dict):
+            return None, None
+        home_score = _number(match.get("home_score"))
+        away_score = _number(match.get("away_score"))
+        if home_score is None or away_score is None:
             # A finished match with no score recorded is missing
             # data, not a 0-0: counting it as one decided ties
-            # (and eliminated teams) on a feed gap.
+            # (and eliminated teams) on a feed gap. A string
+            # score crashed the aggregate; True, 1.5, -5 and
+            # infinity all summed into a verdict.
             return None, None
-        if str(match["home_id"]) == str(team_id):
-            team_goals += match["home_score"] or 0
-            opp_goals += match["away_score"] or 0
-            opponent_id = match["away_id"]
+        if str(match.get("home_id")) == str(team_id):
+            team_goals += home_score
+            opp_goals += away_score
+            opponent_id = match.get("away_id")
+        elif str(match.get("away_id")) == str(team_id):
+            team_goals += away_score
+            opp_goals += home_score
+            opponent_id = match.get("home_id")
         else:
-            team_goals += match["away_score"] or 0
-            opp_goals += match["home_score"] or 0
-            opponent_id = match["home_id"]
+            # Not this team's match at all: the old else branch
+            # handed them the away side's goals.
+            return None, None
     if team_goals < opp_goals:
         return str(team_id), f"lost the tie ({team_goals}-{opp_goals} on aggregate)"
     return None, None
@@ -109,25 +143,30 @@ def _tie_loser(tie_matches, team_id):
 def team_status(store, team_id):
     """Returns (status, detail) where status is 'active' or
     'eliminated'."""
-    rows = {str(r["espn_id"]): r for r in store.standings(UCL)}
+    rows = {str(r["espn_id"]): r for r in _rows(store)}
     row = rows.get(str(team_id))
     if row is None:
         return "active", "no standings data"
-    rank = _number(row.get("rank"))
+    rank = _number(row.get("rank"), 1, LEAGUE_PHASE_TEAMS)
     if not league_phase_complete(store):
         # Mathematically eliminated: even winning every remaining
         # game cannot lift the team into the top 24, because at
         # least 24 teams already hold more points than this team
         # can reach. (Slovan, 0 pts with 2 games left and 28 teams
         # on 7+, is the live example.)
-        remaining = max(
-            0, LEAGUE_PHASE_MATCHES - (_number(row.get("played")) or 0))
-        max_points = (_number(row.get("points")) or 0) + 3 * remaining
-        ahead = sum(
-            1 for r in rows.values()
-            if str(r["espn_id"]) != str(team_id)
-            and (_number(r.get("points")) or 0) > max_points
-        )
+        played = _number(row.get("played"), 0, LEAGUE_PHASE_MATCHES)
+        points = _number(row.get("points"))
+        # Nobody is mathematically out on corrupt counts: a
+        # fractional played count invented a max of 1.5 points.
+        max_points = None
+        ahead = 0
+        if played is not None and points is not None:
+            max_points = points + 3 * (LEAGUE_PHASE_MATCHES - played)
+            ahead = sum(
+                1 for r in rows.values()
+                if str(r["espn_id"]) != str(team_id)
+                and (_number(r.get("points")) or 0) > max_points
+            )
         if ahead >= 24:
             return "eliminated", (
                 f"cannot reach the top 24 (max {max_points} pts)"
@@ -136,12 +175,20 @@ def team_status(store, team_id):
             return "active", "in the elimination zone"
         if rank is not None and rank <= 8:
             return "active", "round of 16 zone"
-        return "active", "knockout play-off zone"
+        if rank is not None:
+            return "active", "knockout play-off zone"
+        return "active", "no valid rank"
     if rank is not None and rank >= 25:
         return "eliminated", f"finished #{rank} in the league phase"
     for (round_name, _pair), tie_matches in _knockout_ties(store, team_id).items():
-        if len(tie_matches) < 2 and "final" not in round_name.lower():
-            continue  # one leg played: tie not decided yet
+        # The final is one match; every earlier round is two
+        # legs. "final" as a substring made a one-leg
+        # semi-final (and quarter-final) a decided tie, and a
+        # third row for a two-legged tie summed into the
+        # aggregate as a phantom leg.
+        legs = 1 if round_name.strip().lower() == "final" else 2
+        if len(tie_matches) != legs:
+            continue
         loser, detail = _tie_loser(tie_matches, team_id)
         if loser == str(team_id):
             return "eliminated", f"{detail} in the {round_name}"
@@ -150,7 +197,7 @@ def team_status(store, team_id):
 
 def eliminated_teams(store):
     """Set of espn_ids of eliminated teams."""
-    rows = store.standings(UCL)
+    rows = _rows(store)
     return {
         str(row["espn_id"])
         for row in rows
