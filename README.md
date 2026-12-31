@@ -272,15 +272,22 @@ dashboard, so the two stay consistent.
 - **Cache:** a local SQLite database (`data/ucl.db`) holds teams, standings,
   matches, players, season stats and per-match goal/assist/card events.
 - **Injuries and doubts:** players recorded OUT are excluded from the best
-  XI and from projections entirely. DOUBT players are excluded from the
-  XI, listed among the alternates with a DOUBT flag, and flagged in
-  projections and the watch list. The scout view only says AVAILABLE when
-  a real injury source has reported for the player's league or team and
+  XI and from projections entirely. DOUBT players stay eligible at a
+  discounted projection (marked down by a flat 0.8, whatever the detail
+  says — the sources do not publish a reliable chance percentage for
+  non-Premier-League clubs), flagged DOUBT in the XI reason, the
+  alternates, projections and the watch list. The flag is information,
+  not a second veto on top of the discount. The scout view only says
+  AVAILABLE when a real injury source has reported for the player's league or team and
   the player is absent from it; with no injury data at all it says
   "No injury data available" — never AVAILABLE. Return dates from FotMob
-  are fuzzy text ("Late January 2027", "About 1-2 weeks") and are stored
-  verbatim, never parsed into a date, and shown with the day FotMob last
-  updated them — an early estimate can be optimistic. Free
+  are fuzzy text ("Late January 2027", "About 1-2 weeks"), stored and
+  shown verbatim with the day FotMob last updated them — an early
+  estimate can be optimistic. The fuzzy text is parsed only to decide
+  when a record has gone stale (its return window has passed), never
+  shown as an exact return date. A SUSPENDED or DOUBT record untouched
+  for over two weeks is labelled stale, and a stale suspension
+  downgrades to DOUBT rather than vetoing the player forever. Free
   API-Football keys do not cover the current season (the API answers
   with a plan error), so the date probe is expected to fail until the
   key can see season 2026; the app records the probe outcome in the
@@ -296,13 +303,16 @@ dashboard, so the two stay consistent.
   (goalkeeper/defender), conceding a penalty −1, penalty missed −2,
   yellow −1, red −3, own goal −2, every 3 recoveries 1, Player of the
   Match 3, winning a penalty 2.
-- **Projections:** per-90 rates (goals, assists, recoveries, yellow
-  cards, saves) shrunk towards positional priors, adjusted for opponent
-  leakiness (goals conceded per game vs the league average) and
-  home/away, scaled by expected minutes from starts, appearances and
-  recent team sheets. Goalkeepers and defenders also carry an expected
-  goals-conceded deduction. Recoveries matter: a typical midfielder
-  makes 4–5 a game, worth about 1.5 points.
+- **Projections:** per-90 rates (goals, assists, recoveries, yellow and
+  red cards, saves) shrunk towards positional priors, adjusted for
+  opponent leakiness (goals conceded per game vs the league average)
+  and home/away, scaled by expected minutes from starts, appearances
+  and recent team sheets. Goalkeepers and defenders also carry an
+  expected goals-conceded deduction. Recoveries matter: a typical
+  midfielder makes 4–5 a game, worth about 1.5 points. There is no
+  bookmaker-odds input and no xG (ESPN publishes neither for this
+  competition), so the opponent adjustment is the team's own record,
+  shrunk towards the league average — a guide, not a market price.
 - **Elimination:** ranks 1–8 go straight to the round of 16, 9–24 to the
   knockout play-offs, 25–36 are out after Matchday 8 (no Europa League
   drop-down); play-off, round-of-16, quarter-final and semi-final losers
