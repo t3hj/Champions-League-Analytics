@@ -540,6 +540,17 @@ class TestProjection(unittest.TestCase):
                  "conceded_per_game": 1.5})
 
 
+    def test_fractional_standings_counts_are_no_table(self):
+        class Stub:
+            def standings(self, league):
+                return [{"played": 2.5, "goals_for": 5},
+                        {"played": 2.5, "goals_for": 5}]
+
+        self.assertEqual(
+            _league_averages(Stub(), "uefa.champions"),
+            {"scored_per_game": 1.5, "conceded_per_game": 1.5})
+
+
 class TestPositionAliases(unittest.TestCase):
     def test_feed_spellings_price_as_their_position(self):
         from ucl.project import uefa_position

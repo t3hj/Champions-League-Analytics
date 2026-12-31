@@ -307,8 +307,10 @@ def _league_averages(store, league):
     rows = store.standings(league)
     if not rows:
         return {"scored_per_game": 1.5, "conceded_per_game": 1.5}
-    played = sum(_count(r.get("played")) for r in rows)
-    scored = sum(_count(r.get("goals_for")) for r in rows)
+    # Whole counts only: 2.5 played and 5 goals averaged to a
+    # plausible-looking 2.0 a game from a table no match made.
+    played = sum(_whole_count(r.get("played")) for r in rows)
+    scored = sum(_whole_count(r.get("goals_for")) for r in rows)
     if played == 0 or scored == 0:
         # Corrupt standings (negative goals, no goals at all)
         # priced every clean sheet at the clamp and every
