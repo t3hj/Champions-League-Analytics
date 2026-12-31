@@ -736,6 +736,11 @@ class TestUefaPosition(unittest.TestCase):
         for name in ("Lamine Yamal", "Raphinha", "Désiré Doué"):
             self.assertEqual(
                 uefa_position({"name": name, "position": "F"}), "M", name)
+        for name in ("lamine yamal", "Desire Doue", "Raphinha ",
+                     "DÉSIRÉ  DOUÉ"):
+            self.assertEqual(
+                uefa_position({"name": name, "position": "F"}),
+                "M", name)
         self.assertEqual(
             uefa_position({"name": "Harry Kane", "position": "F"}), "F")
         self.assertIsNone(uefa_position({"name": "Unknown"}))

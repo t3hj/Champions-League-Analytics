@@ -70,7 +70,24 @@ def uefa_position(player):
         return None
     if not isinstance(player, dict):
         player = dict(player)  # sqlite3.Row from the export
-    override = UEFA_POSITION_OVERRIDES.get(player.get("name"))
+    # Name variants are the same footballer: "lamine yamal",
+    # "Desire Doue" (accents dropped by a feed) and a trailing
+    # space all missed the override and priced his goals as
+    # a forward's on the surfaces that handed the name in.
+    import unicodedata
+
+    def _name_key(value):
+        if not isinstance(value, str):
+            return ""
+        plain = "".join(
+            char for char in unicodedata.normalize("NFKD", value)
+            if not unicodedata.combining(char))
+        return " ".join(plain.split()).casefold()
+
+    override = {
+        _name_key(name): position
+        for name, position in UEFA_POSITION_OVERRIDES.items()
+    }.get(_name_key(player.get("name")))
     if override:
         return override
     raw = player.get("position")
