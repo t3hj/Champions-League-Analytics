@@ -160,5 +160,34 @@ class TestClient(unittest.TestCase):
         self.assertIn("bootstrap-static", session.get.call_args[0][0])
 
 
+class TestCorruptBootstrap(unittest.TestCase):
+    def test_leap_day_return_rolls_to_next_leap_year(self):
+        self.assertEqual(
+            parse_expected_return(
+                "Expected back 29 Feb", today=date(2027, 1, 1)),
+            "2028-02-29")
+        self.assertEqual(
+            parse_expected_return(
+                "Expected back 29 Feb", today=date(2028, 3, 1)),
+            "2032-02-29")
+        self.assertIsNone(parse_expected_return(
+            "Expected back 31 Apr", today=date(2026, 1, 1)))
+
+    def test_corrupt_rows_are_skipped_not_a_crash(self):
+        self.assertEqual(parse_injury_news(123), (None, None))
+        self.assertEqual(parse_bootstrap([]), [])
+        rows = parse_bootstrap({
+            "teams": [None, {"id": 1, "name": "Arsenal"}],
+            "elements": [
+                None,
+                {"status": "i", "first_name": 123,
+                 "second_name": "X", "team": 1, "news": 5},
+            ],
+        })
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["name"], "X")
+        self.assertEqual(rows[0]["team_name"], "Arsenal")
+
+
 if __name__ == "__main__":
     unittest.main()
