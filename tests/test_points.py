@@ -84,5 +84,30 @@ class TestFantasyPoints(unittest.TestCase):
         self.assertEqual(total, 1 + 1 + 4)
 
 
+
+class TestPointsHardening(unittest.TestCase):
+    def test_saves_are_goalkeeper_points_only(self):
+        stats = {"appearances": 1, "starts": 1, "saves": 9,
+                 "penalties_saved": 1}
+        total, breakdown = fantasy_points(stats, "F")
+        self.assertEqual(total, 2)
+        self.assertNotIn("saves", breakdown)
+        self.assertNotIn("penalties saved", breakdown)
+
+    def test_starts_cannot_exceed_appearances(self):
+        stats = {"appearances": 1, "starts": 5, "clean_sheets": 1}
+        total, breakdown = fantasy_points(stats, "D")
+        self.assertEqual(breakdown["60+ minutes"], 1)
+        self.assertEqual(breakdown["clean sheets"], 4)
+        self.assertEqual(total, 6)
+
+    def test_bad_counts_score_nothing(self):
+        stats = {"appearances": -2, "starts": -1, "goals": -1,
+                 "clean_sheets": float("nan")}
+        total, breakdown = fantasy_points(stats, "D")
+        self.assertEqual(total, 0)
+        self.assertEqual(breakdown, {})
+
+
 if __name__ == "__main__":
     unittest.main()

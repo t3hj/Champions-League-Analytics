@@ -79,10 +79,16 @@ def expected_floor_points(mean_count, per_point):
 
 
 def _int(stats, key):
+    """A season count: missing, unparsable, non-finite or negative
+    values are no count at all, never a negative score. A feed
+    glitch that sent -2 appearances used to subtract points."""
     try:
-        return int(stats.get(key) or 0)
+        value = float(stats.get(key) or 0)
     except (TypeError, ValueError):
         return 0
+    if not math.isfinite(value) or value <= 0:
+        return 0
+    return int(value)
 
 
 def fantasy_points(stats, position):
@@ -95,6 +101,11 @@ def fantasy_points(stats, position):
     pos = (position or "").upper()
     apps = _int(stats, "appearances")
     starts = _int(stats, "starts")
+    if apps:
+        # Starts cannot exceed appearances; a feed that says
+        # otherwise would scale clean sheets past the recorded
+        # total and invent 60+ minute points.
+        starts = min(starts, apps)
 
     breakdown = {}
     breakdown["appearances"] = apps * 1
@@ -102,7 +113,12 @@ def fantasy_points(stats, position):
     breakdown["goals"] = _int(stats, "goals") * GOAL_POINTS.get(pos, 4)
     breakdown["assists"] = _int(stats, "assists") * 3
 
-    clean_sheets = float(stats.get("clean_sheets") or 0)
+    try:
+        clean_sheets = float(stats.get("clean_sheets") or 0)
+    except (TypeError, ValueError):
+        clean_sheets = 0.0
+    if not math.isfinite(clean_sheets) or clean_sheets < 0:
+        clean_sheets = 0.0
     if apps:
         clean_sheets = clean_sheets * starts / apps
     breakdown["clean sheets"] = round(
@@ -117,8 +133,11 @@ def fantasy_points(stats, position):
         return round(
             apps * expected_floor_points(total_count / apps, per_point), 1)
 
-    breakdown["saves"] = floored_total("saves", 3)
-    breakdown["penalties saved"] = _int(stats, "penalties_saved") * 5
+    # Saves and penalty saves are goalkeeper points in the rules
+    # above; a forward with a stray saves count scored them too.
+    if pos == "G":
+        breakdown["saves"] = floored_total("saves", 3)
+        breakdown["penalties saved"] = _int(stats, "penalties_saved") * 5
     breakdown["recoveries"] = floored_total("recoveries", 3)
 
     if pos in ("G", "D"):
