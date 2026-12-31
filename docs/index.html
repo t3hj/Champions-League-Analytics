@@ -443,7 +443,7 @@
       <div class="sec-head">
         <div>
           <h2>Best XI</h2>
-          <p class="hint">Best projected XI by UCL Fantasy points, at most 3 players per club. Tap a player on the pitch to swap them — the captain's points are doubled.</p>
+          <p class="hint">Best projected XI by UCL Fantasy points, at most 3 players per club. Tap a player on the pitch to swap them — the captain's points are doubled. The total is before any gain from switching captain after the first night.</p>
         </div>
       </div>
       <div class="tabs" id="gw-tabs"></div>
@@ -665,6 +665,9 @@ function renderXi() {
     "<span class='cap'>" + esc(workingXi.label) + " · " + esc(workingXi.formation) +
     " · " + workingXi.total_points_no_captain.toFixed(2) + " before the captain's double<br>" +
     "Captain: <strong>" + esc(workingXi.captain) + " (C)</strong></span>" +
+    (gwIndex > 0
+      ? "<span class='cap'>Later matchday: today's injuries and one-match bans are flagged as current, not applied to this week.</span>"
+      : "") +
     (workingXi.club_cap_relaxed
       ? "<span class='cap'>Warning: this XI breaks the 3-players-per-club rule — the pool could not fill a legal XI.</span>"
       : "") +

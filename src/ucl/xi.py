@@ -215,9 +215,19 @@ def _pick_reason(store, entry):
         parts.append(f"rotation risk — {risk_detail}")
     elif risk == "MEDIUM":
         parts.append(f"some rotation risk — {risk_detail}")
-    if entry.get("injury_status") == "DOUBT":
-        detail = entry.get("injury_detail") or "doubtful"
-        parts.append(f"doubtful — {detail}")
+    status = entry.get("injury_status")
+    if status in ("DOUBT", "OUT", "SUSPENDED"):
+        detail = entry.get("injury_detail") or status.lower()
+        if entry.get("availability_current", True):
+            if status == "DOUBT":
+                parts.append(f"doubtful — {detail}")
+        else:
+            # A later matchday: today's status is information,
+            # not a verdict on that week, and the projection was
+            # not discounted for it.
+            parts.append(
+                f"currently {status.lower()} — {detail} "
+                "(not applied to this later matchday)")
     return "; ".join(parts) if parts else "steady starter"
 
 
@@ -418,7 +428,8 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
 
     if ranked is None:
         ranked = rank_players(
-            store, limit=10000, fixture_by_team=fixture_by_team)
+            store, limit=10000, fixture_by_team=fixture_by_team,
+            current_availability=(gameweek == 0))
 
     counts = formation_counts(formation)
 
@@ -430,6 +441,8 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
         # second veto on top of the discount. (This also stops
         # re-running the availability queries for every candidate
         # in every formation order tried.)
+        if gameweek > 0:
+            return True
         return entry.get("injury_status") not in ("OUT", "SUSPENDED")
 
     by_position = {"G": [], "D": [], "M": [], "F": []}
@@ -497,6 +510,8 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
                 "expected_points": entry["expected_points"],
                 "reason": _pick_reason(store, entry),
                 "discipline": entry.get("discipline"),
+                "injury_status": entry.get("injury_status"),
+                "injury_detail": entry.get("injury_detail"),
                 "captain": entry is captain_entry,
             }
         )
@@ -533,7 +548,8 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
         fixture_by_team[str(fixture["away_id"])] = fixture
     if ranked is None:
         ranked = rank_players(
-            store, limit=10000, fixture_by_team=fixture_by_team)
+            store, limit=10000, fixture_by_team=fixture_by_team,
+            current_availability=(gameweek == 0))
     out = {"G": [], "D": [], "M": [], "F": []}
     for entry in ranked:
         pos = (entry["player"].get("position") or "").upper()

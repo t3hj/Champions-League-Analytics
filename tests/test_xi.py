@@ -341,6 +341,29 @@ class TestGameweeks(unittest.TestCase):
         self.assertIn("doubtful", mbappe[0]["reason"])
 
 
+    def test_current_out_does_not_veto_a_later_matchday(self):
+        # OUT today is not OUT forever: the next matchday excludes
+        # him, a later one keeps him eligible and says the status
+        # is current, not applied.
+        self.store.upsert_injuries(
+            [{"athlete_id": "f1", "status": "OUT",
+              "detail": "Ankle injury", "injury_type": "Ankle injury"}],
+            "uefa.champions",
+            source="api-football",
+        )
+        now = best_xi(self.store, formation="4-3-3", gameweek=0)
+        self.assertNotIn(
+            "Mbappé", [s["player"]["name"] for s in now["players"]])
+        later = best_xi(self.store, formation="4-3-3", gameweek=1)
+        names = [s["player"]["name"] for s in later["players"]]
+        self.assertIn("Mbappé", names)
+        slot = [s for s in later["players"]
+                if s["player"]["name"] == "Mbappé"][0]
+        self.assertEqual(slot["injury_status"], "OUT")
+        self.assertIn("currently out", slot["reason"])
+        self.assertIn("not applied", slot["reason"])
+
+
 class TestExactPick(unittest.TestCase):
     def test_matches_brute_force_under_club_cap(self):
         # The old greedy filled positions in five orders; when a

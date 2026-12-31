@@ -490,7 +490,8 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
     return total, breakdown
 
 
-def rank_players(store, limit=20, fixture_by_team=None):
+def rank_players(store, limit=20, fixture_by_team=None,
+                 current_availability=True):
     """All players with a next UCL fixture, ranked by expected
     points for that fixture. Players from eliminated teams are
     excluded. Pass fixture_by_team ({team_id: fixture}) to project
@@ -501,7 +502,14 @@ def rank_players(store, limit=20, fixture_by_team=None):
     cannot score this gameweek). DOUBT players are kept but flagged
     ("injury_status": "DOUBT") so callers can show the doubt. When
     no injury data exists for a player, "injury_status" is None —
-    never a claim that they are fit."""
+    never a claim that they are fit.
+
+    Pass current_availability=False for a later matchday: today's
+    OUT, one-match ban or DOUBT says nothing certain about a
+    matchday weeks away, and applying it there excluded a player
+    suspended for one match from every future XI and discounted
+    a current doubt forever. The status is still carried and
+    flagged as current; it just does not exclude or discount."""
     from .elimination import eliminated_teams
     from .scout import discipline, injury_flag
 
@@ -538,10 +546,11 @@ def rank_players(store, limit=20, fixture_by_team=None):
         if str(player.get("team_id")) in out:
             continue
         flag = injury_flag(store, player["espn_id"])
-        if flag is not None and flag["status"] in ("OUT", "SUSPENDED"):
+        if (current_availability and flag is not None
+                and flag["status"] in ("OUT", "SUSPENDED")):
             continue
         disc = discipline(store, player["espn_id"])
-        if disc.get("suspended"):
+        if current_availability and disc.get("suspended"):
             continue
         stats = store.player_stats(player["espn_id"]) or {}
         if not stats.get("appearances"):
@@ -566,7 +575,8 @@ def rank_players(store, limit=20, fixture_by_team=None):
                 cache=rate_cache)
         if total is None:
             continue
-        if flag is not None and flag["status"] == "DOUBT":
+        if (current_availability and flag is not None
+                and flag["status"] == "DOUBT"):
             # A doubt is not a certain starter: discount the whole
             # projection rather than ranking them at full value.
             # Only the points entries are discounted — the breakdown
@@ -593,6 +603,7 @@ def rank_players(store, limit=20, fixture_by_team=None):
                 "discipline": disc,
                 "injury_status": flag["status"] if flag else None,
                 "injury_detail": flag["detail"] if flag else None,
+                "availability_current": current_availability,
             }
         )
     ranked.sort(key=lambda r: r["expected_points"], reverse=True)

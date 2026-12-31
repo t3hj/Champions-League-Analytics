@@ -338,6 +338,8 @@ def build_payload(store):
                     "expected_points": slot["expected_points"],
                     "reason": slot["reason"],
                     "discipline": slot.get("discipline"),
+                    "injury_status": slot.get("injury_status"),
+                    "injury_detail": slot.get("injury_detail"),
                     "captain": slot["captain"],
                 }
                 for slot in xi["players"]
@@ -353,7 +355,10 @@ def build_payload(store):
             fixture_by_team[str(fixture["home_id"])] = fixture
             fixture_by_team[str(fixture["away_id"])] = fixture
         ranked = rank_players(
-            store, limit=10000, fixture_by_team=fixture_by_team)
+            store, limit=10000, fixture_by_team=fixture_by_team,
+            # Later matchdays: today's OUT/ban/DOUBT is flagged
+            # as current, not treated as permanent.
+            current_availability=(i == 0))
         by_formation = {}
         for formation in sorted(FORMATIONS):
             xi_json = _xi_json(best_xi(
