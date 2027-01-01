@@ -209,6 +209,13 @@ class DashboardControlsLabelTest(unittest.TestCase):
         html = INDEX.read_text(encoding="utf-8")
         self.assertIn("seenNames[nameKey(row.name)]", html)
         self.assertIn("rec.freeAvailable = F_FREE_TRANSFERS", html)
+        # A blank/invisible-only squad name loaded as a
+        # player, and a league record carrying null or
+        # five free transfers priced every move free.
+        self.assertIn("!nameKey(row.name)", html)
+        self.assertIn(
+            "rec.freeAvailable > F_FREE_TRANSFERS + 1", html)
+        self.assertIn("free = Math.min(free, 5)", html)
         # Ruled-out reads every spelling, not only a
         # discipline flag of exactly true.
         self.assertIn("!entryRuledOut(entry)", html)
