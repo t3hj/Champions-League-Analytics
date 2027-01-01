@@ -172,6 +172,14 @@ _ROUND_ALIASES = {
     # "Round 16" beside "Round of 16" split a tie the
     # same way.
     "round 16": "round of 16",
+    # The spelled-out last sixteen split from "Round of
+    # 16", "Group Phase" counted as a knockout round so
+    # two league meetings eliminated the loser, and a
+    # "Final Match" read as two-legged beside "Final".
+    "last sixteen": "round of 16",
+    "group phase": "group stage",
+    "final match": "final",
+    "grand final match": "final",
 }
 
 
@@ -219,17 +227,22 @@ def _round_name(value):
     # The leg number spelled out ("Quarter-final leg
     # two", "Leg one Quarter-final") split the tie
     # beside its digit twin.
+    # "Leg 1 of 2" and the "return leg" are the same leg
+    # suffix again: each split the tie from its other
+    # leg and the loser stayed active.
     name = re.sub(
-        r"\s+(?:(?:1st|2nd|first|second)\s+leg"
-        r"|leg\s*(?:[12]|one|two))$",
+        r"\s+(?:(?:1st|2nd|first|second|return)\s+leg"
+        r"|leg\s*(?:[12]|one|two))"
+        r"(?:\s+of\s+(?:2|two))?$",
         "", name)
     # The same leg written first ("1st Leg Quarter-final",
     # "Leg 1: Quarter-final") split the tie from its other
     # leg, and a dated final ("Final 2027") read as a
     # two-legged round whose loser stayed active.
     name = re.sub(
-        r"^(?:(?:1st|2nd|first|second)\s+leg"
+        r"^(?:(?:1st|2nd|first|second|return)\s+leg"
         r"|leg\s*(?:[12]|one|two))"
+        r"(?:\s+of\s+(?:2|two))?"
         r"\s*[:\-]?\s+", "", name)
     if re.fullmatch(r"(?:matchday|md)\s*\d+", name):
         name = "league phase"
@@ -251,7 +264,7 @@ def _round_name(value):
     # rounds, so the final loser stayed active.
     name = re.sub(
         r"^(?:\d{4}\s+)?(?:final|grand final|finals)"
-        r"(?:\s+\d{4})?$", "final", name)
+        r"(?:\s+match)?(?:\s+\d{4})?$", "final", name)
     # A dated knockout round is the same round: "Play-offs
     # 2027" beside "Play-offs" split the tie into two
     # one-leg ties and the loser stayed active, and a
