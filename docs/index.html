@@ -2253,7 +2253,11 @@ function fantasySuggestions(rec) {
       if (s.name === name && !squadEntry) squadEntry = s;
     });
     if (!mine && !squadEntry) return;
-    var pos = mine ? mine.position : squadEntry.position;
+    /* The squad slot's position, not the pool row's: a
+       defender whose pool row says midfielder was suggested
+       a midfielder replacement, a transfer the game does
+       not allow like-for-like (mirror of Python). */
+    var pos = squadEntry ? squadEntry.position : mine.position;
     var outPoints = mine && !entryRuledOut(mine)
       ? (fantasyPoolPoints(name) || 0) : 0;
     var clubs = Object.create(null);
@@ -2324,7 +2328,7 @@ function fantasySuggestions(rec) {
     FSTATE.squad.forEach(function (s) {
       if (rec.xi.indexOf(s.name) !== -1) return;
       var entry = POOL[nameKey(s.name)];
-      if (!entry || !benchCanCover(entry.position)) return;
+      if (!entry || !benchCanCover(s.position)) return;
       // Ruled-out bench cover is not cover.
       if (entryRuledOut(entry)) return;
       if (typeof entry.expected_points === "number" &&
