@@ -290,6 +290,19 @@ def _round_name(value):
     # four-digit year before the slash, so "1/8 finals"
     # keeps its fraction spelling.
     name = re.sub(r"\b(\d{4})/(\d{2,4})\b", r"\1 \2", name)
+    # A year written first is the dated round the rules
+    # below strip when it trails: only the final read
+    # "2027 Final", so "2027 Quarter-final" split its tie
+    # from the undated leg and "2027 League Phase" /
+    # "2027 Group Stage" counted as knockout rounds that
+    # eliminated the loser of a league or group game.
+    # Only before a known round name, so a replay or cup
+    # tail keeps its own name.
+    name = re.sub(
+        r"^(?:\d{4}\s+\d{2,4}|\d{4}|\d{2}/\d{2})\s+"
+        r"(?=(?:quarter|semi|round|last|play|knockout"
+        r"|league|group|regular|final|grand|r16|ro16"
+        r"|qf|sf|eighth)\b)", "", name)
     # A matchday suffix is not a round: "League Phase
     # Matchday 1" counted as a knockout tie, and two such
     # meetings eliminated the loser of a league game. The
