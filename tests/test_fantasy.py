@@ -629,7 +629,11 @@ class TestIdentitySpellings(unittest.TestCase):
         for spelling in ("played wildcard", "wildcard used",
                          "wildcards", "wildcard (MD6)",
                          "limitless chip played",
-                         "my wildcard"):
+                         "my wildcard", "wildcard week",
+                         "limitless week",
+                         "wildcard activated",
+                         "activate wildcard", "on wildcard",
+                         "wildcard: yes", "LL"):
             self.assertEqual(
                 transfer_cost(5, 2, spelling), 0, spelling)
         self.assertEqual(

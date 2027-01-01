@@ -1158,14 +1158,17 @@ function fantasyLoad() {
           : chipWords.filter(function (w) {
               return ["chip", "played", "playing", "used",
                       "using", "my", "the", "md",
-                      "matchday", "gw", "gameweek"]
+                      "matchday", "gw", "gameweek",
+                      "week", "activated", "activate",
+                      "active", "on", "yes"]
                 .indexOf(w) === -1;
             }).join("");
         if (chipText === "wildcards") chipText = "wildcard";
         if (chipText === "limitlesses") {
           chipText = "limitless";
         }
-        rec.chip = chipText === "wc" ? "wildcard" : chipText;
+        rec.chip = chipText === "wc" ? "wildcard"
+          : chipText === "ll" ? "limitless" : chipText;
       }
       if (["wildcard", "limitless"].indexOf(rec.chip) === -1) {
         rec.chip = null;
@@ -1182,6 +1185,7 @@ function fantasyLoad() {
         var ftext = rec.formation.trim()
           .replace(/^(?:formation|shape)\s*[:=]?\s*/i, "")
           .replace(/\s+(?:formation|shape)$/i, "")
+          .replace(/(\S)\s*\([^)]*\)\s*$/, "$1")
           .replace(/^[()[\]]+|[()[\]]+$/g, "")
           .replace(/[\u2010-\u2014/.:,_|]/g, "-")
           .replace(/-/g, " ").replace(/\s+/g, "-");

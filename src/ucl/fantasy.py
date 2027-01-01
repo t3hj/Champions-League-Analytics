@@ -96,13 +96,20 @@ def _chip(value):
     if any(word in ("not", "no", "never", "unused",
                     "without") for word in words):
         return "".join(words)
+    # "Wildcard week", "wildcard activated", "on
+    # wildcard" and "wildcard: yes" are the same note
+    # beside "played wildcard"; "LL" is Limitless beside
+    # the "WC" twin.
     words = [word for word in words if word not in (
         "chip", "played", "playing", "used", "using",
-        "my", "the", "md", "matchday", "gw", "gameweek")]
+        "my", "the", "md", "matchday", "gw", "gameweek",
+        "week", "activated", "activate", "active", "on",
+        "yes")]
     text = "".join(words)
     text = {"wildcards": "wildcard",
             "limitlesses": "limitless"}.get(text, text)
-    return {"wc": "wildcard"}.get(text, text)
+    return {"wc": "wildcard",
+            "ll": "limitless"}.get(text, text)
 
 
 def _players(rows):

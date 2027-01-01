@@ -152,6 +152,10 @@ def canonical_formation(formation):
     text = re.sub(r"(?i)^(?:formation|shape)\s*[:=]?\s*",
                   "", formation.strip())
     text = re.sub(r"(?i)\s+(?:formation|shape)$", "", text)
+    # A parenthetical note is not part of the shape:
+    # "4-3-3 (diamond)" was an unknown formation beside
+    # the bare spelling.
+    text = re.sub(r"(?<=\S)\s*\([^)]*\)\s*$", "", text)
     text = text.strip().strip("()[]")
     for dash in "\u2010\u2011\u2012\u2013\u2014/.:,_|":
         text = text.replace(dash, "-")

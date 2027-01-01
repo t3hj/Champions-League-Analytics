@@ -1059,6 +1059,8 @@ class TestFormationSpellings(unittest.TestCase):
                 ("(4-3-3)", "4-3-3"), ("[4-4-2]", "4-4-2"),
                 ("formation 4-3-3", "4-3-3"),
                 ("4-3-3 formation", "4-3-3"),
+                ("4-3-3 (diamond)", "4-3-3"),
+                ("3-5-2 (wingbacks)", "3-5-2"),
                 ("Formation: 4-4-2", "4-4-2")):
             self.assertEqual(
                 canonical_formation(spelling), canonical, spelling)
