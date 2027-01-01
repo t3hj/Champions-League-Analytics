@@ -1105,5 +1105,22 @@ class TestFormationSpellings(unittest.TestCase):
             {"G": 1, "D": 4, "M": 5, "F": 1})
 
 
+class TestFixtureShape(unittest.TestCase):
+    def test_text_fixture_is_no_fixture(self):
+        # A fixture spelled as text in a handed-in ranked
+        # list crashed the pick reason and the per-day
+        # captain split on fixture.get.
+        entry = {
+            "player": {"espn_id": 1, "name": "A", "team_id": 1},
+            "stats": {}, "fixture": "Tue vs B",
+        }
+        self.assertEqual(_pick_reason(None, entry),
+                         "steady starter")
+        self.assertEqual(
+            _captains_by_day(
+                {}, [{"entry": entry, "expected_points": 5}]),
+            {"tue": None, "wed": None})
+
+
 if __name__ == "__main__":
     unittest.main()
