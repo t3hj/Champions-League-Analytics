@@ -9,6 +9,8 @@ import json
 import sqlite3
 from pathlib import Path
 
+from .models import canonical_id
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "ucl.db"
 
@@ -118,6 +120,36 @@ def _safe_limit(limit, default=None):
             and not isinstance(limit, bool) \
             and limit > 1000000 else 0
     return max(0, int(limit))
+
+
+def _same_id(stored, wanted):
+    """Stored id and caller id are one identity: canonical_id
+    already reads 1, 1.0, "1", "01" and " 1 " as one club,
+    but the SQL below compared raw text, so a caller spelling
+    the id 1.0 or "01" found no team, no matches and no stats
+    for a club plainly in the cache."""
+    wanted_key = canonical_id(wanted)
+    return wanted_key is not None and canonical_id(stored) == wanted_key
+
+
+def _state_is(state, wanted):
+    """Match state as the feed spelled it: "POST" and " post "
+    are finished beside "post" (models.Match already reads
+    them so), but the SQL compared exact text, so the same
+    match was finished in form and upcoming in the cluster."""
+    return isinstance(state, str) and state.strip().lower() == wanted
+
+
+def _coverage_scope(scope):
+    """A team coverage scope under its canonical id:
+    "team:01" and "team:1" are one club's sweep, and keying
+    coverage on the raw spelling hid a fresh FPL sweep from
+    every lookup that spelled the club the other way."""
+    if isinstance(scope, str) and scope.startswith("team:"):
+        key = canonical_id(scope[len("team:"):])
+        if key is not None:
+            return f"team:{key}"
+    return scope
 
 
 class Store:
@@ -285,14 +317,29 @@ class Store:
         self.conn.commit()
 
     def standings(self, league):
+        # Joined on canonical identity, not raw text: a team
+        # row spelled "01" beside a standings row spelled "1"
+        # dropped the club from the table entirely.
+        teams = {}
+        for row in self.conn.execute(
+                "SELECT espn_id, name, abbreviation FROM teams "
+                "WHERE league = ?", (league,)):
+            teams.setdefault(canonical_id(row["espn_id"]), row)
         rows = self.conn.execute(
-            "SELECT s.*, t.name, t.abbreviation FROM standings s "
-            "JOIN teams t ON t.espn_id = s.espn_id AND t.league = s.league "
-            "WHERE s.league = ? "
-            "ORDER BY s.rank IS NULL, s.rank",
+            "SELECT * FROM standings WHERE league = ? "
+            "ORDER BY rank IS NULL, rank",
             (league,),
         ).fetchall()
-        return [dict(row) for row in rows]
+        out = []
+        for row in rows:
+            team = teams.get(canonical_id(row["espn_id"]))
+            if team is None:
+                continue
+            entry = dict(row)
+            entry["name"] = team["name"]
+            entry["abbreviation"] = team["abbreviation"]
+            out.append(entry)
+        return out
 
     def teams(self, league=None):
         if league:
@@ -314,27 +361,38 @@ class Store:
                    .replace("_", "\\_"))
         pattern = f"%{escaped}%"
         rows = self.conn.execute(
-            "SELECT espn_id, MIN(name) AS name, "
-            "MIN(abbreviation) AS abbreviation, MIN(league) AS league "
+            "SELECT espn_id, name, abbreviation, league "
             "FROM teams WHERE lower(name) LIKE ? ESCAPE '\\' "
             "OR lower(abbreviation) LIKE ? ESCAPE '\\' "
-            "GROUP BY espn_id ORDER BY name",
+            "ORDER BY name, league",
             (pattern, pattern),
         ).fetchall()
-        return [dict(row) for row in rows]
+        # One row per club: "01" in one league and "1" in
+        # another listed the same club twice.
+        seen = set()
+        out = []
+        for row in rows:
+            key = canonical_id(row["espn_id"])
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(dict(row))
+        return out
 
     def get_team(self, espn_id):
-        row = self.conn.execute(
-            "SELECT * FROM teams WHERE espn_id = ?", (str(espn_id),)
-        ).fetchone()
-        return dict(row) if row else None
+        for row in self.conn.execute("SELECT * FROM teams"):
+            if _same_id(row["espn_id"], espn_id):
+                return dict(row)
+        return None
 
     def leagues_for_team(self, espn_id):
-        rows = self.conn.execute(
-            "SELECT DISTINCT league FROM teams WHERE espn_id = ?",
-            (str(espn_id),),
-        ).fetchall()
-        return [row["league"] for row in rows]
+        leagues = []
+        for row in self.conn.execute(
+                "SELECT espn_id, league FROM teams"):
+            if _same_id(row["espn_id"], espn_id) \
+                    and row["league"] not in leagues:
+                leagues.append(row["league"])
+        return leagues
 
     # -- matches ------------------------------------------------------
     def upsert_matches(self, matches):
@@ -399,7 +457,8 @@ class Store:
             return (date[4] == "-" and date[7] == "-"
                     and 1900 < parsed.year < 2100)
         finished = [r["date"] for r in rows
-                    if r["state"] == "post" and valid(r["date"])]
+                    if _state_is(r["state"], "post")
+                    and valid(r["date"])]
         pool = finished or [r["date"] for r in rows if valid(r["date"])]
         if not pool:
             return None
@@ -410,33 +469,39 @@ class Store:
 
     def matches_for_team(self, team_id, league=None, finished_only=False,
                          since=None):
-        query = (
-            "SELECT * FROM matches "
-            "WHERE (home_id = ? OR away_id = ?) "
-        )
-        params = [str(team_id), str(team_id)]
+        query = "SELECT * FROM matches WHERE 1 = 1 "
+        params = []
         if league:
             query += "AND league = ? "
             params.append(league)
-        if finished_only:
-            query += ("AND state = 'post' AND home_score IS NOT NULL "
-                      "AND away_score IS NOT NULL ")
         if since:
             query += "AND date >= ? "
             params.append(since)
         query += "ORDER BY date"
-        rows = self.conn.execute(query, params).fetchall()
-        return [dict(row) for row in rows]
+        rows = []
+        for row in self.conn.execute(query, params):
+            if not (_same_id(row["home_id"], team_id)
+                    or _same_id(row["away_id"], team_id)):
+                continue
+            if finished_only and not (
+                    _state_is(row["state"], "post")
+                    and row["home_score"] is not None
+                    and row["away_score"] is not None):
+                continue
+            rows.append(dict(row))
+        return rows
 
     def upcoming_fixtures(self, league=None, limit=20):
         # A "pre" fixture dated before the league's latest
         # finished match is stale, not upcoming: it headed the
         # gameweek clusters as a matchday already played past.
         query = (
-            "SELECT * FROM matches WHERE (state = 'pre' OR state IS NULL) "
+            "SELECT * FROM matches WHERE "
+            "(lower(trim(state)) = 'pre' OR state IS NULL) "
             "AND (date IS NULL OR date = '' OR substr(date, 1, 10) >= "
             "COALESCE((SELECT substr(MAX(m2.date), 1, 10) FROM matches m2 "
-            "WHERE m2.state = 'post' AND (? IS NULL OR m2.league = ?)), "
+            "WHERE lower(trim(m2.state)) = 'post' "
+            "AND (? IS NULL OR m2.league = ?)), "
             "'0000-00-00')) "
         )
         params = [league, league]
@@ -453,10 +518,10 @@ class Store:
         return [dict(row) for row in rows]
 
     def get_match(self, espn_id):
-        row = self.conn.execute(
-            "SELECT * FROM matches WHERE espn_id = ?", (str(espn_id),)
-        ).fetchone()
-        return dict(row) if row else None
+        for row in self.conn.execute("SELECT * FROM matches"):
+            if _same_id(row["espn_id"], espn_id):
+                return dict(row)
+        return None
 
     # -- players ------------------------------------------------------
     def upsert_players(self, players):
@@ -516,11 +581,13 @@ class Store:
         ]
 
     def player_stats(self, espn_id, league="uefa.champions"):
-        row = self.conn.execute(
-            "SELECT stats FROM player_season_stats "
-            "WHERE espn_id = ? AND league = ?",
-            (str(espn_id), league),
-        ).fetchone()
+        row = None
+        for candidate in self.conn.execute(
+                "SELECT espn_id, stats FROM player_season_stats "
+                "WHERE league = ?", (league,)):
+            if _same_id(candidate["espn_id"], espn_id):
+                row = candidate
+                break
         if not row:
             return None
         try:
@@ -533,11 +600,12 @@ class Store:
         """Season stats for one player in every cached competition:
         {league: stats dict}."""
         rows = self.conn.execute(
-            "SELECT league, stats FROM player_season_stats WHERE espn_id = ?",
-            (str(espn_id),),
+            "SELECT espn_id, league, stats FROM player_season_stats"
         ).fetchall()
         out = {}
         for row in rows:
+            if not _same_id(row["espn_id"], espn_id):
+                continue
             try:
                 stats = json.loads(row["stats"])
             except (TypeError, ValueError):
@@ -562,16 +630,17 @@ class Store:
     def player_starts(self, espn_id, limit=None):
         """Most recent starter/bench records for a player, newest
         first. Each row: {match_id, date, starter}."""
-        query = (
-            "SELECT match_id, date, starter FROM player_match_starts "
-            "WHERE espn_id = ? ORDER BY date DESC"
-        )
-        params = [str(espn_id)]
+        rows = [
+            {"match_id": row["match_id"], "date": row["date"],
+             "starter": row["starter"]}
+            for row in self.conn.execute(
+                "SELECT espn_id, match_id, date, starter "
+                "FROM player_match_starts ORDER BY date DESC")
+            if _same_id(row["espn_id"], espn_id)
+        ]
         if limit is not None:
-            query += " LIMIT ?"
-            params.append(_safe_limit(limit))
-        rows = self.conn.execute(query, params).fetchall()
-        return [dict(row) for row in rows]
+            rows = rows[:_safe_limit(limit)]
+        return rows
 
     def upsert_injuries(self, injuries, league, source="espn", updated=None):
         """Replace one source's injury rows for a league. Sources
@@ -586,7 +655,12 @@ class Store:
         deduped = {}
         for inj in injuries:
             if isinstance(inj, dict) and inj.get("athlete_id") is not None:
-                deduped[str(inj["athlete_id"])] = inj
+                # "07" beside 7 is one player listed twice;
+                # raw-text dedupe kept both and the insert
+                # then held two rows for one man.
+                key = canonical_id(inj["athlete_id"])
+                deduped[key if key is not None
+                        else str(inj["athlete_id"])] = inj
         injuries = list(deduped.values())
         self.conn.executemany(
             "INSERT INTO injuries "
@@ -616,21 +690,23 @@ class Store:
         clubs (it has exact return dates and chance-of-playing
         percentages) or FotMob elsewhere, then the other source,
         then ESPN (whose lists are often empty)."""
-        rows = self.conn.execute(
-            "SELECT * FROM injuries WHERE espn_id = ?",
-            (str(espn_id),),
-        ).fetchall()
-        rows = [dict(row) for row in rows]
+        rows = [dict(row) for row in self.conn.execute(
+            "SELECT * FROM injuries")
+            if _same_id(row["espn_id"], espn_id)]
         coverage = self.injury_coverage()
-        player = self.conn.execute(
-            "SELECT team_id FROM players WHERE espn_id = ?",
-            (str(espn_id),),
-        ).fetchone()
+        player = None
+        for candidate in self.conn.execute(
+                "SELECT espn_id, team_id FROM players"):
+            if _same_id(candidate["espn_id"], espn_id):
+                player = candidate
+                break
+        team_scope = _coverage_scope(
+            f"team:{player['team_id']}" if player
+            and player["team_id"] else "")
         fpl_covered = bool(
             player
             and player["team_id"]
-            and coverage.get(f"team:{player['team_id']}", {}).get("source")
-            == "fpl"
+            and coverage.get(team_scope, {}).get("source") == "fpl"
         )
 
         def _rank(row):
@@ -661,7 +737,7 @@ class Store:
         if _fresh("league:uefa.champions") and coverage.get(
                 "league:uefa.champions", {}).get("source") == "api-football":
             return [r for r in rows if r.get("source") == "api-football"]
-        if fpl_covered and _fresh(f"team:{player['team_id']}"):
+        if fpl_covered and _fresh(team_scope):
             return [r for r in rows if r.get("source") == "fpl"]
         rows.sort(key=_rank)
         return rows
@@ -674,6 +750,7 @@ class Store:
     # for them. ESPN fetches never set coverage: its empty lists
     # are known to be missing data, not proof of fitness.
     def set_injury_coverage(self, scope, source, updated):
+        scope = _coverage_scope(scope)
         self.conn.execute(
             "INSERT INTO injury_coverage (scope, source, updated) "
             "VALUES (?, ?, ?) "
@@ -688,7 +765,7 @@ class Store:
             "SELECT * FROM injury_coverage"
         ).fetchall()
         return {
-            row["scope"]: {
+            _coverage_scope(row["scope"]): {
                 "source": row["source"],
                 "updated": row["updated"],
             }
@@ -704,12 +781,16 @@ class Store:
             self.conn.execute("DELETE FROM injury_coverage")
         self.conn.commit()
 
+    def get_player(self, espn_id):
+        for row in self.conn.execute("SELECT * FROM players"):
+            if _same_id(row["espn_id"], espn_id):
+                return dict(row)
+        return None
+
     def players_for_team(self, team_id):
-        rows = self.conn.execute(
-            "SELECT * FROM players WHERE team_id = ? ORDER BY name",
-            (str(team_id),),
-        ).fetchall()
-        return [dict(row) for row in rows]
+        return [dict(row) for row in self.conn.execute(
+            "SELECT * FROM players ORDER BY name")
+            if _same_id(row["team_id"], team_id)]
 
     def record_player_event(self, espn_id, match_id, date, event_type,
                             seq=0):
@@ -725,8 +806,8 @@ class Store:
         )
 
     def player_events(self, espn_id, event_type=None, since=None):
-        query = "SELECT * FROM player_match_events WHERE espn_id = ? "
-        params = [str(espn_id)]
+        query = "SELECT * FROM player_match_events WHERE 1 = 1 "
+        params = []
         if event_type:
             query += "AND event_type = ? "
             params.append(event_type)
@@ -734,8 +815,8 @@ class Store:
             query += "AND date >= ? "
             params.append(since)
         query += "ORDER BY date"
-        rows = self.conn.execute(query, params).fetchall()
-        return [dict(row) for row in rows]
+        return [dict(row) for row in self.conn.execute(query, params)
+                if _same_id(row["espn_id"], espn_id)]
 
     def commit(self):
         self.conn.commit()
