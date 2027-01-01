@@ -1354,3 +1354,10 @@ class TestStageRulesRound61(unittest.TestCase):
             self.assertFalse(chip_allowed("limitless", matchday))
         for matchday in (2, 10, 12, 17):
             self.assertTrue(chip_allowed("wildcard", matchday))
+        # An unknown matchday is not known to be unbarred:
+        # None was "not in (1, 9, 11)", so a corrupt or
+        # missing matchday offered a chip UEFA may bar.
+        for matchday in (None, "x", 0, 18, 2.5, True,
+                         float("nan")):
+            self.assertFalse(chip_allowed("wildcard", matchday))
+            self.assertFalse(chip_allowed("limitless", matchday))

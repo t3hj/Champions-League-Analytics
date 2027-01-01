@@ -318,6 +318,16 @@ class LoadFailureTest(unittest.TestCase):
             self.assertIn(needle, html)
 
 
+class ChipBarTest(unittest.TestCase):
+    def test_unknown_matchday_bars_chips(self):
+        # Mirror of fantasy.chip_allowed: a chip stored
+        # under a corrupt matchday key was kept and burned,
+        # and a missing DATA.matchday offered both chips.
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("return matchday === null || matchday === 1 ||",
+                      html)
+
+
 class BadgeExplanationTest(unittest.TestCase):
     def test_form_and_discipline_badges_explain_themselves(self):
         # Form pills read as bare "W D L" letters and the ban
