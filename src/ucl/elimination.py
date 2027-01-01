@@ -169,6 +169,9 @@ _ROUND_ALIASES = {
     "ro16": "round of 16",
     "knockout stage play offs": "play-offs",
     "knockout stage play off": "play-offs",
+    # "Round 16" beside "Round of 16" split a tie the
+    # same way.
+    "round 16": "round of 16",
 }
 
 
@@ -184,11 +187,16 @@ def _round_name(value):
     # "Quarter-final (1st leg)" and an en-dash leg separator
     # each split the tie from its second leg, and "League
     # Phase, Matchday 1" counted as a knockout round.
+    # Sentence punctuation is spelling too: "Final." read
+    # as a two-legged round and its loser stayed active.
     name = " ".join(
-        re.sub(r"[,()\[\]:]", " ",
+        re.sub(r"[,()\[\]:.!?]", " ",
                str(value).replace("-", " ")
                .replace("\u2013", " ").replace("\u2014", " "))
         .split()).casefold()
+    # The article is not part of the round: "The Final"
+    # read as a two-legged round beside "Final".
+    name = re.sub(r"^the\s+", "", name)
     # A season written with a slash ("2026/27 Final",
     # "Play-offs 2026/27") is the dated round the year
     # rules below already strip with a dash or space; the
@@ -208,15 +216,20 @@ def _round_name(value):
     # A leg suffix is not a round either: "Semi-final
     # 1st Leg" and "Semi-final Second Leg" grouped as
     # two one-leg ties, so the loser stayed active.
+    # The leg number spelled out ("Quarter-final leg
+    # two", "Leg one Quarter-final") split the tie
+    # beside its digit twin.
     name = re.sub(
-        r"\s+(?:(?:1st|2nd|first|second)\s+leg|leg\s*[12])$",
+        r"\s+(?:(?:1st|2nd|first|second)\s+leg"
+        r"|leg\s*(?:[12]|one|two))$",
         "", name)
     # The same leg written first ("1st Leg Quarter-final",
     # "Leg 1: Quarter-final") split the tie from its other
     # leg, and a dated final ("Final 2027") read as a
     # two-legged round whose loser stayed active.
     name = re.sub(
-        r"^(?:(?:1st|2nd|first|second)\s+leg|leg\s*[12])"
+        r"^(?:(?:1st|2nd|first|second)\s+leg"
+        r"|leg\s*(?:[12]|one|two))"
         r"\s*[:\-]?\s+", "", name)
     if re.fullmatch(r"(?:matchday|md)\s*\d+", name):
         name = "league phase"
