@@ -814,5 +814,53 @@ class TestPunctuatedRoundNames(unittest.TestCase):
             "eliminated")
 
 
+class TestYearPrefixRoundNames(unittest.TestCase):
+    def test_year_before_any_round_groups_ties(self):
+        from ucl.elimination import _round_name
+
+        # Only the final read a leading year: "2027
+        # Quarter-final" split its tie from the undated
+        # leg so the loser stayed active, and "2027
+        # League Phase" / "2027 Group Stage" counted as
+        # knockout rounds that eliminated the loser of a
+        # league or group game. A replay tail keeps its
+        # own name.
+        for name, expected in (
+                ("2027 Quarter-final", "quarter-final"),
+                ("2027 Semi-final", "semi-final"),
+                ("2027 Round of 16", "round of 16"),
+                ("2027 Play-offs", "play-offs"),
+                ("2027 Knockout play-offs", "play-offs"),
+                ("2027 League Phase", "league phase"),
+                ("2027 Group Stage", "group stage"),
+                ("2027 Group A", "group stage"),
+                ("26/27 Quarter-final", "quarter-final"),
+                ("2026/27 Quarter-final", "quarter-final"),
+                ("2027 Final Replay", "final replay")):
+            self.assertEqual(_round_name(name), expected,
+                             name)
+        rows = [{"espn_id": i, "rank": i, "played": 8,
+                 "points": 10} for i in range(1, 37)]
+
+        def leg(espn_id, round_name, home, away, hs, as_):
+            return {"espn_id": espn_id, "round": round_name,
+                    "state": "post", "home_id": home,
+                    "away_id": away, "home_score": hs,
+                    "away_score": as_, "date": "2027-04-14"}
+
+        legs = [leg("a", "2027 Quarter-final", 1, 2, 0, 1),
+                leg("b", "Quarter-final", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+        league = [leg("a", "2027 League Phase", 1, 2,
+                      0, 1),
+                  leg("b", "2027 League Phase", 2, 1,
+                      1, 0)]
+        self.assertNotEqual(
+            team_status(_FakeStore(rows, league), 1)[0],
+            "eliminated")
+
+
 if __name__ == "__main__":
     unittest.main()
