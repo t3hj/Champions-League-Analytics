@@ -446,7 +446,7 @@
       <div class="sec-head">
         <div>
           <h2>Best XI</h2>
-          <p class="hint">Best projected XI by UCL Fantasy points, at most 3 players per club. Tap a player on the pitch to swap them — the captain's points are doubled. The total is before any gain from switching captain after the first night.</p>
+          <p class="hint">Best projected XI by UCL Fantasy points, within the per-club cap for the stage (3 in the league phase, rising to 8 for the final). Tap a player on the pitch to swap them — the captain's points are doubled. The total is before any gain from switching captain after the first night.</p>
         </div>
       </div>
       <div class="tabs" id="gw-tabs"></div>
@@ -470,7 +470,7 @@
         </div>
       </div>
       <div class="fantasy-note">
-        <strong>No prices, no budget:</strong> UEFA doesn't publish Fantasy prices through any API, so there's no budget to track and no points-per-cost column — the builder checks positions (2 goalkeepers, 5 defenders, 5 midfielders, 3 forwards) and the 3-players-per-club rule only. Prices are never invented. Your squad and matchday choices are stored in this browser (localStorage), keyed per matchday, and never leave your device.
+        <strong>No prices, no budget:</strong> UEFA doesn't publish Fantasy prices through any API, so there's no budget to track and no points-per-cost column — the builder checks positions (2 goalkeepers, 5 defenders, 5 midfielders, 3 forwards) and the per-club cap for the stage only (3 in the league phase, rising to 8 for the final). Prices are never invented. Your squad and matchday choices are stored in this browser (localStorage), keyed per matchday, and never leave your device.
       </div>
       <div id="fantasy-body"><p class="loading">Loading your team…</p></div>
     </section>
@@ -840,7 +840,9 @@ function captainLine() {
     return label + " captain: <strong>" + esc(c.player) + "</strong> " +
       c.expected_points.toFixed(2) + " pts" + when;
   }
-  var bits = [fmt(caps.tue, "First night"), fmt(caps.wed, "Second night")].filter(Boolean);
+  var bits = caps.tue && caps.wed
+    ? [fmt(caps.tue, "First night"), fmt(caps.wed, "Second night")]
+    : [fmt(caps.tue || caps.wed, "Captain")].filter(Boolean);
   return "<div class='cap-line'>" + bits.join(" · ") +
     (bits.length > 1 ? " — switch after the first night if needed" : "") + "</div>";
 }
@@ -863,7 +865,7 @@ function renderXi() {
       ? "<span class='cap'>Later matchday: today's injuries and one-match bans are flagged as current, not applied to this week.</span>"
       : "") +
     (workingXi.club_cap_relaxed
-      ? "<span class='cap'>Warning: this XI breaks the 3-players-per-club rule — the pool could not fill a legal XI.</span>"
+      ? "<span class='cap'>Warning: this XI breaks the per-club cap for this stage — the pool could not fill a legal XI.</span>"
       : "") +
     captainLine();
   workingXi.players.forEach(function (slot, i) {
@@ -936,7 +938,7 @@ function showSwap(index) {
         Number(a.expected_points).toFixed(2) + " pts</button>" + injuryBadge(a) + injuryDetail(a) +
         " <span class='reason'>" + esc(a.reason) + "</span></li>";
     });
-    html += "</ul><p class='meta'>Swaps respect the 3-players-per-club rule.</p>";
+    html += "</ul><p class='meta'>Swaps respect the per-club cap for this stage.</p>";
   }
   html += "<p class='swap-note' id='swap-note'></p><button class='reset-xi' id='reset-xi'>Reset XI</button></div>";
   panel.innerHTML = html;
@@ -952,15 +954,18 @@ function showSwap(index) {
             return a.player === name && a.team === team;
           });
       if (!alt) return;
-      // Block the swap if it would put 4 players from one club in the XI.
+      // Block the swap if it would pass the stage cap.
+      var xiCap = typeof workingXi.max_per_club === "number"
+        ? workingXi.max_per_club
+        : fMaxPerClub(workingXi.matchday);
       var counts = {};
       workingXi.players.forEach(function (p, i) {
         if (i === index || !p.team || p.team === "?") return;
         counts[clubKey(p.team)] = (counts[clubKey(p.team)] || 0) + 1;
       });
-      if (alt.team && alt.team !== "?" && (counts[clubKey(alt.team)] || 0) >= 3) {
+      if (alt.team && alt.team !== "?" && (counts[clubKey(alt.team)] || 0) >= xiCap) {
         document.getElementById("swap-note").textContent =
-          "Can't swap in " + alt.player + " — that would be 4 players from " + alt.team + " (max 3).";
+          "Can't swap in " + alt.player + " — that would be " + (xiCap + 1) + " players from " + alt.team + " (max " + xiCap + ").";
         return;
       }
       var slotPos = workingXi.players[index];
@@ -1049,10 +1054,13 @@ function formPills(form) {
        formation, xi: [names], captainTue, captainWed,
        transfers: [{out, in}], chip, freeAvailable, rolledIn } }
    }
-   Rules (UEFA, league phase): 15 players (2G/5D/5M/3F), max 3 per
-   club, 2 free transfers per matchday with at most 1 rolled over,
-   extra transfers −4 pts, captain doubled (switchable Tue→Wed),
-   Wildcard / Limitless once each. No budget — UEFA publishes no
+   Rules (UEFA): 15 players (2G/5D/5M/3F), per-club cap by
+   stage (3 league, 4 play-offs/R16, 5 QF, 6 SF, 8 final),
+   free transfers by matchday (unlimited MD1/9/11, league
+   2 + at most 1 rolled over, knockout 2/3/5 with no
+   rollover), extra transfers −4 pts, captain doubled
+   (switchable Tue→Wed), Wildcard / Limitless once each and
+   never on MD1/9/11. No budget — UEFA publishes no
    Fantasy prices, so none are enforced or invented. */
 var FKEY = "uclFantasy.v1";
 var FSTATE = null;
@@ -1062,6 +1070,40 @@ var POOL = {};   // player name -> entry from DATA.players
 var F_SQUAD_COUNTS = { G: 2, D: 5, M: 5, F: 3 };
 var F_MAX_PER_CLUB = 3;
 var F_FREE_TRANSFERS = 2;
+
+/* Stage rules, mirror of xi.max_per_club_for_matchday and
+   fantasy.free_transfers/chip_allowed: the league-phase
+   cap and allowance were hardcoded, so a legal final
+   squad was rejected and MD13's five free transfers were
+   priced as two plus a rollover. */
+function fMatchday(md) {
+  var value = md == null
+    ? (typeof DATA !== "undefined" && DATA ? DATA.matchday : null)
+    : md;
+  return typeof value === "number" && isFinite(value) &&
+    Math.floor(value) === value && value >= 1 && value <= 17
+    ? value : null;
+}
+function fMaxPerClub(md) {
+  var matchday = fMatchday(md);
+  if (matchday >= 9 && matchday <= 12) return 4;
+  if (matchday >= 13 && matchday <= 14) return 5;
+  if (matchday >= 15 && matchday <= 16) return 6;
+  if (matchday === 17) return 8;
+  return F_MAX_PER_CLUB;
+}
+/* Free allowance for a matchday: null is unlimited,
+   undefined is the league-phase 2 + rollover. */
+function fFreeAllowance(md) {
+  var matchday = fMatchday(md);
+  var table = { 1: null, 9: null, 10: 2, 11: null, 12: 3,
+    13: 5, 14: 3, 15: 5, 16: 3, 17: 5 };
+  return matchday in table ? table[matchday] : undefined;
+}
+function fChipBarred(md) {
+  var matchday = fMatchday(md);
+  return matchday === 1 || matchday === 9 || matchday === 11;
+}
 
 /* One club however spelled, mirror of models.club_key:
    "Man City"/"PSG"/"Arsenal FC" counted apart from their
@@ -1462,11 +1504,21 @@ function fantasyLoad() {
       if (["wildcard", "limitless"].indexOf(rec.chip) === -1) {
         rec.chip = null;
       }
-      if (typeof rec.freeAvailable !== "number" ||
+      if (rec.freeAvailable !== null &&
+          (typeof rec.freeAvailable !== "number" ||
           !isFinite(rec.freeAvailable) ||
           Math.floor(rec.freeAvailable) !== rec.freeAvailable ||
-          rec.freeAvailable < 0 || rec.freeAvailable > 3) {
+          rec.freeAvailable < 0 || rec.freeAvailable > 5)) {
         rec.freeAvailable = F_FREE_TRANSFERS;
+      }
+      // A chip recorded on an unlimited matchday could
+      // never have been played there; clear it rather
+      // than burn the chip for the season.
+      if (rec.chip && fChipBarred(Number(md))) {
+        if (parsed.chipsUsed[rec.chip] === Number(md)) {
+          parsed.chipsUsed[rec.chip] = null;
+        }
+        rec.chip = null;
       }
       // A stored "4\u20133\u20133"/"433" is the same formation;
       // it silently fell back to 4-3-3 on every render.
@@ -1527,7 +1579,7 @@ function fantasySquadErrors(squad) {
     }
   });
   Object.keys(clubs).forEach(function (team) {
-    if (clubs[team] > F_MAX_PER_CLUB) errors.push(team + " has " + clubs[team] + " players (max 3 per club).");
+    if (clubs[team] > fMaxPerClub()) errors.push(team + " has " + clubs[team] + " players (max " + fMaxPerClub() + " per club).");
   });
   if (Array.isArray(squad) && squad.length > 15) errors.push("The squad has more than 15 players.");
   return errors;
@@ -1554,7 +1606,7 @@ function fantasyAddPlayer(name, team) {
   if (have >= F_SQUAD_COUNTS[pos]) return "You already have " + F_SQUAD_COUNTS[pos] + " " + pos + "s.";
   var clubHave = (entry.team && entry.team !== "?")
     ? FSTATE.squad.filter(function (p) { return clubKey(p.team) === clubKey(entry.team); }).length : 0;
-  if (clubHave >= F_MAX_PER_CLUB) return "That would be 4 players from " + entry.team + " (max 3).";
+  if (clubHave >= fMaxPerClub()) return "That would be " + (fMaxPerClub() + 1) + " players from " + entry.team + " (max " + fMaxPerClub() + ").";
   FSTATE.squad.push({ name: entry.player, position: entry.position, team: entry.team });
   fantasySave();
   renderFantasy();
@@ -1644,7 +1696,7 @@ function renderFantasy() {
   results.forEach(function (p) {
     var inSquad = squad.some(function (s) { return s.name === p.player; });
     var posFull = squad.filter(function (s) { return s.position === p.position; }).length >= F_SQUAD_COUNTS[p.position];
-    var clubFull = clubKey(p.team) && squad.filter(function (s) { return clubKey(s.team) === clubKey(p.team); }).length >= F_MAX_PER_CLUB;
+    var clubFull = clubKey(p.team) && squad.filter(function (s) { return clubKey(s.team) === clubKey(p.team); }).length >= fMaxPerClub();
     var disabled = inSquad || posFull || clubFull || squad.length >= 15;
     var why = inSquad ? "In squad" : posFull ? "Position full" : clubFull ? "Club full" : squad.length >= 15 ? "Squad full" : "Add";
     html += "<li><span><span class='pname'>" + esc(p.player) + "</span>" + injuryBadge(p) + disciplineFlag(p) +
@@ -1714,7 +1766,7 @@ function renderFantasy() {
         if (F_SQUAD_COUNTS[x.position] === undefined) return;
         if (counts[x.position] >= F_SQUAD_COUNTS[x.position]) return;
         if (x.team && x.team !== "?" &&
-            (clubs[clubKey(x.team)] || 0) >= F_MAX_PER_CLUB) return;
+            (clubs[clubKey(x.team)] || 0) >= fMaxPerClub()) return;
         counts[x.position]++;
         if (x.team && x.team !== "?") {
           clubs[clubKey(x.team)] = (clubs[clubKey(x.team)] || 0) + 1;
@@ -1796,14 +1848,30 @@ var F_FORMATIONS = {
 function fantasyMatchday() {
   var md = String(DATA.matchday);
   var rec = FSTATE.matchdays[md];
-  if (rec) return rec;
-  // Free transfers for this matchday: 2 base, plus at most 1
-  // rolled over from the previous recorded matchday when fewer
-  // free transfers were used there than were available and no
-  // chip was played. (Mirrors fantasy.free_transfers in Python.)
+  // A record created under the league-phase rules carries
+  // the wrong allowance into a knockout matchday; the
+  // stage allowance is not a stored choice, correct it.
+  var allowance = fFreeAllowance(DATA.matchday);
+  if (rec) {
+    if (allowance !== undefined &&
+        rec.freeAvailable !== allowance) {
+      rec.freeAvailable = allowance;
+      rec.rolledIn = 0;
+      fantasySave();
+    }
+    return rec;
+  }
+  // Free transfers for this matchday: the stage allowance
+  // where UEFA sets one (null is unlimited), else league
+  // phase 2 base plus at most 1 rolled over from the
+  // previous recorded matchday when fewer free transfers
+  // were used there than were available and no chip was
+  // played. MD2 rolls nothing over from unlimited MD1.
+  // (Mirrors fantasy.free_transfers in Python.)
   var prev = FSTATE.matchdays[String(DATA.matchday - 1)];
   var rolled = 0;
-  if (prev && !prev.chip && Array.isArray(prev.transfers) &&
+  if (allowance === undefined && DATA.matchday !== 2 &&
+      prev && !prev.chip && Array.isArray(prev.transfers) &&
       typeof prev.freeAvailable === "number" &&
       isFinite(prev.freeAvailable)) {
     var usedFree = Math.min(prev.transfers.length, prev.freeAvailable);
@@ -1812,7 +1880,9 @@ function fantasyMatchday() {
   rec = {
     formation: "4-3-3", xi: [], captainTue: null, captainWed: null,
     transfers: [], chip: null,
-    freeAvailable: F_FREE_TRANSFERS + rolled, rolledIn: rolled
+    freeAvailable: allowance !== undefined
+      ? allowance : F_FREE_TRANSFERS + rolled,
+    rolledIn: rolled
   };
   FSTATE.matchdays[md] = rec;
   fantasySave();
@@ -1822,6 +1892,7 @@ function fantasyMatchday() {
 function fantasyTransferCost(rec) {
   if (!rec || typeof rec !== "object") return 0;
   if (rec.chip === "wildcard" || rec.chip === "limitless") return 0;
+  if (rec.freeAvailable === null) return 0;
   var free = typeof rec.freeAvailable === "number" &&
     isFinite(rec.freeAvailable) ? rec.freeAvailable : F_FREE_TRANSFERS;
   var made = Array.isArray(rec.transfers) ? rec.transfers.length : 0;
@@ -1910,7 +1981,7 @@ function fantasyBestTotal(entries) {
           if (e.points > captain) captain = e.points;
         });
         var overCap = Object.keys(clubs).some(function (team) {
-          return clubs[team] > F_MAX_PER_CLUB;
+          return clubs[team] > fMaxPerClub();
         });
         if (overCap) return;
         var scored = total + captain;
@@ -2030,7 +2101,7 @@ function fantasyDoTransfer(rec, outName, inName) {
   if (entry.team && entry.team !== "?") {
     FSTATE.squad.forEach(function (s) { if (clubKey(s.team) === clubKey(entry.team) && s.name !== outName) clubCount += 1; });
   }
-  if (clubCount >= F_MAX_PER_CLUB) return "That would be 4 players from " + entry.team + " (max 3).";
+  if (clubCount >= fMaxPerClub()) return "That would be " + (fMaxPerClub() + 1) + " players from " + entry.team + " (max " + fMaxPerClub() + ").";
   FSTATE.squad = FSTATE.squad.map(function (s) {
     return s.name === outName ? { name: entry.player, position: entry.position, team: entry.team } : s;
   });
@@ -2084,8 +2155,8 @@ function fantasySuggestions(rec) {
   // Transfer suggestions measured against his own starting XI:
   // for each XI player, the best same-position player in the pool
   // who is not in the squad and projects higher. Mirrors
-  // fantasy.suggest_transfers in Python, including the 3-per-club
-  // rule (a candidate whose club would reach 4 is skipped).
+  // fantasy.suggest_transfers in Python, including the
+  // stage per-club cap (a candidate past it is skipped).
   var inSquad = {};
   FSTATE.squad.forEach(function (s) { inSquad[s.name] = true; });
   // Projected points per XI starter (ruled out or missing is
@@ -2124,7 +2195,7 @@ function fantasySuggestions(rec) {
     (DATA.players || []).forEach(function (p) {
       if (inSquad[p.player] || p.position !== pos) return;
       if (p.team && p.team !== "?" &&
-          (clubs[clubKey(p.team)] || 0) >= F_MAX_PER_CLUB) return;
+          (clubs[clubKey(p.team)] || 0) >= fMaxPerClub()) return;
       if (typeof p.expected_points !== "number" ||
           !isFinite(p.expected_points)) return;
       // The Python mirror skips ruled-out players under
@@ -2318,7 +2389,7 @@ function renderFantasyMatchday() {
   var cost = fantasyTransferCost(rec);
   var totalTue = Math.round((xiTotal + capTuePts - cost) * 100) / 100;
   var totalWed = capWedPts !== null ? Math.round((xiTotal + capWedPts - cost) * 100) / 100 : null;
-  var freeLeft = rec.chip ? "unlimited" : Math.max(0, rec.freeAvailable - rec.transfers.length);
+  var freeLeft = rec.chip || rec.freeAvailable === null ? "unlimited" : Math.max(0, rec.freeAvailable - rec.transfers.length);
   var nights = fantasyNightLabels();
 
   var html = "<div class='md-block'><h3>Matchday " + esc(md) + " — your team</h3>" +
@@ -2402,7 +2473,9 @@ function renderFantasyMatchday() {
 
   // Transfers.
   html += "<h3 style='margin-top:18px'>Transfers</h3>" +
-    "<p class='hint'>" + rec.freeAvailable + " free transfer" + (rec.freeAvailable === 1 ? "" : "s") + " this matchday" +
+    "<p class='hint'>" + (rec.freeAvailable === null
+      ? "Unlimited free transfers this matchday"
+      : rec.freeAvailable + " free transfer" + (rec.freeAvailable === 1 ? "" : "s") + " this matchday") +
     (rec.rolledIn ? " (includes 1 rolled over from last matchday)" : "") +
     (rec.chip ? " — " + (rec.chip === "wildcard" ? "Wildcard" : "Limitless") + " active, every transfer is free" : ", extra transfers cost −4 pts each") + ".</p>";
   if (rec.transfers.length) {
@@ -2446,14 +2519,17 @@ function renderFantasyMatchday() {
 
   // Chips.
   html += "<h3 style='margin-top:18px'>Chips</h3>" +
-    "<p class='hint'>Each chip can be used once per season. Wildcard: unlimited transfers for one matchday (budget still applies). Limitless: unlimited transfers with no budget limit — with no prices in this tool, the budget part changes nothing.</p>" +
+    "<p class='hint'>Each chip can be used once per season" +
+    (fChipBarred(md) ? ", but not on this matchday — everyone already has unlimited transfers" : "") +
+    ". Wildcard: unlimited transfers for one matchday (budget still applies). Limitless: unlimited transfers with no budget limit — with no prices in this tool, the budget part changes nothing.</p>" +
     "<div class='chip-row'>" +
     ["wildcard", "limitless"].map(function (chip) {
       var label = chip === "wildcard" ? "Wildcard" : "Limitless";
       var usedMd = FSTATE.chipsUsed[chip];
       var active = rec.chip === chip;
-      var disabled = !active && usedMd !== null;
-      var suffix = active ? " · active" : usedMd !== null ? " · used MD" + usedMd : "";
+      var disabled = !active && (usedMd !== null || fChipBarred(md));
+      var suffix = active ? " · active" : usedMd !== null ? " · used MD" + usedMd
+        : fChipBarred(md) ? " · not this matchday" : "";
       return "<button class='chip-btn" + (active ? " active" : "") + "' data-chip='" + chip + "'" +
         " aria-pressed='" + active + "'" + (disabled ? " disabled" : "") + ">" + label + "<span class='used'>" + suffix + "</span></button>";
     }).join("") + "</div>";
