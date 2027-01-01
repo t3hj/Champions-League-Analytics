@@ -781,8 +781,9 @@ function banRisk(d) {
   if (!d || d.suspended) return false;
   if (typeof d.ban_risk === "boolean") return d.ban_risk;
   // Older exports carry no ban_risk: one yellow from a
-  // threshold (3, then every second yellow) is 2, 4, 6, ...
-  return [2, 4, 6, 8, 10].indexOf(d.yellows) !== -1;
+  // 2026/27 threshold (4, then every second yellow) is
+  // 3, 5, 7, ...
+  return [3, 5, 7, 9, 11].indexOf(d.yellows) !== -1;
 }
 function disciplineFlag(p) {
   var d = p.discipline;
