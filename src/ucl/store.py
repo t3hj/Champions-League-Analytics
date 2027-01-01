@@ -108,9 +108,15 @@ def _safe_limit(limit, default=None):
         return default
     # Fractional/boolean/string limits truncating into a row
     # count are corrupt input, not a limit.
+    # Range before float(): a huge int limit crashed
+    # float() instead of capping, and bound into SQLite
+    # it overflowed the int64 parameter besides.
     if isinstance(limit, bool) or not isinstance(limit, (int, float)) \
+            or not -1000000 <= limit <= 1000000 \
             or not float(limit).is_integer():
-        return 0
+        return 1000000 if isinstance(limit, int) \
+            and not isinstance(limit, bool) \
+            and limit > 1000000 else 0
     return max(0, int(limit))
 
 

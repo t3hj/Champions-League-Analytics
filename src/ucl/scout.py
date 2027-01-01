@@ -638,7 +638,14 @@ def fixture_difficulty(store, team_id, count=3):
     opponent, rank, home, date, rating (EASY/MEDIUM/HARD) and a
     1-3 score (1 = easiest)."""
     standings = {canonical_id(r["espn_id"]): r for r in store.standings(UCL)}
-    if isinstance(count, bool) or not isinstance(count, (int, float)) \
+    # Range before float(): a huge int count crashed
+    # float() instead of reading as every fixture.
+    if isinstance(count, int) and not isinstance(count, bool) \
+            and count > 1000000:
+        count = 1000000
+    elif isinstance(count, bool) \
+            or not isinstance(count, (int, float)) \
+            or not -1000000 <= count <= 1000000 \
             or not float(count).is_integer():
         count = 0
     count = max(0, int(count))

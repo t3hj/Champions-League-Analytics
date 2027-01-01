@@ -910,7 +910,14 @@ def rank_players(store, limit=20, fixture_by_team=None,
     ranked.sort(key=lambda r: r["expected_points"], reverse=True)
     # A fractional or boolean limit is corrupt, not truncated:
     # limit=2.9 returned 2 and limit=True returned 1.
-    if isinstance(limit, bool) or not isinstance(limit, (int, float)) \
+    # Range before float(): a huge int limit crashed
+    # float() instead of reading as every ranked player.
+    if isinstance(limit, int) and not isinstance(limit, bool) \
+            and limit > 1000000:
+        limit = 1000000
+    elif isinstance(limit, bool) \
+            or not isinstance(limit, (int, float)) \
+            or not -1000000 <= limit <= 1000000 \
             or not float(limit).is_integer():
         limit = 0
     return ranked[:max(0, int(limit))]

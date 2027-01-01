@@ -281,7 +281,14 @@ def gameweek_clusters(store, count=3):
     # A fractional/boolean count truncating into clusters, and
     # a fractional played inventing "Matchday 7.5", are corrupt
     # input, not a label.
-    if isinstance(count, bool) or not isinstance(count, (int, float)) \
+    # Range before float(): a huge int count crashed
+    # float() instead of reading as every cluster.
+    if isinstance(count, int) and not isinstance(count, bool) \
+            and count > 1000000:
+        count = 1000000
+    elif isinstance(count, bool) \
+            or not isinstance(count, (int, float)) \
+            or not -1000000 <= count <= 1000000 \
             or not float(count).is_integer():
         count = 0
     clusters = clusters[:max(0, int(count))]
