@@ -221,3 +221,21 @@ class TestExtremeOffsetDates(unittest.TestCase):
         ]
         self.assertEqual(form_string(matches, "1"), "W")
         self.assertEqual(len(head_to_head(matches, "1", "2")), 1)
+
+
+class TestUnreadableFixtureDates(unittest.TestCase):
+    def test_unreadable_date_spellings_count_once(self):
+        def row(date):
+            return dict(_match(date, "1", "2", 2, 0),
+                        espn_id=None)
+
+        for dates in ((None, ""), (None, "  "), ("TBC", "tbc "),
+                      ([], None), ({}, "")):
+            matches = [row(date) for date in dates]
+            self.assertEqual(form_string(matches, "1"), "W")
+            self.assertEqual(
+                len(head_to_head(matches, "1", "2")), 1)
+        # Distinct readable dates stay two meetings.
+        matches = [row("2026-11-24T20:00Z"),
+                   row("2026-11-25T20:00Z")]
+        self.assertEqual(form_string(matches, "1"), "WW")
