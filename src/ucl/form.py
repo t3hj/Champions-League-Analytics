@@ -28,12 +28,16 @@ def _count(value):
         return 0
     if isinstance(value, float):
         return int(value) if value.is_integer() else 0
-    if isinstance(value, str) and len(value.strip()) > 18:
-        return 0
-    try:
-        return int(value)
-    except (TypeError, ValueError, OverflowError):
-        return 0
+    if isinstance(value, str):
+        text = value.strip()
+        # int() alone read "1_0" and Arabic digits as ten;
+        # a form count spelled that way is corrupt data.
+        digits = text.lstrip("+-")
+        if not digits.isascii() or not digits.isdecimal() \
+                or len(text) > 18:
+            return 0
+        return int(text)
+    return value if isinstance(value, int) else 0
 
 
 def _unique_matches(matches):
