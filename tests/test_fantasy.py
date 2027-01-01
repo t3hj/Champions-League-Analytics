@@ -958,6 +958,8 @@ class TestParticleAndYearSpellings(unittest.TestCase):
                          club_key("Wolfsburg"))
         for spellings in (("Lille OSC", "Lille"),
                           ("Udinese Calcio", "Udinese"),
-                          ("Como 1907", "Como")):
+                          ("Como 1907", "Como"),
+                          ("RasenBallsport Leipzig", "RB Leipzig"),
+                          ("La Real", "Real Sociedad")):
             self.assertEqual(club_key(spellings[0]),
                              club_key(spellings[1]), spellings)
