@@ -466,8 +466,14 @@ def fixture_key(match):
         return ("id", espn_id)
     date = utc_date(match.get("date"))
     if date is None:
+        # An unreadable date is no date, however spelled:
+        # None beside "" or "  ", and "TBC" beside "tbc ",
+        # split one duplicated row into two form results,
+        # and a list or dict date crashed the identity set
+        # as unhashable instead of reading as undated.
         raw = match.get("date")
-        date = raw[:10] if isinstance(raw, str) else raw
+        text = raw.strip() if isinstance(raw, str) else ""
+        date = text[:10].casefold() if text else None
     return ("fixture", date, canonical_id(match.get("home_id")),
             canonical_id(match.get("away_id")))
 
