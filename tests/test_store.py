@@ -471,3 +471,63 @@ class TestHugeLimits(unittest.TestCase):
             [])
         self.assertIsInstance(
             gameweek_clusters(_Store(), count=10 ** 400), list)
+
+
+class TestCanonicalIdsAndState(unittest.TestCase):
+    def test_id_spellings_and_state_casing_are_one_identity(self):
+        # canonical_id reads 1, 1.0 and "01" as one club, and
+        # models.Match reads "POST" as finished; the store's
+        # raw-text SQL disagreed with both, so the same club
+        # had no team, no finished matches and no stats
+        # whenever a caller spelled the id the other way.
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / "t.db")
+            store.upsert_teams(
+                [{"espn_id": "01", "name": "Alpha",
+                  "abbreviation": "ALP"}], "uefa.champions")
+            store.upsert_standings(
+                [{"espn_id": "1", "rank": 1, "played": 1,
+                  "points": 3}], "uefa.champions")
+            store.upsert_matches([
+                {"espn_id": "10", "league": "uefa.champions",
+                 "date": "2026-09-15", "home_id": "1",
+                 "home_name": "Alpha", "home_score": 2,
+                 "away_id": "2", "away_name": "Beta",
+                 "away_score": 0, "state": "POST"},
+                {"espn_id": "11", "league": "uefa.champions",
+                 "date": "2026-09-22", "home_id": "01",
+                 "home_name": "Alpha", "away_id": "3",
+                 "away_name": "Gamma", "state": " PRE "},
+            ])
+            store.upsert_players(
+                [{"espn_id": "7", "name": "P", "position": "M",
+                  "team_id": "01"}])
+            store.upsert_player_stats("7", {"goals": 1})
+            self.assertEqual(
+                [m["espn_id"] for m in store.matches_for_team("01")],
+                ["10", "11"])
+            self.assertEqual(
+                [m["espn_id"] for m in store.matches_for_team(1.0)],
+                ["10", "11"])
+            self.assertEqual(
+                [m["espn_id"] for m in store.matches_for_team(
+                    "1", finished_only=True)], ["10"])
+            self.assertEqual(
+                [m["espn_id"] for m in store.upcoming_fixtures(
+                    league="uefa.champions")], ["11"])
+            self.assertEqual(store.get_team(1.0)["name"], "Alpha")
+            self.assertEqual(
+                store.leagues_for_team("01"), ["uefa.champions"])
+            self.assertEqual(
+                [r["name"] for r in store.standings(
+                    "uefa.champions")], ["Alpha"])
+            self.assertEqual(
+                [p["name"] for p in store.players_for_team("1")],
+                ["P"])
+            self.assertEqual(store.player_stats("07"), {"goals": 1})
+            self.assertEqual(store.player_stats(7.0), {"goals": 1})
+            self.assertEqual(store.get_player("07")["name"], "P")
+            self.assertEqual(store.get_match("010")["espn_id"], "10")
+            store.set_injury_coverage("team:01", "fpl", "2026-09-15")
+            self.assertIn("team:1", store.injury_coverage())
+            store.close()
