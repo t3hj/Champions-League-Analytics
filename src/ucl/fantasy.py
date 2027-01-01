@@ -262,29 +262,69 @@ def validate_xi(xi_names, squad, formation):
         errors.append(f"The starting XI has {len(xi_names)} players, not 11.")
     # Names as identity, normalised: "Pedrinho" and
     # " pedrinho" in one XI is one player twice, and either
-    # spelling finds him in the squad.
-    name_keys = [_name_key(n) for n in xi_names]
-    if len(set(name_keys)) != len(name_keys):
-        errors.append("The starting XI has a player twice.")
+    # spelling finds him in the squad. But two Pedrinhos in
+    # the squad are two footballers: keying the XI lookup
+    # on the first namesake counted the forward Pedrinho
+    # in a 5-3-2 the defender Pedrinho was starting in,
+    # rejected the legal XI naming both, and called the
+    # second one a duplicate. Each XI name is assigned a
+    # distinct squad namesake, choosing the assignment
+    # that best fits the formation.
     by_name = {}
     for player in squad:
         key = _name_key(player.get("name") or player.get("player"))
         if key:
-            by_name.setdefault(key, player)
+            by_name.setdefault(key, []).append(player)
+    name_keys = [_name_key(n) for n in xi_names]
+    for key in set(name_keys):
+        if key and name_keys.count(key) > len(by_name.get(key, [])):
+            errors.append("The starting XI has a player twice.")
+            break
     for name in xi_names:
         # A blank XI name matched the nameless squad row on
         # their shared None key and started nobody.
         if not _name_key(name) or _name_key(name) not in by_name:
             errors.append(f"{name} is in the XI but not in the squad.")
-    counts = {"G": 0, "D": 0, "M": 0, "F": 0}
-    for name in xi_names:
-        player = by_name.get(_name_key(name))
-        if player is None:
-            continue
-        pos = _norm_position(player)
-        if pos in counts:
-            counts[pos] += 1
     want = {pos: FORMATIONS[formation][pos] for pos in ("G", "D", "M", "F")}
+    entries = [by_name[key] for key in name_keys
+               if key and key in by_name]
+    entries.sort(key=len)
+    best = {"score": -1, "counts": {"G": 0, "D": 0, "M": 0, "F": 0}}
+
+    def _assign(index, used, counts):
+        score = sum(min(counts[pos], want[pos]) for pos in counts)
+        if score + (len(entries) - index) <= best["score"]:
+            return
+        if index == len(entries):
+            if score > best["score"]:
+                best["score"] = score
+                best["counts"] = dict(counts)
+            return
+        tried = set()
+        for player in entries[index]:
+            if id(player) in used:
+                continue
+            pos = _norm_position(player)
+            # Namesakes at one position are interchangeable
+            # for the counts; trying each multiplies the
+            # search without changing any outcome.
+            if pos in tried:
+                continue
+            tried.add(pos)
+            used.add(id(player))
+            if pos in counts:
+                counts[pos] += 1
+            _assign(index + 1, used, counts)
+            if pos in counts:
+                counts[pos] -= 1
+            used.discard(id(player))
+        # No namesake left for this slot (the duplicate
+        # error above already says so): count the rest.
+        if all(id(player) in used for player in entries[index]):
+            _assign(index + 1, used, counts)
+
+    _assign(0, set(), {"G": 0, "D": 0, "M": 0, "F": 0})
+    counts = best["counts"]
     for pos in ("G", "D", "M", "F"):
         if counts[pos] != want[pos]:
             errors.append(
@@ -372,11 +412,21 @@ def apply_transfer(squad, out_name, in_player):
         raise ValueError("The incoming player is not a player record.")
     if not _name_key(in_player.get("name") or in_player.get("player")):
         raise ValueError("The incoming player has no name.")
+    candidates = [
+        p for p in squad
+        if _name_key(p.get("name") or p.get("player"))
+        and _name_key(p.get("name") or p.get("player"))
+        == _name_key(out_name)]
+    # Two Pedrinhos, a forward and a defender: selling the
+    # defender for a defender was refused because the first
+    # namesake is a forward. The incoming position says
+    # which namesake is leaving; with no position match
+    # (or several) the first namesake goes, as before.
     out = next(
-        (p for p in squad
-         if _name_key(p.get("name") or p.get("player"))
-         and _name_key(p.get("name") or p.get("player"))
-         == _name_key(out_name)), None)
+        (p for p in candidates
+         if _norm_position(p)
+         and _norm_position(p) == _norm_position(in_player)),
+        candidates[0] if candidates else None)
     if out is None:
         raise ValueError(f"{out_name} is not in the squad.")
     # Two unknown positions compared equal and passed: a
