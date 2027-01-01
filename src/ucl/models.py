@@ -184,7 +184,27 @@ _CLUB_ALIASES = {
     "spurs": "tottenham hotspur",
     "tottenham": "tottenham hotspur",
     "newcastle": "newcastle united",
-    "sporting clube de portugal": "sporting",
+    # The generic strip removes "de" before this lookup, so
+    # the full-name alias keyed with it never matched:
+    # "Sporting Clube de Portugal" counted apart from
+    # "Sporting CP" and a fourth Sporting player passed.
+    # "Atl. Madrid" and the bare forms the generic strip
+    # itself creates ("GNK Dinamo" -> "dinamo", "SK Slovan"
+    # -> "slovan") split the same way.
+    "sporting clube portugal": "sporting",
+    "sporting clube": "sporting",
+    "atl madrid": "atletico madrid",
+    "dinamo": "dinamo zagreb",
+    "slovan": "slovan bratislava",
+    "ludogorets razgrad": "ludogorets",
+    "sheriff tiraspol": "sheriff",
+    "bate borisov": "bate",
+    "hajduk split": "hajduk",
+    "atalanta bergamo": "atalanta",
+    "rusg": "union saint gilloise",
+    "apoel nicosia": "apoel",
+    "omonia nicosia": "omonia",
+    "hjk helsinki": "hjk",
     "dortmund": "borussia dortmund",
     "bvb": "borussia dortmund",
     "bvb 09 borussia dortmund": "borussia dortmund",
