@@ -377,3 +377,10 @@ class DashboardIdentityMirrorTest(unittest.TestCase):
         self.assertIn("function validateFantasyState(parsed)", html)
         self.assertIn("FSTATE = validateFantasyState(saved);", html)
         self.assertNotIn("FSTATE = saved;", html)
+
+    def test_suggestion_position_comes_from_the_squad_slot(self):
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn(
+            "var pos = squadEntry ? squadEntry.position : mine.position;",
+            html)
+        self.assertIn("benchCanCover(s.position)", html)
