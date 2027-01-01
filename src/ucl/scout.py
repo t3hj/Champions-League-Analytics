@@ -9,7 +9,7 @@ instead of guessing.
 """
 
 from .espn import ALL_COMPETITIONS, UCL
-from .models import canonical_id
+from .models import canonical_id, plain_number
 
 # UEFA rule from 2026/27 (Regulations Article 63.02): as from
 # the league phase a player is suspended for one match after
@@ -112,17 +112,11 @@ def _stat(value):
     """A finite, non-negative stat count. A corrupt value
     ("x", NaN, -2) crashed the combined summary and the
     rotation label, or read as a negative tally."""
-    import math
-
-    if isinstance(value, bool):
-        return 0.0
-    try:
-        number = float(value or 0)
-    except (TypeError, ValueError, OverflowError):
-        return 0.0
+    number = plain_number(value)
     # Season counts are whole: 2.9 goals in the combined
-    # summary was a tally no match produced.
-    return (number if math.isfinite(number) and number > 0
+    # summary was a tally no match produced, and "1_0"
+    # goals was a tally no feed sent.
+    return (number if number is not None and number > 0
             and number.is_integer() else 0.0)
 
 
@@ -213,17 +207,10 @@ def discipline(store, espn_id):
     def _cards(key):
         # A corrupt count ("x", NaN, -2) crashed the export or
         # read as a clean record with a negative tally.
-        if isinstance(stats.get(key), bool):
-            return 0
-        try:
-            value = float(stats.get(key) or 0)
-        except (TypeError, ValueError, OverflowError):
-            return 0
-        import math
-
+        value = plain_number(stats.get(key))
         # 2.9 yellows truncating to 2 invented a ban-risk flag;
-        # True read as one yellow.
-        return (int(value) if math.isfinite(value) and value > 0
+        # True read as one yellow and "1_0" as ten, a ban due.
+        return (int(value) if value is not None and value > 0
                 and value.is_integer() else 0)
 
     yellows = _cards("yellow_cards")
@@ -472,15 +459,15 @@ def injury_flag(store, espn_id):
                     ["january","february","march","april","may","june",
                      "july","august","september","october","november",
                      "december"])}
-                m = re.search(r"(early|mid|late) ([a-z]+) (\d{4})",
+                m = re.search(r"(early|mid|late) ([a-z]+) ([0-9]{4})",
                               detail.lower())
                 if m and m.group(2) in months:
                     end_day = {"early": 10, "mid": 20, "late": 28}[m.group(1)]
                     stale = date(int(m.group(3)), months[m.group(2)],
                                  end_day) < datetime.now(timezone.utc).date()
                     future_return = not stale
-                m2 = re.search(r"about (\d+)-(\d+) weeks.*?last updated "
-                               r"(\d{1,2}) ([a-z]{3}) (\d{4})", detail.lower())
+                m2 = re.search(r"about ([0-9]+)-([0-9]+) weeks.*?last updated "
+                               r"([0-9]{1,2}) ([a-z]{3}) ([0-9]{4})", detail.lower())
                 if m2:
                     mon = {v[:3]: k for k, v in
                            ((i + 1, n) for i, n in enumerate(months))}.get(m2.group(4))
@@ -702,17 +689,10 @@ def fixture_difficulty(store, team_id, count=3):
         # A corrupt rank (NaN, "x", 0, 99) is no rank: NaN
         # clamped to the easiest score there is, and 99 was
         # silently read as 36th. Unknown rates as average.
-        if isinstance(rank, bool):
-            rank = None
-        try:
-            rank = float(rank) if rank is not None else None
-        except (TypeError, ValueError, OverflowError):
-            rank = None
+        rank = plain_number(rank)
         if rank is not None:
-            import math
-
             # True was rank 1 (hardest) and 1.5 truncated to it.
-            if (not math.isfinite(rank) or not 1 <= rank <= 36
+            if (not 1 <= rank <= 36
                     or not rank.is_integer()):
                 rank = None
             else:
