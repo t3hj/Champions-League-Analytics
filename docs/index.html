@@ -1565,6 +1565,21 @@ function validateFantasyState(parsed) {
         Array.isArray(parsed.matchdays)) {
       parsed.matchdays = {};
     }
+    // A stored XI/captain name in another spelling
+    // (" salah ", "ODEGAARD", the accented pool form)
+    // is the squad player: exact-name matching kept a
+    // folded duplicate starter, discarded the whole
+    // stored XI as not-in-squad and reset the captain.
+    // Canonicalise to the squad spelling on load.
+    var squadByKey = Object.create(null);
+    parsed.squad.forEach(function (row) {
+      squadByKey[nameKey(row.name)] = row.name;
+    });
+    function canonicalSquadName(name) {
+      return typeof name === "string" &&
+        squadByKey[nameKey(name)]
+        ? squadByKey[nameKey(name)] : name;
+    }
     Object.keys(parsed.matchdays).forEach(function (md) {
       var rec = parsed.matchdays[md];
       if (!rec || typeof rec !== "object" || Array.isArray(rec)) {
@@ -1572,20 +1587,38 @@ function validateFantasyState(parsed) {
         return;
       }
       if (!Array.isArray(rec.xi)) rec.xi = [];
-      rec.xi = rec.xi.filter(function (n, i) {
-        // A duplicated starter counted twice in the XI total
-        // and left a real starter on the bench.
-        return typeof n === "string" && n && rec.xi.indexOf(n) === i;
-      });
+      var seenXi = Object.create(null);
+      rec.xi = rec.xi.map(canonicalSquadName)
+        .filter(function (n) {
+          // A duplicated starter counted twice in the XI
+          // total and left a real starter on the bench;
+          // the folded spelling ("Salah" beside
+          // " salah ") is the same duplicate.
+          if (typeof n !== "string" || !n ||
+              seenXi[nameKey(n)]) return false;
+          seenXi[nameKey(n)] = true;
+          return true;
+        });
       if (!Array.isArray(rec.transfers)) rec.transfers = [];
+      var lastTransfer = null;
       rec.transfers = rec.transfers.filter(function (t) {
         // A blank or self transfer is not a transfer:
         // "" -> "" and Salah -> Salah each counted
         // towards the -4 cost of a week nobody moved.
-        return t && typeof t.out === "string" &&
-          typeof t.in === "string" &&
-          t.out.trim() && t.in.trim() &&
-          nameKey(t.out) !== nameKey(t.in);
+        // A consecutive repeat of the same move is the
+        // same transfer recorded twice, not a second
+        // -4; a later repeat after the reverse move
+        // is a real third transfer and stays.
+        if (!t || typeof t.out !== "string" ||
+            typeof t.in !== "string" ||
+            !t.out.trim() || !t.in.trim() ||
+            nameKey(t.out) === nameKey(t.in)) {
+          return false;
+        }
+        var move = nameKey(t.out) + ">" + nameKey(t.in);
+        if (move === lastTransfer) return false;
+        lastTransfer = move;
+        return true;
       });
       // A hand-edited "Wildcard chip"/"wild-card" is the
       // chip, as in fantasy.py; dropping it charged the
@@ -1657,6 +1690,8 @@ function validateFantasyState(parsed) {
       }
       if (typeof rec.captainTue !== "string") rec.captainTue = null;
       if (typeof rec.captainWed !== "string") rec.captainWed = null;
+      rec.captainTue = canonicalSquadName(rec.captainTue);
+      rec.captainWed = canonicalSquadName(rec.captainWed);
     });
     return parsed;
   } catch (e) {
