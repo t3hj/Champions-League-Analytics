@@ -1114,6 +1114,30 @@ class TestParticleAndYearSpellings(unittest.TestCase):
             self.assertEqual(club_key(spellings[0]),
                              club_key(spellings[1]), spellings)
 
+    def test_full_and_bare_club_names_are_one_club(self):
+        from ucl.models import _CLUB_ALIASES, club_key
+
+        for spellings in (
+                # The generic strip removes "de" before the
+                # alias lookup, so the full Sporting name
+                # never matched its own alias.
+                ("Sporting Clube de Portugal", "Sporting CP"),
+                ("Atl. Madrid", "Atletico Madrid"),
+                ("GNK Dinamo", "Dinamo Zagreb"),
+                ("ŠK Slovan", "Slovan Bratislava"),
+                ("Ludogorets Razgrad", "Ludogorets"),
+                ("Sheriff Tiraspol", "Sheriff"),
+                ("RUSG", "Union Saint-Gilloise")):
+            self.assertEqual(club_key(spellings[0]),
+                             club_key(spellings[1]), spellings)
+        # No alias may be dead: every key must survive the
+        # generic strip and reach its target.
+        for key, target in _CLUB_ALIASES.items():
+            self.assertEqual(club_key(key), target, key)
+        # A different Dinamo stays a different club.
+        self.assertNotEqual(club_key("Dinamo Tbilisi"),
+                            club_key("Dinamo Zagreb"))
+
 
 class TestQualifiedStatusSpellings(unittest.TestCase):
     def _suggestion(self, status):
