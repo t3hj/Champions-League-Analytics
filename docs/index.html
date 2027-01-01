@@ -910,7 +910,7 @@ function showSwap(index) {
       : "name:" + a.player + "|" + a.team;
   }
   if (gwIndex === 0 && DATA.players) {
-    var seen = {};
+    var seen = Object.create(null);
     alts.forEach(function (a) { seen[altKey(a)] = true; });
     DATA.players.filter(function (a) {
       // The pool export excludes OUT/SUSPENDED, but a stale or
@@ -959,7 +959,7 @@ function showSwap(index) {
       var xiCap = typeof workingXi.max_per_club === "number"
         ? workingXi.max_per_club
         : fMaxPerClub(workingXi.matchday);
-      var counts = {};
+      var counts = Object.create(null);
       workingXi.players.forEach(function (p, i) {
         if (i === index || !p.team || p.team === "?") return;
         counts[clubKey(p.team)] = (counts[clubKey(p.team)] || 0) + 1;
@@ -1066,7 +1066,13 @@ function formPills(form) {
 var FKEY = "uclFantasy.v1";
 var FSTATE = null;
 var FSEARCH = { q: "", pos: "ALL", sort: "points" };
-var POOL = {};   // player name -> entry from DATA.players
+/* Folded name -> entry: exact-name keying missed a squad
+   "Odegaard" beside the pool's "Ødegaard" (no points, no
+   injury flag), and a player called __proto__ or
+   Constructor reached Object's own properties instead of
+   an entry. Null-prototype maps wherever a feed name or
+   club is the key, for the same reason. */
+var POOL = Object.create(null);
 
 var F_SQUAD_COUNTS = { G: 2, D: 5, M: 5, F: 3 };
 var F_MAX_PER_CLUB = 3;
@@ -1476,7 +1482,7 @@ function fantasyLoad() {
     // changes: corrupt rows crashed the render, and a
     // chipsUsed/matchdays of the wrong shape broke every
     // matchday control. Keep only well-formed entries.
-    var seenNames = {};
+    var seenNames = Object.create(null);
     parsed.squad = parsed.squad.filter(function (row) {
       if (row && typeof row === "object") {
         row.position = posKey(row.position);
@@ -1610,8 +1616,8 @@ function fantasySave() {
 function fantasySquadErrors(squad) {
   var errors = [];
   var counts = { G: 0, D: 0, M: 0, F: 0 };
-  var names = {};
-  var clubs = {};
+  var names = Object.create(null);
+  var clubs = Object.create(null);
   (Array.isArray(squad) ? squad : []).forEach(function (p) {
     if (!p || typeof p !== "object" || typeof p.name !== "string" || !p.name) {
       errors.push("The squad has a corrupt player row.");
@@ -1640,7 +1646,7 @@ function fantasySquadErrors(squad) {
 }
 
 function fantasyPoolPoints(name) {
-  var entry = POOL[name];
+  var entry = POOL[nameKey(name)];
   // A string/NaN projection poisoned every sort and total it
   // touched; unknown points are null, not a number.
   return entry && typeof entry.expected_points === "number" &&
@@ -1650,9 +1656,9 @@ function fantasyPoolPoints(name) {
 function fantasyAddPlayer(name, team) {
   var entry = (DATA.players || []).filter(function (p) {
     return p.player === name && (!team || p.team === team);
-  })[0] || POOL[name];
+  })[0] || POOL[nameKey(name)];
   if (!entry) return "Player not found.";
-  if (FSTATE.squad.some(function (p) { return p.name === name; })) return name + " is already in your squad.";
+  if (FSTATE.squad.some(function (p) { return nameKey(p.name) === nameKey(name); })) return name + " is already in your squad.";
   if (FSTATE.squad.length >= 15) return "Your squad already has 15 players.";
   var pos = entry.position;
   if (F_SQUAD_COUNTS[pos] === undefined) return "Unknown position for " + name + ".";
@@ -1748,7 +1754,7 @@ function renderFantasy() {
       : "<li class='squad-empty'>No players match that search.</li>";
   }
   results.forEach(function (p) {
-    var inSquad = squad.some(function (s) { return s.name === p.player; });
+    var inSquad = squad.some(function (s) { return nameKey(s.name) === nameKey(p.player); });
     var posFull = squad.filter(function (s) { return s.position === p.position; }).length >= F_SQUAD_COUNTS[p.position];
     var clubFull = clubKey(p.team) && squad.filter(function (s) { return clubKey(s.team) === clubKey(p.team); }).length >= fMaxPerClub();
     var disabled = inSquad || posFull || clubFull || squad.length >= 15;
@@ -1770,7 +1776,7 @@ function renderFantasy() {
     if (!group.length) html += "<li class='squad-empty'>None yet</li>";
     group.forEach(function (s) {
       var pts = fantasyPoolPoints(s.name);
-      var entry = POOL[s.name];
+      var entry = POOL[nameKey(s.name)];
       html += "<li><span><span class='sname'>" + esc(s.name) + "</span>" + injuryBadge(entry) + injuryDetail(entry) + "<br><span class='steam'>" + esc(s.team) + "</span></span>" +
         "<span class='spts'>" + (pts === null ? "—" : pts.toFixed(2)) + "</span>" +
         "<button class='rm' data-player='" + esc(s.name) + "' aria-label='Remove " +
@@ -1804,7 +1810,7 @@ function renderFantasy() {
     // one: taking a club's third slot early can block a better
     // player later. The headline Best XI is exact (min-cost
     // flow in xi.py); this button does not claim to be.
-    var counts = { G: 0, D: 0, M: 0, F: 0 }, clubs = {}, picked = [], pickedNames = {};
+    var counts = { G: 0, D: 0, M: 0, F: 0 }, clubs = Object.create(null), picked = [], pickedNames = Object.create(null);
     (DATA.players || []).slice()
       .filter(function (x) { return !entryRuledOut(x); })
       // Exported expected_points already carry the DOUBT
@@ -1816,7 +1822,7 @@ function renderFantasy() {
         // Squad state is keyed by name, so picking both
         // same-name players built a squad its own validator
         // then rejected as a duplicate.
-        if (pickedNames[x.player]) return;
+        if (pickedNames[nameKey(x.player)]) return;
         if (F_SQUAD_COUNTS[x.position] === undefined) return;
         if (counts[x.position] >= F_SQUAD_COUNTS[x.position]) return;
         if (x.team && x.team !== "?" &&
@@ -1825,7 +1831,7 @@ function renderFantasy() {
         if (x.team && x.team !== "?") {
           clubs[clubKey(x.team)] = (clubs[clubKey(x.team)] || 0) + 1;
         }
-        pickedNames[x.player] = true;
+        pickedNames[nameKey(x.player)] = true;
         picked.push({ name: x.player, position: x.position, team: x.team });
       });
     FSTATE.squad = picked;
@@ -1959,7 +1965,7 @@ function fantasyTransferCost(rec) {
 // second veto. No pool entry means no injury information, which
 // is not a reason to drop a player — they stay available.
 function fantasyAvailable(name) {
-  var entry = POOL[name];
+  var entry = POOL[nameKey(name)];
   if (!entry) return true;
   return !entryRuledOut(entry);
 }
@@ -1969,7 +1975,7 @@ function fantasySquadEntries() {
   // ruled out or missing from the pool is zero and
   // unavailable, mirror of fantasy.suggest_transfers.
   return FSTATE.squad.map(function (s) {
-    var entry = POOL[s.name];
+    var entry = POOL[nameKey(s.name)];
     var available = Boolean(entry) && fantasyAvailable(s.name);
     return {
       name: s.name, pos: s.position, team: s.team,
@@ -2025,8 +2031,8 @@ function fantasyBestTotal(entries) {
     if (!feasible) return;
     (function product(idx, cur) {
       if (idx === pools.length) {
-        var clubs = {};
-        var total = 0, captain = 0;
+        var clubs = Object.create(null);
+        var total = 0, captain = -Infinity;
         cur.forEach(function (e) {
           if (e.team && e.team !== "?") {
             clubs[clubKey(e.team)] = (clubs[clubKey(e.team)] || 0) + 1;
@@ -2092,7 +2098,7 @@ function fantasyAutoXi(rec, chooseFormation) {
 function fantasyEnsureXi(rec) {
   var counts = F_FORMATIONS[rec.formation] || F_FORMATIONS["4-3-3"];
   if (!Array.isArray(rec.xi)) rec.xi = [];
-  var inSquad = {};
+  var inSquad = Object.create(null);
   FSTATE.squad.forEach(function (s) { inSquad[s.name] = s; });
   var ok = rec.xi.length === 11 && rec.xi.every(function (n) { return inSquad[n]; });
   if (ok) {
@@ -2141,10 +2147,10 @@ function fantasyXiTotal(rec) {
 function fantasyDoTransfer(rec, outName, inName) {
   var out = null;
   FSTATE.squad.forEach(function (s) { if (s.name === outName) out = s; });
-  var entry = POOL[inName];
+  var entry = POOL[nameKey(inName)];
   if (!out || !entry) return "Transfer not possible.";
   if (entry.position !== out.position) return "Transfers are like for like — pick a " + out.position + ".";
-  if (FSTATE.squad.some(function (s) { return s.name === inName; })) return inName + " is already in your squad.";
+  if (FSTATE.squad.some(function (s) { return nameKey(s.name) === nameKey(inName); })) return inName + " is already in your squad.";
   // The suggestion list never offers a ruled-out player; the
   // manual path could still transfer one in from an older
   // pool that carried him.
@@ -2181,7 +2187,7 @@ function fantasyUndoTransfer(rec, index) {
   if (FSTATE.squad.some(function (s) { return s.name === t.out; })) {
     return t.out + " is already back in your squad.";
   }
-  var entry = POOL[t.out];
+  var entry = POOL[nameKey(t.out)];
   // The outgoing player may have no pool entry any more (no
   // fixture this matchday); restore from the transfer record
   // itself — the squad entry only needs name, position, team.
@@ -2211,12 +2217,12 @@ function fantasySuggestions(rec) {
   // who is not in the squad and projects higher. Mirrors
   // fantasy.suggest_transfers in Python, including the
   // stage per-club cap (a candidate past it is skipped).
-  var inSquad = {};
-  FSTATE.squad.forEach(function (s) { inSquad[s.name] = true; });
+  var inSquad = Object.create(null);
+  FSTATE.squad.forEach(function (s) { inSquad[nameKey(s.name)] = true; });
   // Projected points per XI starter (ruled out or missing is
   // zero), for the captain effect below.
   function xiPointsOf(name) {
-    var entry = POOL[name];
+    var entry = POOL[nameKey(name)];
     if (!entry) return 0;
     if (entryRuledOut(entry)) return 0;
     var pts = fantasyPoolPoints(name);
@@ -2226,7 +2232,7 @@ function fantasySuggestions(rec) {
   var exactBefore = fantasyBestTotal(squadEntries);
   var out = [];
   rec.xi.forEach(function (name) {
-    var mine = POOL[name];
+    var mine = POOL[nameKey(name)];
     // The pool excludes OUT players, so a starter with no pool
     // entry is the one who most needs replacing: he projects
     // zero, and his position comes from the squad entry.
@@ -2239,7 +2245,7 @@ function fantasySuggestions(rec) {
     var pos = mine ? mine.position : squadEntry.position;
     var outPoints = mine && !entryRuledOut(mine)
       ? (fantasyPoolPoints(name) || 0) : 0;
-    var clubs = {};
+    var clubs = Object.create(null);
     FSTATE.squad.forEach(function (s) {
       if (s.name === name) return;
       if (!s.team || s.team === "?") return;
@@ -2247,7 +2253,7 @@ function fantasySuggestions(rec) {
     });
     var candidates = [];
     (DATA.players || []).forEach(function (p) {
-      if (inSquad[p.player] || p.position !== pos) return;
+      if (inSquad[nameKey(p.player)] || p.position !== pos) return;
       if (p.team && p.team !== "?" &&
           (clubs[clubKey(p.team)] || 0) >= fMaxPerClub()) return;
       if (typeof p.expected_points !== "number" ||
@@ -2282,7 +2288,7 @@ function fantasySuggestions(rec) {
       FSTATE.squad.forEach(function (q) {
         if (q.name === n && !s) s = q;
       });
-      var p = (POOL[n] && POOL[n].position) ||
+      var p = (POOL[nameKey(n)] && POOL[nameKey(n)].position) ||
         (s && s.position);
       if (xiCounts[p] != null) xiCounts[p] += 1;
     });
@@ -2306,7 +2312,7 @@ function fantasySuggestions(rec) {
     var baseline = outPoints, benchAlt = null;
     FSTATE.squad.forEach(function (s) {
       if (rec.xi.indexOf(s.name) !== -1) return;
-      var entry = POOL[s.name];
+      var entry = POOL[nameKey(s.name)];
       if (!entry || !benchCanCover(entry.position)) return;
       // Ruled-out bench cover is not cover.
       if (entryRuledOut(entry)) return;
@@ -2357,7 +2363,7 @@ function fantasySuggestions(rec) {
   // One suggestion per incoming player (mirror of
   // fantasy.suggest_transfers): the same signing headed the
   // list once per starter he could replace.
-  var seenIn = {}, seenOut = {};
+  var seenIn = Object.create(null), seenOut = Object.create(null);
   out = out.filter(function (s) {
     var key = s.in + "|" + s.inTeam;
     if (seenIn[key] || seenOut[s.out]) return false;
@@ -2404,7 +2410,7 @@ function fantasyBestCaptains(rec) {
     (DATA.matchday_dates && DATA.matchday_dates.tue);
   if (!first) return null;
   function dayOf(name) {
-    var entry = POOL[name];
+    var entry = POOL[nameKey(name)];
     if (!entry || !entry.fixture_date) return null;
     if (entry.fixture_date === first) return "tue";
     // Any later date is the second captain day: the opening
@@ -2478,7 +2484,7 @@ function renderFantasyMatchday() {
     if (!s) return;
     var pts = fantasyPoolPoints(name);
     var benchSame = bench.filter(function (b) { return b.position === s.position; });
-    var entry = POOL[name];
+    var entry = POOL[nameKey(name)];
     html += "<li><span class='xpos'>" + esc(s.position) + "</span>" +
       "<span><span class='xname'>" + esc(name) + "</span>" + injuryBadge(entry) + injuryDetail(entry) +
       (name === rec.captainTue ? " <span class='cap-tag'>C · " + nights.firstShort + "</span>" : "") +
@@ -2490,7 +2496,7 @@ function renderFantasyMatchday() {
         " with a bench player'><option value=''>Swap with bench…</option>" +
         benchSame.map(function (b) {
           var bpts = fantasyPoolPoints(b.name);
-          var bEntry = POOL[b.name];
+          var bEntry = POOL[nameKey(b.name)];
           // Escaped like every other data.json field: a
           // markup-bearing injury_status broke out of the
           // option and rendered as live HTML.
@@ -2507,7 +2513,7 @@ function renderFantasyMatchday() {
 
   // Captains.
   function capOption(n, selected) {
-    var entry = POOL[n];
+    var entry = POOL[nameKey(n)];
     var status = entry && entry.injury_status ? " · " + esc(entry.injury_status) : "";
     return "<option value='" + esc(n) + "'" + (selected ? " selected" : "") + ">" + esc(n) + status + "</option>";
   }
@@ -2632,7 +2638,7 @@ function renderFantasyMatchday() {
     squad.forEach(function (s) { if (s.name === outName) out = s; });
     var cands = (DATA.players || []).filter(function (p) {
       return out && p.position === out.position &&
-        !squad.some(function (s) { return s.name === p.player; });
+        !squad.some(function (s) { return nameKey(s.name) === nameKey(p.player); });
     });
     cands.sort(function (a, b) { return b.expected_points - a.expected_points; });
     var outPts = out ? (fantasyPoolPoints(out.name) || 0) : 0;
@@ -2863,14 +2869,16 @@ fetch("data.json?v=" + Date.now())
     // (docs/ucl-fantasy-team.json, same shape as localStorage)
     // is used as the starting state when it exists — that is the
     // manual sync step; a missing file is normal and ignored.
-    (DATA.players || []).forEach(function (p) { POOL[p.player] = p; });
+    (DATA.players || []).forEach(function (p) {
+      if (p && nameKey(p.player)) POOL[nameKey(p.player)] = p;
+    });
     // Ruled-out players are excluded from the pool by design, but
     // the squad/XI lookups still need their injury flag — add them
     // as stubs with no points, so badges render, auto-XI skips
     // them, and undo-transfer can still restore their position.
     (DATA.ruled_out || []).forEach(function (r) {
-      if (!POOL[r.player]) {
-        POOL[r.player] = {
+      if (r && nameKey(r.player) && !POOL[nameKey(r.player)]) {
+        POOL[nameKey(r.player)] = {
           player: r.player, position: r.position, team: r.team,
           expected_points: null, injury_status: r.status || "OUT",
           injury_detail: r.detail,
