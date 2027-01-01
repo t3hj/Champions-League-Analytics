@@ -255,6 +255,15 @@ class DashboardRound26Test(unittest.TestCase):
                       self.html)
         self.assertIn("rec.captainWed = byDay.wed.name", self.html)
 
+    def test_second_night_captain_must_be_yet_to_play(self):
+        # A stored second-night captain whose fixture
+        # is on the first night promised a switch UEFA
+        # does not allow, priced into the switched
+        # total; a one-night matchday has no switch.
+        self.assertIn(
+            "wedEntry.fixture_date <= dates[0]", self.html)
+        self.assertIn("dates.length < 2", self.html)
+
     def test_manual_transfer_cannot_buy_a_ruled_out_player(self):
         self.assertIn("is ruled out this matchday", self.html)
 
