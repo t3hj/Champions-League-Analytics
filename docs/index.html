@@ -1112,6 +1112,15 @@ function fantasyLoad() {
         return t && typeof t.out === "string" &&
           typeof t.in === "string";
       });
+      // A hand-edited "Wildcard chip"/"wild-card" is the
+      // chip, as in fantasy.py; dropping it charged the
+      // chip week four points a transfer.
+      if (typeof rec.chip === "string") {
+        var chipText = rec.chip.toLowerCase()
+          .replace(/[^a-z]/g, "")
+          .replace(/^chip/, "").replace(/chip$/, "");
+        rec.chip = chipText === "wc" ? "wildcard" : chipText;
+      }
       if (["wildcard", "limitless"].indexOf(rec.chip) === -1) {
         rec.chip = null;
       }
@@ -1125,7 +1134,8 @@ function fantasyLoad() {
       // it silently fell back to 4-3-3 on every render.
       if (typeof rec.formation === "string") {
         var ftext = rec.formation.trim()
-          .replace(/[\u2010-\u2014/.]/g, "-")
+          .replace(/^[()[\]]+|[()[\]]+$/g, "")
+          .replace(/[\u2010-\u2014/.:,_|]/g, "-")
           .replace(/-/g, " ").replace(/\s+/g, "-");
         if (!F_FORMATIONS[ftext]) {
           var fdigits = ftext.replace(/-/g, "");

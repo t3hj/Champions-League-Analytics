@@ -142,8 +142,11 @@ def canonical_formation(formation):
     compact "4231" reads as 4-2-3-1 and "4421" stays unknown."""
     if not isinstance(formation, str):
         return None
-    text = formation.strip()
-    for dash in "\u2010\u2011\u2012\u2013\u2014/.":
+    # Bracketed and colon/comma/underscore/pipe-separated
+    # copies ("(4-3-3)", "4:3:3", "4_3_3") are the same
+    # shape beside the en-dash and slash forms.
+    text = formation.strip().strip("()[]")
+    for dash in "\u2010\u2011\u2012\u2013\u2014/.:,_|":
         text = text.replace(dash, "-")
     text = "-".join(text.replace("-", " ").split())
     if text in FORMATIONS:

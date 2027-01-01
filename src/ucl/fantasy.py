@@ -30,6 +30,8 @@ versioned JSON object (see the "My UCL Fantasy team" section of the
 README for the state shape and the sync plan).
 """
 
+import re
+
 from .models import canonical_id, club_key, name_key
 from .points import canonical_position as _canonical_position
 from .xi import FORMATIONS, canonical_formation
@@ -81,11 +83,18 @@ def _count(value):
 def _chip(value):
     # "wild-card" and "wild card" are the Wildcard: exact
     # matching charged four points a transfer for a chip
-    # week and banked a free transfer after it.
+    # week and banked a free transfer after it. The label
+    # forms a manager writes in notes ("Wildcard chip",
+    # "limitless!", "chip: wildcard") did the same.
     if not isinstance(value, str):
         return None
-    return value.strip().lower().replace("-", "").replace("_", "") \
-        .replace(" ", "")
+    text = re.sub(r"[^a-z]", "", value.lower())
+    for prefix in ("chip",):
+        if text.startswith(prefix):
+            text = text[len(prefix):]
+    if text.endswith("chip"):
+        text = text[:-4]
+    return {"wc": "wildcard"}.get(text, text)
 
 
 def _players(rows):

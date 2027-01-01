@@ -621,6 +621,12 @@ class TestIdentitySpellings(unittest.TestCase):
     def test_chip_spellings_are_the_chip(self):
         self.assertEqual(transfer_cost(5, 2, "wild-card"), 0)
         self.assertEqual(transfer_cost(5, 2, "Wild Card"), 0)
+        for spelling in ("Wildcard chip", "chip: wildcard",
+                         "wildcard.", "WC", "Limitless chip",
+                         "limitless!"):
+            self.assertEqual(
+                transfer_cost(5, 2, spelling), 0, spelling)
+        self.assertEqual(transfer_cost(5, 2, "bench boost"), 12)
         self.assertEqual(free_transfers(
             {"chip": "wild_card", "transfers_used": 0,
              "free_available": 2}), 2)
