@@ -85,6 +85,18 @@ FORMATIONS = {
             ("F", 18, 22), ("F", 50, 14), ("F", 82, 22),
         ],
     },
+    # 4-5-1 is a legal label in its own right: the counts
+    # matched 4-2-3-1, but validate_xi/best_xi rejected
+    # the name a manager actually picks as unknown.
+    "4-5-1": {
+        "G": 1, "D": 4, "M": 5, "F": 1,
+        "slots": [
+            ("G", 50, 92),
+            ("D", 15, 72), ("D", 38, 76), ("D", 62, 76), ("D", 85, 72),
+            ("M", 10, 52), ("M", 30, 46), ("M", 50, 50), ("M", 70, 46), ("M", 90, 52),
+            ("F", 50, 14),
+        ],
+    },
     "5-3-2": {
         "G": 1, "D": 5, "M": 3, "F": 2,
         "slots": [

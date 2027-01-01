@@ -1036,5 +1036,15 @@ class TestPickRobustness(unittest.TestCase):
                          ["Star", "Other"])
 
 
+class TestFourFiveOne(unittest.TestCase):
+    def test_451_is_a_legal_formation(self):
+        self.assertIn("4-5-1", FORMATIONS)
+        spec = FORMATIONS["4-5-1"]
+        self.assertEqual(
+            (spec["G"], spec["D"], spec["M"], spec["F"]),
+            (1, 4, 5, 1))
+        self.assertEqual(len(spec["slots"]), 11)
+
+
 if __name__ == "__main__":
     unittest.main()
