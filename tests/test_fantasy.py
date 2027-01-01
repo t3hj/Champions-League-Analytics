@@ -238,7 +238,24 @@ class TestSuggestions(unittest.TestCase):
                        "personal leave of absence",
                        "departed for Chelsea",
                        "joined Chelsea on loan",
-                       "return date unknown", "back next week"):
+                       "return date unknown", "back next week",
+                       # No-part/sidelines/absence spellings,
+                       # a failed medical, a cancelled
+                       # contract and any suspension were
+                       # suggested beside "will not feature".
+                       "won't play", "will not be available",
+                       "on the sidelines",
+                       "no timeline for return",
+                       "return date tbc", "long-term absence",
+                       "absence", "will sit out",
+                       "not in travelling squad",
+                       "deregistered", "contract cancelled",
+                       "will play no part",
+                       "medically ruled out",
+                       "not cleared to play", "failed medical",
+                       "two match suspension",
+                       "yellow card suspension",
+                       "suspension starts now"):
             pool = base + [{"player": "Star", "position": "F",
                             "team": "Chelsea",
                             "expected_points": 9.0,
@@ -266,6 +283,20 @@ class TestSuggestions(unittest.TestCase):
                               # suffix vetoed a fit player.
                               ("one yellow from ban", False),
                               ("close to a ban", False),
+                              # Just back / cleared / return
+                              # from suspension were vetoed by
+                              # the INJURY/SUSPENSION suffix;
+                              # fit despite a knock was a
+                              # doubt beside available.
+                              ("cleared of injury", False),
+                              ("return from suspension", False),
+                              ("fit despite knock", False),
+                              ("available despite knock", False),
+                              ("just back from injury", True),
+                              ("game-time decision", True),
+                              ("will be assessed", True),
+                              ("late decision", True),
+                              ("first game back", True),
                               ("questionable", True),
                               ("limited minutes", True),
                               ("rotation risk", True),

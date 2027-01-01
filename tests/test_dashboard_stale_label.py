@@ -68,8 +68,17 @@ class StaleLabelTest(unittest.TestCase):
         self.assertNotIn('" · " + entry.injury_status', self.html)
 
     def test_swap_pool_never_offers_a_ruled_out_player(self):
-        self.assertIn('a.injury_status !== "OUT"', self.html)
-        self.assertIn('a.injury_status !== "SUSPENDED"', self.html)
+        # The dashboard only read exact OUT/SUSPENDED, so an
+        # "injured"/"will not feature"/"two match
+        # suspension" player in a stale pool was offered as
+        # the swap/suggestion beside the Python veto; the
+        # classification now mirrors suggest_transfers.
+        self.assertIn("!entryRuledOut(a)", self.html)
+        self.assertIn("function entryRuledOut(entry)", self.html)
+        self.assertIn("function entryDoubt(entry)", self.html)
+        self.assertIn('"WILL NOT FEATURE"', self.html)
+        self.assertIn("entryDoubt(best)", self.html)
+        self.assertNotIn('a.injury_status !== "OUT"', self.html)
 
     def test_doubt_discount_is_not_applied_twice(self):
         # rank_players already discounts DOUBT projections before
@@ -191,7 +200,9 @@ class DashboardControlsLabelTest(unittest.TestCase):
         html = INDEX.read_text(encoding="utf-8")
         self.assertIn("seenNames[nameKey(row.name)]", html)
         self.assertIn("rec.freeAvailable = F_FREE_TRANSFERS", html)
-        self.assertIn("suspended === true", html)
+        # Ruled-out reads every spelling, not only a
+        # discipline flag of exactly true.
+        self.assertIn("!entryRuledOut(entry)", html)
 
 
 if __name__ == "__main__":
