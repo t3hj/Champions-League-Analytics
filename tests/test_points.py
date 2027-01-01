@@ -154,9 +154,20 @@ class TestCorruptCounts(unittest.TestCase):
 
     def test_position_aliases_price_as_their_position(self):
         stats = {"appearances": 1, "starts": 1, "clean_sheets": 1}
-        for pos in ("G", " g ", "GK"):
+        for pos in ("G", " g ", "GK", "Goalkeeper"):
             total, breakdown = fantasy_points(stats, pos)
             self.assertEqual(breakdown["clean sheets"], 4, pos)
+
+    def test_full_position_names_price_as_their_position(self):
+        stats = {"appearances": 1, "starts": 1, "goals": 1,
+                 "clean_sheets": 1}
+        for pos, goals, clean in (("Defender", 6, 4),
+                                  ("Midfielder", 5, 1),
+                                  ("Forward", 4, 0), ("ST", 4, 0)):
+            _, breakdown = fantasy_points(stats, pos)
+            self.assertEqual(breakdown["goals"], goals, pos)
+            self.assertEqual(
+                breakdown.get("clean sheets", 0), clean, pos)
 
     def test_per_90_corrupt_is_none_not_infinite(self):
         self.assertIsNone(PlayerSeasonStats(

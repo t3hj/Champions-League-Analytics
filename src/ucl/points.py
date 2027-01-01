@@ -136,7 +136,13 @@ def fantasy_points(stats, position):
     action to its points, so the numbers can be checked.
     """
     pos = position.strip().upper() if isinstance(position, str) else ""
-    pos = {"GK": "G", "DEF": "D", "MID": "M", "FWD": "F"}.get(pos, pos)
+    # Full position names are the same position: a
+    # "Goalkeeper" scored no clean-sheet or goal points here
+    # while the projection and squad rules priced him as a G,
+    # and an "ST" forward likewise scored as no position.
+    pos = {"GK": "G", "GOALKEEPER": "G", "DEF": "D",
+           "DEFENDER": "D", "MID": "M", "MIDFIELDER": "M",
+           "FWD": "F", "FORWARD": "F", "ST": "F"}.get(pos, pos)
     if not isinstance(stats, dict):
         stats = {}
     # A UCL season is at most 17 matches; a corrupt

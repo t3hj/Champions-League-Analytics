@@ -98,7 +98,10 @@ def uefa_position(player):
     return {"G": "G", "GK": "G", "GOALKEEPER": "G",
             "D": "D", "DEF": "D", "DEFENDER": "D",
             "M": "M", "MID": "M", "MIDFIELDER": "M",
-            "F": "F", "FWD": "F", "FORWARD": "F"}.get(position)
+            # ST is a forward in the squad rules; reading it
+            # as no position here dropped him from the XI.
+            "F": "F", "FWD": "F", "FORWARD": "F",
+            "ST": "F"}.get(position)
 
 
 def _clamp(value, low, high):
