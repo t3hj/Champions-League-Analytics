@@ -14,6 +14,8 @@ players are excluded from the stat checker, watch list and
 projections.
 """
 
+import re
+
 from .models import canonical_id, fixture_key
 
 LEAGUE_PHASE_MATCHES = 8
@@ -119,6 +121,17 @@ _ROUND_ALIASES = {
     "semifinals": "semi-final",
     "semi final": "semi-final",
     "last 16": "round of 16",
+    # "Play-off Round" on one leg and "Play-offs" on the
+    # other split the tie the same way, and a "Finals" /
+    # "Grand Final" loser stayed active because only the
+    # exact word "final" counted as one match.
+    "play off round": "play-offs",
+    "playoffs round": "play-offs",
+    "knockout play off round": "play-offs",
+    "knockout playoffs round": "play-offs",
+    "round of 16 play offs": "play-offs",
+    "finals": "final",
+    "grand final": "final",
 }
 
 
@@ -132,8 +145,14 @@ def _round_name(value):
     # own "League Stage" counted as a knockout round.
     name = " ".join(
         str(value).replace("-", " ").split()).casefold()
+    # A matchday suffix is not a round: "League Phase
+    # Matchday 1" counted as a knockout tie, and two such
+    # meetings eliminated the loser of a league game. The
+    # old group stage is not a knockout round either.
+    name = re.sub(r"\s+(?:matchday|md)\s*\d+$", "", name)
     for prefix in ("uefa champions league ",
-                   "champions league ", "uefa "):
+                   "champions league ", "european cup ",
+                   "ucl ", "uefa "):
         if name.startswith(prefix):
             name = name[len(prefix):]
             break
@@ -151,7 +170,8 @@ def _knockout_ties(store, team_id):
         # Round names arrive with feed casing/spacing: a
         # lowercase "league phase" counted as a knockout tie
         # and eliminated the loser of a league match.
-        and _round_name(m["round"]) not in ("", "league phase")
+        and _round_name(m["round"]) not in (
+            "", "league phase", "group stage")
         and isinstance(m.get("state"), str)
         and m["state"].strip().lower() == "post"
         and m.get("home_id") is not None

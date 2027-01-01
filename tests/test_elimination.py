@@ -301,6 +301,31 @@ class TestTableIntegrity(unittest.TestCase):
         self.assertEqual(
             team_status(_FakeStore(rows, legs), 1)[0], "active")
 
+    def test_playoff_round_and_final_spellings(self):
+        rows = self._rows()
+        def leg(espn_id, round_name, home, away, hs, as_):
+            return {"espn_id": espn_id, "round": round_name,
+                    "state": "post", "home_id": home,
+                    "away_id": away, "home_score": hs,
+                    "away_score": as_, "date": "2027-04-01"}
+        legs = [leg("a", "Play-off Round", 1, 2, 0, 1),
+                leg("b", "Knockout Play-offs", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+        for name in ("Finals", "Grand Final", "UCL Final",
+                     "European Cup Final"):
+            legs = [leg("a", name, 1, 2, 0, 1)]
+            self.assertEqual(
+                team_status(_FakeStore(rows, legs), 1)[0],
+                "eliminated", name)
+        for name in ("League Phase Matchday 1", "Group Stage"):
+            legs = [leg("a", name, 1, 2, 0, 1),
+                    leg("b", name, 2, 1, 1, 0)]
+            self.assertEqual(
+                team_status(_FakeStore(rows, legs), 1)[0],
+                "active", name)
+
 
 if __name__ == "__main__":
     unittest.main()
