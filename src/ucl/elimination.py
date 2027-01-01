@@ -219,28 +219,62 @@ def _round_name(value):
     # tail is not a venue and keeps its own name, and a
     # quarter/semi-final venue is left alone.
     raw = str(value).strip()
+    # The venue suffix was only read after the final:
+    # "Quarter-final - Emirates" beside "Quarter-final"
+    # split the tie so the loser stayed active, and
+    # "League Phase - Wembley" counted as a knockout
+    # round that eliminated the loser of a league game.
+    # The slash/pipe/at/bullet separators ("Final /
+    # Wembley") and a year after the bracket ("Final
+    # (Wembley) 2027") hid the final the same way. A
+    # replay or third-place tail is not a venue, and a
+    # final tail after another round ("Play-offs -
+    # Final") is that round's own final, not a venue.
+    _head = (
+        r"(?:quarter[ -]?finals?|semi[ -]?finals?"
+        r"|round\s+of\s+(?:16|sixteen)|last\s+(?:16|sixteen)"
+        r"|r16|ro16|qf|sf|last\s+[48]"
+        r"|(?:knockout\s+(?:phase\s+|stage\s+|round\s+)?)?"
+        r"play[ -]?offs?(?:\s+round)?"
+        r"|league\s+(?:phase|stage)|regular\s+season"
+        r"|group\s+(?:stage|phase))")
+    _final_head = (
+        r"(?<!quarter[ -])(?<!semi[ -])"
+        r"(?:grand\s+)?finals?(?:\s+match)?")
     venue = re.search(
-        r"(?i)(?<!quarter[ -])(?<!semi[ -])"
-        r"\b(?:grand\s+)?finals?\b"
-        r"(?:\s+match)?(?:\s+\d{4})?"
-        r"\s*(?:[-–—:,(\[]|\bat\b|\bin\b)\s*"
-        r"(?!\s*(?:replay|leg|match|game|tie|round|stage|"
-        r"group|league|play)\b)"
-        r"[^)\]]*[A-Za-zÀ-ÿ][^)\]]*[)\]]?\s*$", raw)
+        r"(?i)\b(" + _head
+        + r"(?:\s+(?:1st|2nd|first|second|return|home"
+        r"|away)\s+(?:leg|match|game|fixture))?"
+        r"(?:\s+\d{4})?)"
+        r"\s*(?:[-–—:,(\[/|@•·]|\bat\b|\bin\b)\s*"
+        r"(?!\s*(?:replay|third|bronze|consolation"
+        r"|grand\s+final|final)\b)"
+        r"[^)\]]*[A-Za-zÀ-ÿ][^)\]]*[)\]]?"
+        r"(?:\s+\d{4})?\s*$", raw)
+    if not venue:
+        venue = re.search(
+            r"(?i)\b(" + _final_head + r"(?:\s+\d{4})?)"
+            r"\s*(?:[-–—:,(\[/|@•·]|\bat\b|\bin\b)\s*"
+            r"(?!\s*(?:replay|third|bronze|consolation|leg"
+            r"|match|game|tie|round|stage|group|league"
+            r"|play)\b)"
+            r"[^)\]]*[A-Za-zÀ-ÿ][^)\]]*[)\]]?"
+            r"(?:\s+\d{4})?\s*$", raw)
     if not venue:
         # The bare stadium spelling is the same suffix
         # with no separator: "Final Wembley Stadium" and
         # "Champions League Final Puskas Arena" read as
-        # two-legged rounds beside the separated forms.
+        # two-legged rounds beside the separated forms,
+        # and "Quarter-final Emirates Stadium" split
+        # its tie from the plain other leg.
         venue = re.search(
-            r"(?i)(?<!quarter[ -])(?<!semi[ -])"
-            r"\b(?:grand\s+)?finals?\b"
-            r"(?:\s+match)?(?:\s+\d{4})?"
+            r"(?i)\b((?:" + _head + r"|" + _final_head
+            + r")(?:\s+\d{4})?)"
             r"\s+(?:[A-Za-zÀ-ÿ'’.-]+\s+){0,3}"
             r"(?:stadium|arena|park|dome|ground|centre|"
             r"center)\s*$", raw)
     if venue:
-        raw = raw[:venue.start()] + "Final"
+        raw = raw[:venue.start()] + venue.group(1)
     name = " ".join(
         re.sub(r"[,()\[\]:.!?]", " ",
                raw.replace("-", " ")
