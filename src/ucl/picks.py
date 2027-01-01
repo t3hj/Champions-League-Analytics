@@ -1,7 +1,7 @@
 """Weekly players-to-watch list: the highest projected scorers for
 the coming gameweek, with a one-line reason each."""
 
-from .models import canonical_id
+from .models import canonical_id, plain_number
 from .project import rank_players
 
 
@@ -45,17 +45,11 @@ def watch_list(store, limit=10):
             return _count_value(stats.get(key))
 
         def _count_value(raw):
-            import math
-
-            if isinstance(raw, bool):
-                return 0
-            try:
-                value = float(raw or 0)
-            except (TypeError, ValueError, OverflowError):
-                return 0
             # An infinite count crashed int() and took the
-            # whole watch list with it.
-            return (int(value) if math.isfinite(value)
+            # whole watch list with it; "1_0" goals put a
+            # ten-goal reason on a player who scored none.
+            value = plain_number(raw)
+            return (int(value) if value is not None
                     and value > 0 and value.is_integer() else 0)
 
         goals = _count("goals")
