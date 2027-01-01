@@ -229,19 +229,26 @@ def _round_name(value):
     # beside its digit twin.
     # "Leg 1 of 2" and the "return leg" are the same leg
     # suffix again: each split the tie from its other
-    # leg and the loser stayed active.
+    # leg and the loser stayed active. The tie word and
+    # the match/game spellings of a leg ("Quarter-final
+    # tie", "first match", "match 2") split it the same
+    # way, and a "Group stage tie" counted as knockout.
+    name = re.sub(r"\s+ties?$", "", name)
     name = re.sub(
-        r"\s+(?:(?:1st|2nd|first|second|return)\s+leg"
-        r"|leg\s*(?:[12]|one|two))"
+        r"\s+(?:(?:1st|2nd|first|second|return)"
+        r"\s+(?:leg|match|game)"
+        r"|(?:leg|match|game)\s*(?:[12]|one|two))"
         r"(?:\s+of\s+(?:2|two))?$",
         "", name)
+    name = re.sub(r"\s+ties?$", "", name)
     # The same leg written first ("1st Leg Quarter-final",
     # "Leg 1: Quarter-final") split the tie from its other
     # leg, and a dated final ("Final 2027") read as a
     # two-legged round whose loser stayed active.
     name = re.sub(
-        r"^(?:(?:1st|2nd|first|second|return)\s+leg"
-        r"|leg\s*(?:[12]|one|two))"
+        r"^(?:(?:1st|2nd|first|second|return)"
+        r"\s+(?:leg|match|game)"
+        r"|(?:leg|match|game)\s*(?:[12]|one|two))"
         r"(?:\s+of\s+(?:2|two))?"
         r"\s*[:\-]?\s+", "", name)
     if re.fullmatch(r"(?:matchday|md)\s*\d+", name):
