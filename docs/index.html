@@ -1579,10 +1579,14 @@ function validateFantasyState(parsed) {
       if (row && typeof row === "object") {
         row.position = posKey(row.position);
       }
+      /* A blank or invisible-only name is nobody: it loaded
+         as a squad player, counted towards the fifteen and
+         could start, beside Python's no-name error. A
+         blank team is the same corrupt row. */
       if (!row || typeof row !== "object" ||
-          typeof row.name !== "string" || !row.name ||
+          typeof row.name !== "string" || !nameKey(row.name) ||
           ["G", "D", "M", "F"].indexOf(row.position) === -1 ||
-          typeof row.team !== "string" || !row.team ||
+          typeof row.team !== "string" || !row.team.trim() ||
           seenNames[nameKey(row.name)]) return false;
       seenNames[nameKey(row.name)] = true;
       return true;
@@ -1706,6 +1710,21 @@ function validateFantasyState(parsed) {
           Math.floor(rec.freeAvailable) !== rec.freeAvailable ||
           rec.freeAvailable < 0 || rec.freeAvailable > 5)) {
         rec.freeAvailable = F_FREE_TRANSFERS;
+      }
+      /* The stage allowance is not a stored choice: a
+         league record carrying null (unlimited) or five
+         free transfers priced every move free and banked
+         a phantom rollover, beside the league 2 + 1 the
+         Python rules give. Knockout records take their
+         stage allowance, as the current-matchday path
+         already corrected. */
+      var allowance = fFreeAllowance(Number(md));
+      if (allowance !== undefined) {
+        rec.freeAvailable = allowance;
+      } else if (rec.freeAvailable === null) {
+        rec.freeAvailable = F_FREE_TRANSFERS;
+      } else if (rec.freeAvailable > F_FREE_TRANSFERS + 1) {
+        rec.freeAvailable = F_FREE_TRANSFERS + 1;
       }
       // A chip recorded on an unlimited matchday could
       // never have been played there; clear it rather
@@ -2091,8 +2110,15 @@ function fantasyTransferCost(rec) {
   if (!rec || typeof rec !== "object") return 0;
   if (rec.chip === "wildcard" || rec.chip === "limitless") return 0;
   if (rec.freeAvailable === null) return 0;
-  var free = typeof rec.freeAvailable === "number" &&
-    isFinite(rec.freeAvailable) ? rec.freeAvailable : F_FREE_TRANSFERS;
+  /* Mirror of fantasy.transfer_cost: a corrupt allowance
+     prices at zero, and no allowance passes the largest
+     stage allowance. A fractional 2.5 charged two points
+     for three transfers, -1 charged four for none, and
+     99 made fifty transfers free. */
+  var free = rec.freeAvailable;
+  if (typeof free !== "number" || !isFinite(free) ||
+      Math.floor(free) !== free || free < 0) return 0;
+  free = Math.min(free, 5);
   var made = Array.isArray(rec.transfers) ? rec.transfers.length : 0;
   return Math.max(0, made - free) * F_EXTRA_COST;
 }
