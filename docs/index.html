@@ -1476,7 +1476,18 @@ function fantasyLoad() {
   try {
     var raw = localStorage.getItem(FKEY);
     if (!raw) return fantasyDefault();
-    var parsed = JSON.parse(raw);
+    return validateFantasyState(JSON.parse(raw));
+  } catch (e) {
+    return fantasyDefault();
+  }
+}
+
+/* One validator for both stored-state doors: the repo file
+   (docs/ucl-fantasy-team.json) was assigned raw, so a
+   hand-edited squad/chip/matchday shape that localStorage
+   loading cleans crashed the render or burned a chip. */
+function validateFantasyState(parsed) {
+  try {
     if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.squad)) return fantasyDefault();
     // Stored state is hand-editable and survives schema
     // changes: corrupt rows crashed the render, and a
@@ -2892,9 +2903,7 @@ fetch("data.json?v=" + Date.now())
     if (fresh) {
       fetch("ucl-fantasy-team.json").then(function (r) { return r.json(); }).then(function (saved) {
         if (saved && saved.version === 1 && Array.isArray(saved.squad)) {
-          FSTATE = saved;
-          if (!FSTATE.chipsUsed) FSTATE.chipsUsed = { wildcard: null, limitless: null };
-          if (!FSTATE.matchdays) FSTATE.matchdays = {};
+          FSTATE = validateFantasyState(saved);
           fantasySave();
           renderFantasy();
         }
