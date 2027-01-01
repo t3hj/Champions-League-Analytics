@@ -210,5 +210,39 @@ class TestCorruptSeededExport(unittest.TestCase):
         problems, _ = check(_payload(xi=xi), now=NOW)
         self.assertTrue(any("captain is not in" in p for p in problems))
 
+    def test_identity_spellings_do_not_bypass_the_guard(self):
+        # Four from one club under four spellings, a table
+        # listing one club twice under two spellings, pool
+        # player_id "01" beside 1, and a ruled-out "01" whose
+        # pool row is 1 all published: the guard keyed on the
+        # raw spelling while the app keys on identity.
+        players = _xi_players()
+        for slot, team in zip(players, ("Arsenal", "arsenal ",
+                                        "Arsenal FC", "ARSENAL")):
+            slot["team"] = team
+        xi = {"formation": "4-3-3", "captain": "Fit Player",
+              "players": players}
+        problems, _ = check(_payload(xi=xi), now=NOW)
+        self.assertTrue(any("max 3 per club" in p for p in problems))
+
+        table = [{"team": f"Team {i}"} for i in range(36)]
+        table[35] = {"team": "team 0 "}
+        problems, _ = check(_payload(table=table), now=NOW)
+        self.assertTrue(any("same team" in p for p in problems))
+
+        pool = [{"player": "A", "player_id": "01",
+                 "expected_points": 5.0},
+                {"player": "A Again", "player_id": 1,
+                 "expected_points": 5.0}]
+        problems, _ = check(_payload(players=pool), now=NOW)
+        self.assertTrue(any("duplicate player_id" in p
+                            for p in problems))
+
+        problems, _ = check(_payload(
+            ruled_out=[{"player": "Fit Player", "player_id": "01"}]),
+            now=NOW)
+        self.assertTrue(any("still in the pool" in p
+                            for p in problems))
+
 if __name__ == "__main__":
     unittest.main()
