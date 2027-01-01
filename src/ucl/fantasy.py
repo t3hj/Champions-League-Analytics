@@ -597,12 +597,31 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "SEASON OVER", "LONG TERM INJURY",
                 "LONG TERM ABSENTEE", "EXPECTED TO MISS",
                 "WILL MISS", "MISSES OUT",
-                "FAILED FITNESS TEST") or status.startswith((
+                "FAILED FITNESS TEST",
+                "OMITTED", "LEFT OUT",
+                "JOINED ANOTHER CLUB",
+                "LEAVING CLUB") or status.startswith((
                     "OUT ", "SUSPENDED ", "BANNED ",
                     "RULED OUT ", "INJURED ", "TORN ",
                     "RUPTURED ", "BROKEN ", "FRACTURED ",
                     "DISLOCATED ")) or status.endswith((
                         " TEAR", " BAN"))
+            # A qualified absence was suggested as the
+            # upgrade beside its bare twin: "unavailable
+            # for selection", "will miss out", "not
+            # selected", "concussion protocol", a named
+            # injury ("head injury") and an operation
+            # still required. Minor/slight/carrying an
+            # injury stay doubts, not rulings-out.
+            ruled = ruled or status.startswith((
+                "UNAVAILABLE ", "WILL MISS ",
+                "NOT SELECTED", "CONCUSSION ")) or (
+                status.endswith((
+                    "OPERATION REQUIRED",
+                    "SURGERY REQUIRED"))) or (
+                status.endswith(" INJURY") and status not in (
+                    "MINOR INJURY", "SLIGHT INJURY",
+                    "CARRYING AN INJURY"))
         if ruled:
             return True
         # A discipline flag under its other names, a
