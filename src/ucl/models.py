@@ -89,6 +89,12 @@ def name_key(value):
         and not 0x2066 <= ord(char) <= 0x2069)
     # The acute accent goes before NFKD, which decomposes it
     # into a space plus a combining mark and splits O'Neil.
+    # deJong/vanDijk are De Jong/Van Dijk with the space
+    # eaten by a feed: split the camel hump before folding.
+    # Two lowercase letters at least: VfL is a club prefix,
+    # not "Vf L".
+    value = re.sub(r"([a-z\u00e0-\u00ff]{2,})([A-Z\u00c0-\u00de])",
+                   r"\1 \2", value)
     folded = "".join(
         _NAME_FOLDS.get(char, char)
         for char in value.lower().replace("\u00b4", ""))
@@ -107,7 +113,23 @@ def name_key(value):
                        "\u00b4", "\u02bb", "\u02b9", "\u2018"):
         plain = plain.replace(apostrophe, "")
     plain = plain.replace(".", "")
-    key = " ".join(plain.split()).casefold()
+    # "Yamal, Lamine" is Lamine Yamal written surname-first,
+    # as feeds and team sheets write him: the comma form
+    # keyed apart and filled a second squad slot.
+    if plain.count(",") == 1:
+        surname, given = plain.split(",", 1)
+        if surname.strip() and given.strip():
+            plain = given + " " + surname
+    plain = plain.replace(",", " ")
+    words = []
+    for word in plain.split():
+        # Jr/Jnr and Sr are Junior/Senior abbreviated, and
+        # St is Saint: "Vinicius Jr", "Paris St Germain" and
+        # "St John" each keyed apart from the long form.
+        words.append({"jr": "junior", "jnr": "junior",
+                      "sr": "senior", "st": "saint"}.get(
+                          word.casefold(), word))
+    key = " ".join(words).casefold()
     return key or None
 
 

@@ -881,3 +881,34 @@ class TestSuggestionPosition(unittest.TestCase):
         out = suggest_transfers(squad, pool, ["A", "B"])
         self.assertEqual([(s["out"], s["in"]) for s in out],
                          [("A", "D"), ("B", "C")])
+
+
+class TestNameSpellingIdentity(unittest.TestCase):
+    def test_junior_comma_and_camel_spellings_are_one_player(self):
+        # "Vinicius Jr" beside "Vinicius Junior", the
+        # surname-first "Yamal, Lamine" and camel-eaten
+        # "deJong" each validated as a second footballer.
+        from ucl.models import club_key, name_key
+
+        self.assertEqual(name_key("Vinicius Jr"),
+                         name_key("Vinícius Júnior"))
+        self.assertEqual(name_key("Yamal, Lamine"),
+                         name_key("Lamine Yamal"))
+        self.assertEqual(name_key("deJong"), name_key("De Jong"))
+        self.assertEqual(name_key("vanDijk"), name_key("Van Dijk"))
+        self.assertEqual(club_key("Paris St Germain"),
+                         club_key("PSG"))
+        squad = (
+            [{"name": "G1", "position": "G", "team": "T1"},
+             {"name": "G2", "position": "G", "team": "T2"}]
+            + [{"name": f"D{i}", "position": "D", "team": f"T{i+3}"}
+               for i in range(5)]
+            + [{"name": f"M{i}", "position": "M", "team": f"T{i+8}"}
+               for i in range(5)]
+            + [{"name": "Vinicius Junior", "position": "F",
+                "team": "T13"},
+               {"name": "Vinicius Jr", "position": "F",
+                "team": "T13"},
+               {"name": "F3", "position": "F", "team": "T14"}])
+        self.assertIn("The squad has a player twice.",
+                      validate_squad(squad))

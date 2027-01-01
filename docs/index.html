@@ -889,7 +889,9 @@ function clubKey(team) {
     kv: 1, de: 1, club: 1, fk: 1, bsc: 1, gnk: 1, vfl: 1,
     tsg: 1, pfc: 1, nk: 1, hnk: 1, ofk: 1, fsv: 1, sv: 1,
     ss: 1, us: 1, rc: 1, ogc: 1 };
-  var folded = key.split(" ").filter(function (w) {
+  var folded = key.split(" ").map(function (w) {
+    return w === "st" ? "saint" : w;
+  }).filter(function (w) {
     return !generic[w];
   }).join(" ") || key;
   var aliases = {
@@ -948,6 +950,29 @@ function clubKey(team) {
   return aliases[folded] || folded;
 }
 
+/* One player however spelled, mirror of models.name_key:
+   "Vinicius Jr", "Yamal, Lamine" and " pedrinho" loaded as
+   second squad players beside their long forms. */
+function nameKey(name) {
+  if (typeof name !== "string") return "";
+  var text = name.replace(/([a-z\u00e0-\u00ff]{2,})([A-Z\u00c0-\u00de])/g, "$1 $2");
+  var key = text.trim().toLowerCase()
+    .replace(/ø/g, "o").replace(/ł/g, "l").replace(/đ/g, "d")
+    .replace(/ß/g, "ss").replace(/æ/g, "ae")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[-_./]/g, " ").replace(/['’`]/g, "")
+    .replace(/\s+/g, " ").trim();
+  var comma = key.split(",");
+  if (comma.length === 2 && comma[0].trim() && comma[1].trim()) {
+    key = comma[1].trim() + " " + comma[0].trim();
+  }
+  return key.replace(/,/g, " ").split(" ").filter(Boolean)
+    .map(function (w) {
+      return { jr: "junior", jnr: "junior", sr: "senior",
+               st: "saint" }[w] || w;
+    }).join(" ");
+}
+
 /* Stored squad positions in any spelling are the same
    position: a hand-edited "GK"/"Left-Back"/"ST" row was
    dropped on load beside its G/D/F twin. */
@@ -1002,8 +1027,8 @@ function fantasyLoad() {
           typeof row.name !== "string" || !row.name ||
           ["G", "D", "M", "F"].indexOf(row.position) === -1 ||
           typeof row.team !== "string" || !row.team ||
-          seenNames[row.name]) return false;
-      seenNames[row.name] = true;
+          seenNames[nameKey(row.name)]) return false;
+      seenNames[nameKey(row.name)] = true;
       return true;
     }).slice(0, 15);
     if (!parsed.chipsUsed || typeof parsed.chipsUsed !== "object" ||
@@ -1089,8 +1114,8 @@ function fantasySquadErrors(squad) {
       errors.push("The squad has a corrupt player row.");
       return;
     }
-    if (names[p.name]) errors.push(p.name + " is in the squad twice.");
-    names[p.name] = true;
+    if (names[nameKey(p.name)]) errors.push(p.name + " is in the squad twice.");
+    names[nameKey(p.name)] = true;
     if (counts[p.position] !== undefined) counts[p.position] += 1;
     else errors.push(p.name + " has unknown position '" + p.position + "'.");
     // "?" is an unknown club, not one big club (mirror of
