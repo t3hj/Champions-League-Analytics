@@ -603,10 +603,14 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
     # found no starter beside squad "Pedrinho" and got no
     # suggestion at all, and the two spellings together
     # suggested his transfer twice. Resolve each XI name to
-    # the squad spelling it names (first unmatched namesake,
-    # as the XI entries below), then dedupe on that.
-    resolved_names = []
+    # the squad player it names (first unmatched namesake)
+    # and dedupe on that player, not the name: two Pedrinhos
+    # starting together collapsed into one XI slot, so the
+    # second namesake never got a suggestion and his points
+    # vanished from the captain baseline.
+    xi_slots = []
     claimed = set()
+    seen_slots = set()
     for raw_name in xi_names:
         if not isinstance(raw_name, str):
             continue
@@ -618,11 +622,16 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
              == _name_key(raw_name)), None)
         if match is not None:
             claimed.add(id(match))
-            resolved_names.append(
-                match.get("name") or match.get("player"))
+            slot = (match.get("name") or match.get("player"),
+                    match)
+            key = ("squad", id(match))
         else:
-            resolved_names.append(raw_name)
-    xi_names = list(dict.fromkeys(resolved_names))
+            slot = (raw_name, None)
+            key = ("name", _name_key(raw_name))
+        if key in seen_slots:
+            continue
+        seen_slots.add(key)
+        xi_slots.append(slot)
 
     # Identity, not name alone: two Pedrinhos at different clubs
     # are two footballers. Keying the pool by name let the second
@@ -1002,26 +1011,19 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
         return max(matches, key=lambda e: (
             not _ruled_out(e), _points(e)))
 
-    # The XI as squad entries (first name match each), so a
-    # same-name bench player still counts as bench cover.
-    xi_entries = []
-    for xi_name in xi_names:
-        match = next(
-            (p for p in squad
-             if (p.get("name") or p.get("player")) == xi_name
-             and p not in xi_entries), None)
-        if match is not None:
-            xi_entries.append(match)
-    # Projected points of every XI starter (ruled out or
-    # missing from the pool is zero), for the captain effect.
-    xi_points = {}
-    for xi_name in xi_names:
-        starter = next(
-            (p for p in squad
-             if (p.get("name") or p.get("player")) == xi_name), None)
+    # The XI as squad entries, so a same-name bench player
+    # still counts as bench cover.
+    xi_entries = [starter for _name, starter in xi_slots
+                  if starter is not None]
+    # Projected points of every XI slot (ruled out or
+    # missing from the pool is zero), for the captain
+    # effect. Keyed by slot, not name: namesakes are two
+    # starters with two projections.
+    xi_points = []
+    for xi_name, starter in xi_slots:
         entry = (_pool_entry_for(starter) if starter is not None
                  else _pool_entry_named(xi_name))
-        xi_points[xi_name] = (
+        xi_points.append(
             0.0 if entry is None or _ruled_out(entry)
             else _points(entry))
 
@@ -1118,10 +1120,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
         exact_mode = False
 
     suggestions = []
-    for name in xi_names:
-        starter = next(
-            (p for p in squad
-             if (p.get("name") or p.get("player")) == name), None)
+    for slot_index, (name, starter) in enumerate(xi_slots):
         mine = (_pool_entry_for(starter) if starter is not None
                 else _pool_entry_named(name))
         if mine is None and starter is None:
@@ -1233,8 +1232,9 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
         # either way, so the signing gains only his excess
         # over the captain the no-transfer XI (bench cover
         # started, if he is the baseline) would field.
-        remaining = [points for xi_name, points in xi_points.items()
-                     if xi_name != name]
+        remaining = [points for index, points
+                     in enumerate(xi_points)
+                     if index != slot_index]
         if exact_mode:
             # A signing who projects no more than the man he
             # replaces cannot raise the re-optimised total
@@ -1286,6 +1286,12 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
                 "baseline_points": baseline,
                 "bench_alternative": bench_name,
                 "captain_gain": round(captain_gain, 2),
+                # Dedupe identity for the outgoing slot:
+                # namesakes share the "out" name but are
+                # two sales. Stripped before returning.
+                "_out_key": (("squad", id(starter))
+                             if starter is not None
+                             else ("name", _name_key(name))),
             }
         )
     # Equal gains sell the weakest starter: the dedupe below
@@ -1305,13 +1311,18 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
     seen_outgoing = set()
     unique = []
     for suggestion in suggestions:
-        key = (("id", suggestion["in_id"]) if suggestion["in_id"]
-               else ("name", suggestion["in"], suggestion["in_team"]))
+        # Id 0 is an id, and a signing spelled two ways
+        # ("Man City"/"Manchester City") is one signing.
+        key = (("id", suggestion["in_id"])
+               if suggestion["in_id"] is not None
+               else ("name", _name_key(suggestion["in"]),
+                     _club_key(suggestion["in_team"])))
         if key in seen_incoming \
-                or suggestion["out"] in seen_outgoing:
+                or suggestion["_out_key"] in seen_outgoing:
             continue
         seen_incoming.add(key)
-        seen_outgoing.add(suggestion["out"])
+        seen_outgoing.add(suggestion["_out_key"])
+        del suggestion["_out_key"]
         unique.append(suggestion)
     limit = _count(limit)
     return unique[:limit] if limit is not None else []
