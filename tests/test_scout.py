@@ -273,6 +273,55 @@ class TestScout(unittest.TestCase):
         self.assertTrue(disc["suspended"])
         self.assertIn("suspended for the next match", disc["risk"])
 
+    def test_discipline_threshold_yellow_after_expiry(self):
+        # Three yellows before the quarter-finals and the
+        # fourth in the semi-final first leg: the tally had
+        # expired, so that is one post-expiry yellow, not a
+        # ban for the second leg. An undated threshold tally
+        # also stops being unconfirmed once his team has
+        # played a semi-final (a pending quarter-final ban
+        # was served in that leg).
+        self.store.upsert_matches([
+            {"espn_id": f"qf{i}", "league": "uefa.champions",
+             "date": "2027-04-14T20:00Z", "home_id": "86",
+             "home_name": "Real Madrid", "home_score": 1,
+             "away_id": "148", "away_name": "PSV Eindhoven",
+             "away_score": 0, "state": "post",
+             "round": "Quarter-finals"} for i in range(8)])
+        self.store.upsert_matches([
+            {"espn_id": "sf1", "league": "uefa.champions",
+             "date": "2027-04-28T20:00Z", "home_id": "86",
+             "home_name": "Real Madrid", "home_score": 1,
+             "away_id": "148", "away_name": "PSV Eindhoven",
+             "away_score": 0, "state": "post",
+             "round": "Semi-finals"}])
+        self.store.upsert_player_stats(
+            "999",
+            {"goals": 0, "assists": 0, "appearances": 13,
+             "minutes": 990, "starts": 11, "recoveries": 1,
+             "clean_sheets": 0, "yellow_cards": 4,
+             "red_cards": 0})
+        for i, day in enumerate(
+                ("2026-10-21", "2026-11-04", "2027-03-10",
+                 "2027-04-28")):
+            self.store.record_player_event(
+                "999", f"ev{i}", day + "T20:00Z", "yellow")
+        self.store.commit()
+        disc = discipline(self.store, "999")
+        self.assertFalse(disc["suspended"])
+        self.assertFalse(disc["ban_unconfirmed"])
+        self.assertIn("expired after the quarter-finals",
+                      disc["risk"])
+        self.store.conn.execute(
+            "DELETE FROM player_match_events "
+            "WHERE espn_id = '999' AND event_type = 'yellow'")
+        self.store.commit()
+        disc = discipline(self.store, "999")
+        self.assertFalse(disc["suspended"])
+        self.assertFalse(disc["ban_unconfirmed"])
+        self.assertIn("expired after the quarter-finals",
+                      disc["risk"])
+
     def test_discipline_unconfirmed_ban_is_flagged(self):
         # Four yellows and a red, but no event records to
         # date them: neither ban can be called served, and
