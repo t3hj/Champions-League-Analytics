@@ -756,6 +756,63 @@ class TestPunctuatedRoundNames(unittest.TestCase):
             team_status(_FakeStore(rows, legs), 1)[0],
             "eliminated")
 
+    def test_venue_suffix_after_any_round(self):
+        from ucl.elimination import _round_name
+
+        # The venue suffix was only read after the final:
+        # "Quarter-final - Emirates" split the tie from
+        # its plain other leg so the loser stayed active,
+        # and "League Phase - Wembley" counted as a
+        # knockout round. The slash/pipe/at/bullet
+        # separators and a year after the bracket hid the
+        # final the same way. A replay, third-place or
+        # play-off-final tail is not a venue.
+        for name, expected in (
+                ("Quarter-final - Emirates Stadium",
+                 "quarter-final"),
+                ("Quarter-final (Emirates)", "quarter-final"),
+                ("Quarter-final 1st leg - Emirates",
+                 "quarter-final"),
+                ("Quarter-final Emirates Stadium",
+                 "quarter-final"),
+                ("Semi-final - Wembley", "semi-final"),
+                ("Round of 16 - Bernabeu", "round of 16"),
+                ("Play-offs - Wembley", "play-offs"),
+                ("League Phase - Wembley", "league phase"),
+                ("Group Stage - Wembley", "group stage"),
+                ("Final / Wembley", "final"),
+                ("Final | Wembley", "final"),
+                ("Final @ Wembley", "final"),
+                ("Final • Wembley", "final"),
+                ("Final (Wembley) 2027", "final"),
+                ("Play-offs - Final", "play offs final"),
+                ("Final - Third place",
+                 "final third place")):
+            self.assertEqual(_round_name(name), expected,
+                             name)
+        rows = [{"espn_id": i, "rank": i, "played": 8,
+                 "points": 10} for i in range(1, 37)]
+
+        def leg(espn_id, round_name, home, away, hs, as_):
+            return {"espn_id": espn_id, "round": round_name,
+                    "state": "post", "home_id": home,
+                    "away_id": away, "home_score": hs,
+                    "away_score": as_, "date": "2027-04-14"}
+
+        legs = [leg("a", "Quarter-final - Emirates", 1, 2,
+                    0, 1),
+                leg("b", "Quarter-final", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+        league = [leg("a", "League Phase - Wembley", 1, 2,
+                      0, 1),
+                  leg("b", "League Phase - Wembley", 2, 1,
+                      1, 0)]
+        self.assertNotEqual(
+            team_status(_FakeStore(rows, league), 1)[0],
+            "eliminated")
+
 
 if __name__ == "__main__":
     unittest.main()
