@@ -125,10 +125,16 @@ class StaleLabelTest(unittest.TestCase):
     def test_swap_pool_tells_same_name_players_apart(self):
         # Name-keying collapsed two same-name players in the
         # swap pool and swapped in the wrong club's player.
-        self.assertIn('return a.player_id != null ? "id:" + a.player_id',
+        # Raw id keying split one man spelled 12 / "012" /
+        # Arabic digits into two pool rows, and id 0 became
+        # no id at all.
+        self.assertIn('var id = canonicalIdKey(a.player_id);',
                       self.html)
-        self.assertIn('String(a.player_id) === pid', self.html)
-        self.assertIn('player_id: alt.player_id || null', self.html)
+        self.assertIn('canonicalIdKey(a.player_id) ===',
+                      self.html)
+        self.assertIn(
+            'player_id: alt.player_id != null ? alt.player_id : null',
+            self.html)
 
     def test_suggestion_for_starter_missing_from_pool(self):
         # The pool excludes OUT players; the injured starter has
@@ -138,6 +144,16 @@ class StaleLabelTest(unittest.TestCase):
         self.assertIn("var baseline = outPoints, benchAlt = null;",
                       self.html)
         self.assertIn("Ruled-out bench cover is not cover.", self.html)
+        # Folded suggestion dedupe, squad-slot formation
+        # count, and the Python projection cap: one signing
+        # spelled two club ways headed the list twice, and
+        # a corrupt 1e308 projection priced infinite gain.
+        self.assertIn(
+            'var key = nameKey(s.in) + "|" + clubKey(s.inTeam);',
+            self.html)
+        self.assertIn("var p = (s && s.position) ||", self.html)
+        self.assertIn(
+            "Math.abs(entry.expected_points) <= 100", self.html)
 
     def test_duplicate_banner_warnings_are_shown_once(self):
         self.assertIn("warnings.indexOf(warning) === index", self.html)
