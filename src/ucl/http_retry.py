@@ -60,6 +60,21 @@ def _backoff_seconds(attempt, response=None):
     return min(2 ** attempt, _MAX_BACKOFF_SECONDS) + random.uniform(0, 0.5)
 
 
+def _status_code(response):
+    """An HTTP status as an int, or None. A float or string
+    spelling (429.0, "500") is the same refusal; read as no
+    status at all, its error body parsed as a successful
+    payload and the refresh ingested the refusal."""
+    status = getattr(response, "status_code", None)
+    if isinstance(status, bool):
+        return None
+    if isinstance(status, float):
+        return int(status) if status.is_integer() else None
+    if isinstance(status, str) and status.strip().isdecimal():
+        return int(status.strip())
+    return status if isinstance(status, int) else None
+
+
 def fetch_json(session, url, params=None, timeout=20, retries=3):
     """GET url and return the parsed JSON body.
 
@@ -88,10 +103,8 @@ def fetch_json(session, url, params=None, timeout=20, retries=3):
                 response = session.get(url, timeout=timeout)
             else:
                 response = session.get(url, params=params, timeout=timeout)
-            status = getattr(response, "status_code", None)
-            if isinstance(status, bool):
-                status = None
-            if isinstance(status, int) and status >= 400:
+            status = _status_code(response)
+            if status is not None and status >= 400:
                 if status not in _RETRYABLE_STATUSES:
                     response.raise_for_status()
                 raise requests.HTTPError(
@@ -101,10 +114,18 @@ def fetch_json(session, url, params=None, timeout=20, retries=3):
             return response.json()
         except (requests.RequestException, ValueError) as exc:
             last_error = exc
-            status = getattr(response, "status_code", None)
+            # A permanent refusal raised by get() itself
+            # carries its response on the exception, not in
+            # the local: reading only the local retried a 403
+            # into the same wall three more times.
+            status = _status_code(response)
+            if status is None:
+                status = _status_code(
+                    getattr(exc, "response", None))
+                if status is not None:
+                    response = exc.response
             if (
-                isinstance(status, int)
-                and not isinstance(status, bool)
+                status is not None
                 and 400 <= status < 500
                 and status not in _RETRYABLE_STATUSES
             ):

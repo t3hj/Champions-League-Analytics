@@ -67,6 +67,32 @@ class TestFetchJson(unittest.TestCase):
         first, second = (c[0][0] for c in sleep.call_args_list)
         self.assertLess(first, second)
 
+    def test_permanent_refusal_raised_by_get_fails_fast(self):
+        refused = _response(403)
+        session = Mock()
+        session.get.side_effect = [
+            requests.HTTPError("403", response=refused),
+            _response(),
+        ]
+        with patch("ucl.http_retry.sleep") as sleep:
+            with self.assertRaises(requests.HTTPError):
+                fetch_json(session, "https://x", retries=3)
+        self.assertEqual(session.get.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_float_and_string_statuses_are_statuses(self):
+        for status in (429.0, "500"):
+            refused = _response(200)
+            refused.status_code = status
+            refused.raise_for_status.return_value = None
+            session = Mock()
+            session.get.side_effect = [refused, _response()]
+            with patch("ucl.http_retry.sleep"):
+                self.assertEqual(
+                    fetch_json(session, "https://x", retries=1),
+                    {"ok": True})
+            self.assertEqual(session.get.call_count, 2)
+
 
 class TestCorruptRetryInputs(unittest.TestCase):
     def test_negative_retry_after_does_not_crash_sleep(self):
