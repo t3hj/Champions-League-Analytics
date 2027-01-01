@@ -439,3 +439,35 @@ class TestStoreRound18(unittest.TestCase):
         ])
         self.store.commit()
         self.assertIsNone(self.store.season_start())
+
+
+class TestHugeLimits(unittest.TestCase):
+    def test_huge_limit_and_count_cap_not_crash(self):
+        # A huge int crashed float() in the limit/count
+        # guards beside the huge gameweek already handled.
+        from ucl.scout import fixture_difficulty
+        from ucl.store import _safe_limit
+        from ucl.xi import gameweek_clusters
+
+        self.assertEqual(_safe_limit(10 ** 400), 1000000)
+        self.assertEqual(_safe_limit(-(10 ** 400)), 0)
+        self.assertEqual(_safe_limit(float("inf")), 0)
+
+        class _Store:
+            def standings(self, league):
+                return []
+
+            def matches_for_team(self, team_id, league=None):
+                return []
+
+            def matches(self, league=None):
+                return []
+
+            def upcoming_fixtures(self, league=None, limit=200):
+                return []
+
+        self.assertEqual(
+            fixture_difficulty(_Store(), "1", count=10 ** 400),
+            [])
+        self.assertIsInstance(
+            gameweek_clusters(_Store(), count=10 ** 400), list)
