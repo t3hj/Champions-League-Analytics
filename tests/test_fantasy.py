@@ -1127,7 +1127,12 @@ class TestParticleAndYearSpellings(unittest.TestCase):
                 ("ŠK Slovan", "Slovan Bratislava"),
                 ("Ludogorets Razgrad", "Ludogorets"),
                 ("Sheriff Tiraspol", "Sheriff"),
-                ("RUSG", "Union Saint-Gilloise")):
+                ("RUSG", "Union Saint-Gilloise"),
+                ("Brighton & Hove", "Brighton & Hove Albion"),
+                ("Brighton and Hove", "Brighton"),
+                ("Young Boys Bern", "BSC Young Boys"),
+                ("SK Rapid Wien", "Rapid Vienna"),
+                ("FK Austria Wien", "Austria Vienna")):
             self.assertEqual(club_key(spellings[0]),
                              club_key(spellings[1]), spellings)
         # No alias may be dead: every key must survive the
