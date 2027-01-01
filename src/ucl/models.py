@@ -208,13 +208,22 @@ class Match:
 
     @staticmethod
     def _score_value(value):
-        """A plausible whole score as an int, or None. "2"
-        crashed the comparison in result_for, True read as a
+        """A plausible whole score as an int, or None. True read as a
         1-1 draw, 1.5/-1/infinity all produced a result, and
         99-0 was a form result here while the projection model
         called it missing data."""
         if isinstance(value, bool):
             return None
+        if isinstance(value, str):
+            # ESPN's own scoreboard sends scores as strings;
+            # elimination and the projection read "2" as a
+            # score while form read the match as unfinished
+            # and dropped the result. A fractional or signed
+            # spelling is still corrupt, not a score.
+            text = value.strip()
+            if not text.isdecimal() or len(text) > 2:
+                return None
+            value = int(text)
         if isinstance(value, float):
             if not value.is_integer():
                 return None

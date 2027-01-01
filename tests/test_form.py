@@ -122,6 +122,14 @@ class TestFixtureIdentitySpellings(unittest.TestCase):
         self.assertEqual(form_string([match, twin], 1), "W")
         self.assertEqual(len(head_to_head([match, twin], 1, 2)), 1)
 
+    def test_string_scores_are_results(self):
+        # ESPN sends scores as strings; elimination read
+        # "2" as a score while form dropped the result.
+        matches = [_match("2026-11-24", "1", "2", "2", "0")]
+        self.assertEqual(form_string(matches, "1"), "W")
+        matches = [_match("2026-11-24", "1", "2", "2.5", "0")]
+        self.assertEqual(form_string(matches, "1"), "-")
+
 
 if __name__ == "__main__":
     unittest.main()
