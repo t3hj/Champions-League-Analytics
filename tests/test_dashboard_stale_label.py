@@ -487,3 +487,36 @@ class DashboardIdentityMirrorTest(unittest.TestCase):
                              club_key(spellings[1]), spellings)
         html = INDEX.read_text(encoding="utf-8")
         self.assertIn(r".replace(/\b([A-Z]{2,})([A-Z][a-z])/g", html)
+
+
+class DashboardCaptainNightsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = INDEX.read_text(encoding="utf-8")
+
+    def test_single_night_matchday_offers_no_captain_switch(self):
+        # MD8 is one Wednesday and the final one Saturday:
+        # the page still rendered a second captain select
+        # under the fallback weekday ("switch from
+        # Wednesday to Wednesday") and a pick in it was
+        # silently cleared on the next render.
+        self.assertIn("var hasSecondNight = mdDates.length !== 1;",
+                      self.html)
+        self.assertIn("if (hasSecondNight) {", self.html)
+        self.assertIn("var capWedSelect = "
+                      "document.getElementById(\"cap-wed\");",
+                      self.html)
+        self.assertNotIn(
+            'document.getElementById("cap-wed")'
+            '.addEventListener', self.html)
+
+    def test_captain_selects_offer_only_that_nights_starters(self):
+        # Both selects listed the whole XI: a first-night
+        # player picked as second-night captain was
+        # silently cleared, and a second-night player was
+        # labelled the first night's captain.
+        self.assertIn("function capEligible(n, second, current)",
+                      self.html)
+        self.assertIn("entry.fixture_date > mdDates[0]", self.html)
+        self.assertIn("entry.fixture_date === mdDates[0]",
+                      self.html)
