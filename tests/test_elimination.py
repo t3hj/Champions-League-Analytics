@@ -861,6 +861,30 @@ class TestYearPrefixRoundNames(unittest.TestCase):
             team_status(_FakeStore(rows, league), 1)[0],
             "eliminated")
 
+    def test_eliminated_teams_includes_club_missing_from_table(self):
+        # Team 9 lost its tie but has no standings row: it
+        # read as eliminated on its own and was missing from
+        # the set projections exclude by.
+        class Store(_FakeStore):
+            def teams(self, league=None):
+                return [{"espn_id": "1"}, {"espn_id": "9"}]
+
+        rows = [{"espn_id": "1", "rank": 1, "played": 8,
+                 "points": 20}]
+        legs = [
+            {"espn_id": "a", "round": "Round of 16",
+             "state": "post", "home_id": "9", "away_id": "1",
+             "home_score": 0, "away_score": 2,
+             "date": "2027-03-01"},
+            {"espn_id": "b", "round": "Round of 16",
+             "state": "post", "home_id": "1", "away_id": "9",
+             "home_score": 1, "away_score": 0,
+             "date": "2027-03-08"},
+        ]
+        store = Store(rows, legs)
+        self.assertEqual(team_status(store, "9")[0], "eliminated")
+        self.assertEqual(eliminated_teams(store), {"9"})
+
 
 if __name__ == "__main__":
     unittest.main()
