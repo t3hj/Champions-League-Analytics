@@ -187,6 +187,25 @@ POSITION_ALIASES = {
     "FALSE STRIKER": "F", "ROAMING FORWARD": "F", "AUXILIARY STRIKER": "F",
     "POACHER": "F", "GOAL POACHER": "F", "FORWARDS": "F",
     "STRIKERS": "F",
+    # Number roles for the back line and keeper, a
+    # custodian/shotstopper, qualified sided backs, a
+    # deep-lying/anchor midfielder, a pivot, a cover
+    # defender and the F9/B2B codes priced as no position
+    # beside their Number 6/9, full-back and striker twins.
+    "NUMBER 1": "G", "NO 1": "G", "CUSTODIAN": "G",
+    "SHOTSTOPPER": "G", "NUMBER 2": "D", "NO 2": "D",
+    "NUMBER 3": "D", "NO 3": "D", "NUMBER 5": "D",
+    "NO 5": "D", "INVERTED LEFT BACK": "D",
+    "INVERTED RIGHT BACK": "D", "ATTACKING LEFT BACK": "D",
+    "ATTACKING RIGHT BACK": "D", "DEFENSIVE LEFT BACK": "D",
+    "DEFENSIVE RIGHT BACK": "D", "OVERLAPPING LEFT BACK": "D",
+    "OVERLAPPING RIGHT BACK": "D", "UNDERLAPPING FULL BACK": "D",
+    "COVER DEFENDER": "D", "COVER CENTRE BACK": "D",
+    "COVER CENTER BACK": "D", "DEEP LYING MIDFIELDER": "M",
+    "ANCHOR MIDFIELDER": "M", "MIDFIELD ANCHOR": "M",
+    "PIVOT": "M", "SINGLE PIVOT": "M", "DOUBLE PIVOT": "M",
+    "B2B": "M", "F9": "F", "LINK UP STRIKER": "F",
+    "PRESSING STRIKER": "F", "MOBILE STRIKER": "F",
 }
 
 
@@ -212,20 +231,34 @@ _POSITION_LOOKUP = {
 def canonical_position(value):
     """A position spelling as G/D/M/F, or None when unknown.
 
-    A combined label ("LB/LWB") is that position only when
-    every part agrees; "DM/CB" spans two lines and stays
-    unknown rather than guessing the one UEFA picked. A
-    parenthetical spelling ("GK (Goalkeeper)", "Striker
-    (FWD)") is the same combined label and read as no
-    position beside its bare twin."""
+    A combined label ("LB/LWB", "LB & LWB", "LB or LWB") is
+    that position only when every named position agrees;
+    "DM/CB" spans two lines and stays unknown rather than
+    guessing the one UEFA picked. A parenthetical spelling
+    ("GK (Goalkeeper)", "Striker (FWD)") is the same
+    combined label and read as no position beside its bare
+    twin."""
     if not isinstance(value, str):
         return None
-    parts = [part for part in re.split(r"[/,()\[\]]", value)
-             if part.strip()]
+    # The whole label first: "Out and Out Striker" is one
+    # alias, not two labels joined by "and".
+    whole = _POSITION_LOOKUP.get(_position_key(value))
+    if whole:
+        return whole
+    parts = [part for part in re.split(
+        r"[/,()\[\]&|;+]|\b(?:or|and)\b", value, flags=re.I)
+        if part.strip()]
     if not parts:
         return None
+    # An annotation is not a second position: "CB
+    # (captain)", "Striker (loan)" and "GK (vice-captain)"
+    # priced as no position because the bracketed word is
+    # not a position at all. Only a part that names a
+    # different known position conflicts ("GK (ST)" and
+    # "DM/CB" stay unknown, as does a label with no known
+    # position in it).
     found = {_POSITION_LOOKUP.get(_position_key(part))
-             for part in parts}
+             for part in parts} - {None}
     return found.pop() if len(found) == 1 else None
 
 

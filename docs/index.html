@@ -1118,26 +1118,45 @@ function posKey(value) {
     "MAIN STRIKER": "F", "OUT AND OUT STRIKER": "F", "PENALTY BOX STRIKER": "F",
     "FALSE STRIKER": "F", "ROAMING FORWARD": "F", "AUXILIARY STRIKER": "F",
     "POACHER": "F", "GOAL POACHER": "F", "FORWARDS": "F",
-    "STRIKERS": "F"
+    "STRIKERS": "F",
+    "NUMBER 1": "G", "NO 1": "G", "CUSTODIAN": "G",
+    "SHOTSTOPPER": "G", "NUMBER 2": "D", "NO 2": "D",
+    "NUMBER 3": "D", "NO 3": "D", "NUMBER 5": "D",
+    "NO 5": "D", "INVERTED LEFT BACK": "D",
+    "INVERTED RIGHT BACK": "D", "ATTACKING LEFT BACK": "D",
+    "ATTACKING RIGHT BACK": "D", "DEFENSIVE LEFT BACK": "D",
+    "DEFENSIVE RIGHT BACK": "D", "OVERLAPPING LEFT BACK": "D",
+    "OVERLAPPING RIGHT BACK": "D", "UNDERLAPPING FULL BACK": "D",
+    "COVER DEFENDER": "D", "COVER CENTRE BACK": "D",
+    "COVER CENTER BACK": "D", "DEEP LYING MIDFIELDER": "M",
+    "ANCHOR MIDFIELDER": "M", "MIDFIELD ANCHOR": "M",
+    "PIVOT": "M", "SINGLE PIVOT": "M", "DOUBLE PIVOT": "M",
+    "B2B": "M", "F9": "F", "LINK UP STRIKER": "F",
+    "PRESSING STRIKER": "F", "MOBILE STRIKER": "F"
   };
   /* Combined and parenthetical labels ("LB/LWB",
-     "GK (Goalkeeper)") are that position only when
-     every part agrees, as in points.py. */
-  var parts = value.split(/[/,()[\]]/).filter(function (part) {
-    return part.trim();
-  });
-  if (!parts.length) return "";
-  var found = parts.map(function (part) {
-    var key = part.trim().toUpperCase().replace(/[-_]+/g, " ")
+     "LB & LWB", "GK (Goalkeeper)") are that position
+     only when every named position agrees, as in
+     points.py; an annotation ("CB (captain)") is not a
+     second position. The whole label first, so "Out and
+     Out Striker" stays one alias. */
+  function keyOf(part) {
+    return part.trim().toUpperCase().replace(/[-_]+/g, " ")
       .replace(/\./g, "").replace(/\s+/g, " ")
       .replace(/^[:\s]+|[:\s]+$/g, "")
       .split(" ").filter(function (word) {
         return word !== "SIDED";
       }).join(" ");
-    return aliases[key] || "";
-  });
-  return found.every(function (pos) {
-    return pos && pos === found[0];
+  }
+  if (aliases[keyOf(value)]) return aliases[keyOf(value)];
+  var parts = value.split(/[/,()[\]&|;+]|\b(?:or|and)\b/i)
+    .filter(function (part) { return part.trim(); });
+  if (!parts.length) return "";
+  var found = parts.map(function (part) {
+    return aliases[keyOf(part)] || "";
+  }).filter(Boolean);
+  return found.length && found.every(function (pos) {
+    return pos === found[0];
   }) ? found[0] : "";
 }
 
