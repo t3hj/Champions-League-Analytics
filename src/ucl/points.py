@@ -48,6 +48,8 @@ Approximations, documented because they matter:
 import math
 import re
 
+from .models import plain_number
+
 GOAL_POINTS = {"F": 4, "M": 5, "D": 6, "G": 6}
 CLEAN_SHEET_POINTS = {"G": 4, "D": 4, "M": 1, "F": 0}
 
@@ -308,8 +310,10 @@ def expected_floor_points(mean_count, per_point):
     points of P(X >= k), P(X >= 2k), ... ."""
     if isinstance(mean_count, bool) or isinstance(per_point, bool):
         return 0.0
+    lam = plain_number(mean_count)
+    if lam is None:
+        return 0.0
     try:
-        lam = float(mean_count or 0.0)
         if int(per_point) != per_point:
             return 0.0
         per_point = int(per_point)
@@ -360,14 +364,10 @@ def _int(stats, key):
     """A season count: missing, unparsable, non-finite or negative
     values are no count at all, never a negative score. A feed
     glitch that sent -2 appearances used to subtract points."""
-    raw = stats.get(key)
-    if isinstance(raw, bool):
-        return 0
-    try:
-        value = float(raw or 0)
-    except (TypeError, ValueError, OverflowError):
-        return 0
-    if not math.isfinite(value) or value <= 0:
+    # Plain decimals only: float() read "1_0" goals as ten
+    # and priced 32 points for goals nobody scored.
+    value = plain_number(stats.get(key))
+    if value is None or value <= 0:
         return 0
     # 2.9 goals truncated to 2 plausible ones; a fractional
     # season count is corrupt, not a rounded-down total.
