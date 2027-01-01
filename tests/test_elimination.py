@@ -714,6 +714,48 @@ class TestPunctuatedRoundNames(unittest.TestCase):
             team_status(_FakeStore(rows, legs), 1)[0],
             "eliminated")
 
+    def test_final_venue_suffix_is_still_the_final(self):
+        from ucl.elimination import _round_name
+
+        # A venue suffix read as a two-legged round, so
+        # the final loser stayed active: the separated,
+        # parenthesised, at/in and bare stadium spellings
+        # are all the one-match final. A replay tail is
+        # not a venue and keeps its own name.
+        for name in ("Final - Wembley",
+                     "Final (Wembley Stadium)",
+                     "Final [Budapest]",
+                     "Final: Wembley Stadium",
+                     "Final, Wembley",
+                     "Final at Wembley",
+                     "Final in Budapest",
+                     "Final at the Wembley Stadium",
+                     "Final Wembley Stadium",
+                     "Champions League Final - Puskas Arena",
+                     "UEFA Champions League Final 2027 "
+                     "- Budapest",
+                     "2027 Final - Budapest",
+                     "Grand Final - Wembley",
+                     "Finals - Wembley",
+                     "Final Match - Wembley",
+                     "Final (neutral venue)"):
+            self.assertEqual(_round_name(name), "final", name)
+        for name, expected in (
+                ("Final - Replay", "final replay"),
+                ("Final (Replay)", "final replay"),
+                ("Cup Final", "cup final")):
+            self.assertEqual(_round_name(name), expected, name)
+        rows = [{"espn_id": i, "rank": i, "played": 8,
+                 "points": 10} for i in range(1, 37)]
+        legs = [{"espn_id": "a",
+                 "round": "Final - Wembley Stadium",
+                 "state": "post", "home_id": 1, "away_id": 2,
+                 "home_score": 0, "away_score": 1,
+                 "date": "2027-05-29"}]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+
 
 if __name__ == "__main__":
     unittest.main()
