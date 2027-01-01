@@ -10,7 +10,7 @@ from pathlib import Path
 from .form import form_string
 from .elimination import team_status, zone_label
 from .injury_health import injury_health
-from .models import canonical_id, name_key, utc_date
+from .models import canonical_id, name_key, plain_number, utc_date
 from .payload_checks import (
     alternates_problems, other_xi_problems, ruled_matches,
     xi_problems)
@@ -127,17 +127,11 @@ def build_payload(store):
         team = store.get_team(player["team_id"])
         stats = store.player_stats(str(espn_id)) or {}
         def _count(value):
-            import math
-
-            if isinstance(value, bool):
-                return 0
-            try:
-                number = float(value or 0)
-            except (TypeError, ValueError, OverflowError):
-                return 0
             # Infinite goals crashed int() and took the whole
-            # export with it over a sort key.
-            return int(number) if math.isfinite(number) \
+            # export with it over a sort key; "1_0" goals
+            # ranked a ruled-out player first on ten.
+            number = plain_number(value)
+            return int(number) if number is not None \
                 and number > 0 else 0
 
         relevance = _count(stats.get("goals")) + _count(
