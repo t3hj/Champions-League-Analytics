@@ -1084,3 +1084,72 @@ class TestQualifiedStatusSpellings(unittest.TestCase):
             out = self._suggestion(status)
             self.assertEqual(len(out), 1, status)
             self.assertTrue(out[0]["in_doubt"], status)
+
+
+class TestTemporalStatusQualifiers(unittest.TestCase):
+    def _suggestion(self, status):
+        squad = [{"name": "Starter", "position": "F",
+                  "team": "Arsenal"}]
+        pool = [
+            {"player": "Starter", "position": "F",
+             "team": "Arsenal", "expected_points": 2.0},
+            {"player": "Candidate", "position": "F",
+             "team": "Chelsea", "expected_points": 9.0,
+             "injury_status": status},
+        ]
+        return suggest_transfers(squad, pool, ["Starter"])
+
+    def test_temporal_absences_never_suggested(self):
+        # A temporal qualifier hid the bare word:
+        # "sidelined until January", "absent until",
+        # "ill until Friday", "on loan until June",
+        # not fit/unfit and paperwork pending were
+        # suggested as the upgrade beside OUT.
+        for status in ("sidelined until January",
+                       "absent until January",
+                       "missing for the match",
+                       "ill until Friday",
+                       "ineligible until January",
+                       "cup tied for the tie",
+                       "on loan until June",
+                       "loaned to Chelsea",
+                       "transferred to Chelsea",
+                       "retired from football",
+                       "released by mutual consent",
+                       "sacked by the club",
+                       "not fit", "unfit",
+                       "not fit for Saturday",
+                       "set to miss the match",
+                       "expected to miss out",
+                       "awaiting a work permit",
+                       "work permit pending",
+                       "not yet eligible",
+                       "out of contract", "in rehab",
+                       "leave of absence",
+                       "not in contention",
+                       "no chance of playing",
+                       "0 percent chance"):
+            self.assertEqual(
+                self._suggestion(status), [], status)
+
+    def test_temporal_doubts_are_flagged(self):
+        # "doubtful for Saturday" and friends were
+        # suggested unflagged; playing through injury
+        # was vetoed outright and a negated doubt was
+        # flagged as one.
+        for status in ("doubtful for Saturday",
+                       "questionable for Saturday",
+                       "uncertain for Saturday",
+                       "knock for Saturday",
+                       "unlikely to feature",
+                       "minutes limit",
+                       "playing through injury",
+                       "ban appeal pending",
+                       "50 percent chance",
+                       "absent from training"):
+            out = self._suggestion(status)
+            self.assertEqual(len(out), 1, status)
+            self.assertTrue(out[0]["in_doubt"], status)
+        out = self._suggestion("no injury doubt")
+        self.assertEqual(len(out), 1)
+        self.assertFalse(out[0]["in_doubt"])
