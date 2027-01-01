@@ -109,6 +109,19 @@ class TestHeadToHead(unittest.TestCase):
         self.assertEqual(
             last_results([extra], "1", count=True), [])
 
+class TestFixtureIdentitySpellings(unittest.TestCase):
+    def test_offset_spelling_of_one_fixture_counts_once(self):
+        match = {"espn_id": None, "league": "uefa.champions",
+                 "date": "2026-11-24T20:00:00Z", "home_id": 1,
+                 "home_name": "A", "home_score": 2,
+                 "away_id": 2, "away_name": "B",
+                 "away_score": 0, "state": "post",
+                 "round": "League phase"}
+        # Same kickoff, written in another timezone.
+        twin = dict(match, date="2026-11-24T22:00:00+02:00")
+        self.assertEqual(form_string([match, twin], 1), "W")
+        self.assertEqual(len(head_to_head([match, twin], 1, 2)), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

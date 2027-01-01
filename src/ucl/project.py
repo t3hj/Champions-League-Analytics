@@ -42,7 +42,7 @@ numbers can be argued with.
 
 import math
 
-from .models import canonical_id, instant
+from .models import canonical_id, fixture_key, instant
 from .points import CLEAN_SHEET_POINTS, GOAL_POINTS, expected_floor_points
 
 # UEFA Fantasy lists three players at a different position from the
@@ -377,12 +377,7 @@ def _unique_team_matches(matches, team_id):
     for match in matches:
         if canonical_id(match.get("home_id")) == canonical_id(match.get("away_id")):
             continue
-        espn_id = match.get("espn_id")
-        identity = (
-            ("id", canonical_id(espn_id)) if espn_id
-            else ("fixture", match.get("date"),
-                  canonical_id(match.get("home_id")),
-                  canonical_id(match.get("away_id"))))
+        identity = fixture_key(match)
         if identity in seen:
             continue
         seen.add(identity)

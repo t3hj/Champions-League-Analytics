@@ -28,7 +28,8 @@ one; 1 and 2 are the ones after that.
 """
 
 from .espn import UCL
-from .models import canonical_id, instant, name_key, utc_date
+from .models import (
+    canonical_id, fixture_key, instant, name_key, utc_date)
 from .project import expected_points, rank_players
 
 MAX_PER_CLUB = 3
@@ -158,12 +159,7 @@ def gameweek_clusters(store, count=3):
         # the same match twice in the matchday, and a stale
         # second fixture for a club in the same cluster
         # overwrote his real one in fixture_by_team below.
-        espn_id = canonical_id(match.get("espn_id"))
-        identity = (
-            ("id", espn_id) if espn_id is not None
-            else ("fixture", (match.get("date") or "")[:10],
-                  canonical_id(match.get("home_id")),
-                  canonical_id(match.get("away_id"))))
+        identity = fixture_key(match)
         if identity in seen_fixtures:
             continue
         seen_fixtures.add(identity)

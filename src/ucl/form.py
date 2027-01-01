@@ -4,7 +4,7 @@ Form is always derived from results, never stored: last N finished
 matches for a team, most recent last.
 """
 
-from .models import Match, canonical_id, instant
+from .models import Match, canonical_id, fixture_key, instant
 
 
 _MATCH_FIELDS = (
@@ -46,12 +46,7 @@ def _unique_matches(matches):
     for m in matches or []:
         if not isinstance(m, dict):
             continue
-        espn_id = canonical_id(m.get("espn_id"))
-        identity = (
-            ("id", espn_id) if espn_id is not None
-            else ("fixture", m.get("date"),
-                  canonical_id(m.get("home_id")),
-                  canonical_id(m.get("away_id"))))
+        identity = fixture_key(m)
         if identity in seen:
             continue
         seen.add(identity)

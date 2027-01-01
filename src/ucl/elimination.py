@@ -14,7 +14,7 @@ players are excluded from the stat checker, watch list and
 projections.
 """
 
-from .models import canonical_id
+from .models import canonical_id, fixture_key
 
 LEAGUE_PHASE_MATCHES = 8
 LEAGUE_PHASE_TEAMS = 36
@@ -165,12 +165,7 @@ def _knockout_ties(store, team_id):
     seen = set()
     unique = []
     for match in matches:
-        espn_id = canonical_id(match.get("espn_id"))
-        identity = (
-            ("id", espn_id) if espn_id is not None
-            else ("fixture", match.get("date"),
-                  canonical_id(match.get("home_id")),
-                  canonical_id(match.get("away_id"))))
+        identity = fixture_key(match)
         if identity in seen:
             continue
         seen.add(identity)

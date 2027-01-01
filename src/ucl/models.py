@@ -149,6 +149,25 @@ def utc_date(value):
         moment, tz=timezone.utc).date().isoformat()
 
 
+def fixture_key(match):
+    """One row per fixture, however the feed spells it.
+
+    The ESPN id when carried; otherwise the UTC date and the
+    two clubs. Keying the fallback on the raw date text split
+    one fixture written "2026-11-24T20:00Z" and
+    "2026-11-24T22:00+02:00" into two, so form counted the
+    win twice and a knockout leg read as both legs."""
+    espn_id = canonical_id(match.get("espn_id"))
+    if espn_id is not None:
+        return ("id", espn_id)
+    date = utc_date(match.get("date"))
+    if date is None:
+        raw = match.get("date")
+        date = raw[:10] if isinstance(raw, str) else raw
+    return ("fixture", date, canonical_id(match.get("home_id")),
+            canonical_id(match.get("away_id")))
+
+
 @dataclass
 class Team:
     espn_id: str
