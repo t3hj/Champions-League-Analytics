@@ -55,6 +55,32 @@ def canonical_id(value):
     return None
 
 
+def plain_number(value):
+    """A finite float from a number or a plain decimal
+    string, or None. float() alone read "1_0" goals as ten
+    (32 fantasy points), an Arabic-digit score as a result
+    and "1e2" minutes as a hundred — spellings no feed
+    writes and the dashboard reads as no number at all.
+    Identity (canonical_id) still folds digit scripts,
+    because there the spelling is the same footballer;
+    a quantity spelled that way is corrupt data."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not re.fullmatch(
+                r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", text):
+            return None
+        value = float(text)
+    if not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
+
+
 _NAME_FOLDS = {"ø": "o", "ł": "l", "đ": "d", "ß": "ss",
                "æ": "ae", "œ": "oe", "þ": "th", "ı": "i",
                "ð": "d", "ŋ": "n", "ħ": "h", "ŧ": "t",
@@ -471,7 +497,10 @@ class Match:
             # and dropped the result. A fractional or signed
             # spelling is still corrupt, not a score.
             text = value.strip()
-            if not text.isdecimal() or len(text) > 2:
+            # ASCII digits only: isdecimal() alone read an
+            # Arabic-digit "٢" as a 2-0 result no feed sent.
+            if not text.isascii() or not text.isdecimal() \
+                    or len(text) > 2:
                 return None
             value = int(text)
         if isinstance(value, float):
@@ -564,11 +593,8 @@ class PlayerSeasonStats:
         """Goals/assists per 90 minutes, or None if the player has not
         played enough to rate."""
         def count(value):
-            if isinstance(value, bool):
-                return None
-            try:
-                number = float(value)
-            except (TypeError, ValueError, OverflowError):
+            number = plain_number(value)
+            if number is None:
                 return None
             # Whole counts only: 2.9 goals in 270 minutes
             # published a 0.97-per-90 rate for goals nobody
