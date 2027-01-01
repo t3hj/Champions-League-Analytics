@@ -14,18 +14,37 @@ from ucl.store import Store
 
 
 def _seed_xi(store):
-    """Enough Real/Barcelona players to fill an XI: the export
-    guard now refuses to publish without one, and the shared
-    seed carries only two players."""
+    """Enough players across four clubs to fill a legal XI
+    under the 3-per-club cap in every formation: the export
+    gate now runs the publish guard's shared legality check,
+    and the old two-club seed only produced a relaxed XI the
+    guard always blocked."""
+    store.upsert_teams(
+        [{"espn_id": "900", "name": "Test Rovers",
+          "abbreviation": "TRO"}], "uefa.champions")
+    store.upsert_matches(
+        [{"espn_id": "m4", "league": "uefa.champions",
+          "date": "2026-12-09T20:00Z", "home_id": "148",
+          "home_name": "PSV Eindhoven", "home_score": None,
+          "away_id": "900", "away_name": "Test Rovers",
+          "away_score": None, "state": "pre",
+          "round": "League Phase"}])
+    squad = [
+        ("G", "86"), ("G", "148"),
+        ("D", "86"), ("D", "86"), ("D", "83"), ("D", "83"),
+        ("D", "148"), ("D", "148"), ("D", "900"),
+        ("M", "86"), ("M", "83"), ("M", "148"), ("M", "148"),
+        ("M", "900"), ("M", "900"), ("M", "900"),
+        ("F", "86"), ("F", "83"), ("F", "148"), ("F", "900"),
+    ]
     players = []
-    for i, pos in enumerate(
-            ["G", "D", "D", "D", "D", "M", "M", "M", "M", "F", "F"]):
+    for i, (pos, team_id) in enumerate(squad):
         players.append({
             "espn_id": "xi%d" % i, "name": "XI Player %d" % i,
             "position": pos,
             "position_name": {"G": "Goalkeeper", "D": "Defender",
                               "M": "Midfielder", "F": "Forward"}[pos],
-            "team_id": "86" if i % 2 else "83",
+            "team_id": team_id,
             "jersey": i + 1, "age": 25})
     store.upsert_players(players)
     for player in players:
@@ -35,7 +54,6 @@ def _seed_xi(store):
             "minutes": 450, "starts": 5, "recoveries": 10,
             "clean_sheets": 1, "saves": 5,
             "yellow_cards": 0, "red_cards": 0})
-
 
 class TestExport(unittest.TestCase):
     def setUp(self):
@@ -346,11 +364,15 @@ class TestExportXi(unittest.TestCase):
         payload = {"table": [{"team": "A"}],
                    "players": [{"player_id": "1"}],
                    "xi": {"formation": "4-3-3",
-                          "captain": "P0",
+                          "captain": "P10",
                           "players": [
                               {"player": "P%d" % i,
-                               "player_id": str(i)}
-                              for i in range(11)]},
+                               "player_id": str(i),
+                               "position": pos,
+                               "team": "Club %d" % (i % 4)}
+                              for i, pos in enumerate(
+                                  ["G"] + ["D"] * 4
+                                  + ["M"] * 3 + ["F"] * 3)]},
                    "generated_at": now}
         # A list predecessor crashed .get; a string "table"
         # counted its characters as teams in the shrink check.
@@ -381,7 +403,7 @@ class TestExportXi(unittest.TestCase):
         problems = _payload_problems(respelled, None)
         self.assertTrue(any("same team" in p for p in problems))
         self.assertTrue(any("same player" in p for p in problems))
-        self.assertTrue(any("11 distinct" in p for p in problems))
+        self.assertTrue(any("expected 11" in p for p in problems))
 
 
     def test_no_xi_never_publishes_even_without_a_predecessor(self):
@@ -396,6 +418,42 @@ class TestExportXi(unittest.TestCase):
         for existing in (None, ["corrupt"]):
             problems = _payload_problems(payload, existing)
             self.assertIn("best XI is missing", problems)
+
+    def test_illegal_xi_and_alternates_refuse_at_export(self):
+        # The export gate was weaker than the publish guard:
+        # a blank captain, illegal formation, four from one
+        # club and a striker alternate under "G" all passed
+        # here and only failed after the file was replaced.
+        from datetime import datetime, timezone
+
+        from ucl.export import _payload_problems
+
+        now = datetime.now(timezone.utc).isoformat()
+        positions = ["G"] + ["D"] * 4 + ["M"] * 3 + ["F"] * 3
+        players = [
+            {"player": "P%d" % i, "player_id": str(i),
+             "position": pos,
+             "team": "Same Club" if i < 4 else "Club %d" % i}
+            for i, pos in enumerate(positions)]
+        payload = {
+            "table": [{"team": "T%d" % i} for i in range(36)],
+            "players": [{"player_id": "1"}],
+            "generated_at": now,
+            "xi": {"formation": "2-3-5", "captain": "",
+                   "players": players},
+            "alternates": {"G": [{
+                "player": "Striker", "player_id": "999",
+                "position": "F", "team": "Club X",
+                "expected_points": 5.0}]},
+        }
+        problems = _payload_problems(payload, None)
+        self.assertTrue(any("captain is not in" in p
+                            for p in problems))
+        self.assertTrue(any("max 3 per club" in p
+                            for p in problems))
+        self.assertTrue(any("not a legal" in p for p in problems))
+        self.assertTrue(any("alternates" in p for p in problems))
+
 
 if __name__ == "__main__":
     unittest.main()

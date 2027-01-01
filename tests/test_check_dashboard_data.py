@@ -303,5 +303,61 @@ class TestCorruptSeededExport(unittest.TestCase):
             sum("ruled out" in p and "best XI" in p
                 for p in problems), 1)
 
+    def test_alternates_and_formation_key_are_checked(self):
+        # Alternates were checked by neither gate: a striker
+        # filed under "G" swapped into goal (the slot lends
+        # him its position), a duplicate/NaN/no-club alternate
+        # headed or bypassed the swap list, and an XI filed
+        # under a formation key it does not match showed the
+        # wrong shape under that tab.
+        xi = {"formation": "4-3-3", "captain": "Fit Player",
+              "players": _xi_players()}
+        problems, _ = check(
+            _payload(xi_by_formation={"3-5-2": xi}), now=NOW)
+        self.assertTrue(any("does not match the formation" in p
+                            for p in problems))
+        for alternates in (
+                {"G": [{"player": "Striker", "player_id": "999",
+                        "position": "F", "team": "Club X",
+                        "expected_points": 5.0}]},
+                {"D": [{"player": "A", "player_id": "999",
+                        "team": "Club X", "expected_points": 5.0},
+                       {"player": "A again", "player_id": "0999",
+                        "team": "Club Y", "expected_points": 4.0}]},
+                {"D": [{"player": "A", "player_id": "999",
+                        "team": "Club X",
+                        "expected_points": float("nan")}]},
+                {"D": [{"player": "A", "player_id": "999",
+                        "expected_points": 5.0}]},
+                {"Winger": [{"player": "A", "player_id": "999",
+                             "team": "Club X",
+                             "expected_points": 5.0}]}):
+            problems, _ = check(
+                _payload(alternates=alternates), now=NOW)
+            self.assertTrue(
+                any("alternates" in p for p in problems), alternates)
+
+    def test_ruled_out_in_projections_or_watch_fails(self):
+        # Projections/watch are presented as picks; a ruled-out
+        # player there passed while the pool/XI/alternates
+        # copies of the same export failed.
+        for label in ("projections", "watch"):
+            problems, _ = check(_payload(**{
+                label: [{"player": "Injured Player",
+                         "player_id": "999",
+                         "expected_points": 5.0}],
+                "ruled_out": [{"player": "Injured Player",
+                               "player_id": "999"}]}), now=NOW)
+            self.assertTrue(any(label in p and "ruled out" in p
+                                for p in problems), label)
+        problems, _ = check(_payload(projections=[
+            {"player": "A", "player_id": "1",
+             "expected_points": 5.0},
+            {"player": "A", "player_id": "01",
+             "expected_points": 5.0}]), now=NOW)
+        self.assertTrue(any("same player twice" in p
+                            for p in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
