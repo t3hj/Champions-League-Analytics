@@ -111,7 +111,7 @@ class StaleLabelTest(unittest.TestCase):
 
     def test_club_cap_relaxed_xi_is_warned_about(self):
         self.assertIn("workingXi.club_cap_relaxed", self.html)
-        self.assertIn("breaks the 3-players-per-club rule", self.html)
+        self.assertIn("breaks the per-club cap for this stage", self.html)
 
     def test_swap_pool_tells_same_name_players_apart(self):
         # Name-keying collapsed two same-name players in the

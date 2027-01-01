@@ -853,7 +853,10 @@ class TestRound20FantasyRules(unittest.TestCase):
                 "A", {"name": "B", "position": "?", "team": "Y"})
 
     def test_corrupt_free_transfer_count_is_clamped(self):
-        self.assertEqual(transfer_cost(5, 99), 8)
+        # Clamped to the largest stage allowance (5), not
+        # the league 2+1: MD13 gives five free.
+        self.assertEqual(transfer_cost(8, 99), 12)
+        self.assertEqual(transfer_cost(5, 5), 0)
 
 
 class TestDoubtFlag(unittest.TestCase):
@@ -1264,3 +1267,74 @@ class TestNamesakeXiAssignment(unittest.TestCase):
             [(p["name"], p["position"]) for p in out
              if p["name"] in ("Pedrinho", "NewDef")],
             [("Pedrinho", "F"), ("NewDef", "D")])
+
+
+class TestStageRulesRound61(unittest.TestCase):
+    def test_cap_allowance_and_chip_bar_by_matchday(self):
+        # The league-phase cap/allowance were hardcoded:
+        # a legal final squad was rejected, MD13's five
+        # free transfers priced at two plus a rollover,
+        # and chips could be burned on MD1/9/11 where
+        # UEFA bars them.
+        from ucl.fantasy import chip_allowed
+        from ucl.payload_checks import xi_problems
+        from ucl.xi import max_per_club_for_matchday
+
+        self.assertEqual(
+            [max_per_club_for_matchday(m) for m in range(1, 18)],
+            [3] * 8 + [4] * 4 + [5, 5, 6, 6, 8])
+        squad = []
+        for pos, count in (("G", 2), ("D", 5), ("M", 5),
+                           ("F", 3)):
+            for i in range(count):
+                squad.append(_player(
+                    "%s%d" % (pos, i), pos,
+                    "Alpha" if len(squad) < 8 else "Beta"))
+        self.assertEqual(
+            validate_squad(squad, matchday=17), [])
+        self.assertTrue(validate_squad(squad, matchday=8))
+        self.assertTrue(validate_squad(squad))
+        players = []
+        for i, pos in enumerate(
+                ["G"] + ["D"] * 4 + ["M"] * 3 + ["F"] * 3):
+            players.append({
+                "player": "P%d" % i, "player_id": str(i + 1),
+                "position": pos,
+                "team": "Alpha" if i < 8 else "Beta",
+                "expected_points": 5.0, "captain": i == 0})
+        xi = {"formation": "4-3-3", "matchday": 17,
+              "max_per_club": 8,
+              "label": "Matchday 17 (Sat 05 Jun 2027)",
+              "captain": "P0", "players": players,
+              "total_points": 60.0,
+              "total_points_no_captain": 55.0,
+              "club_cap_relaxed": False}
+        self.assertEqual(xi_problems(xi), [])
+        # A relabelled league XI cannot borrow the cap.
+        xi["label"] = "Matchday 7 (Tue 19 Jan 2027)"
+        self.assertTrue(xi_problems(xi))
+        xi["label"] = "Matchday 17 (Sat 05 Jun 2027)"
+        xi["max_per_club"] = 3
+        self.assertTrue(xi_problems(xi))
+        quiet = {"transfers_used": 0, "free_available": 2}
+        self.assertIsNone(free_transfers(quiet, matchday=1))
+        self.assertEqual(free_transfers(quiet, matchday=2), 2)
+        self.assertEqual(free_transfers(quiet, matchday=3), 3)
+        self.assertIsNone(free_transfers(quiet, matchday=9))
+        self.assertEqual(free_transfers(quiet, matchday=10), 2)
+        self.assertIsNone(free_transfers(quiet, matchday=11))
+        self.assertEqual(free_transfers(quiet, matchday=12), 3)
+        self.assertEqual(free_transfers(quiet, matchday=13), 5)
+        self.assertEqual(free_transfers(quiet, matchday=14), 3)
+        self.assertEqual(free_transfers(quiet, matchday=17), 5)
+        self.assertEqual(
+            transfer_cost(
+                5, free_transfers(quiet, matchday=13)), 0)
+        self.assertEqual(
+            transfer_cost(
+                15, free_transfers(quiet, matchday=9)), 0)
+        for matchday in (1, 9, 11):
+            self.assertFalse(chip_allowed("wildcard", matchday))
+            self.assertFalse(chip_allowed("limitless", matchday))
+        for matchday in (2, 10, 12, 17):
+            self.assertTrue(chip_allowed("wildcard", matchday))
