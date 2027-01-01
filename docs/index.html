@@ -2711,9 +2711,25 @@ function renderFantasyMatchday() {
   var totalWed = capWedPts !== null ? Math.round((xiTotal + capWedPts - cost) * 100) / 100 : null;
   var freeLeft = rec.chip || rec.freeAvailable === null ? "unlimited" : Math.max(0, rec.freeAvailable - rec.transfers.length);
   var nights = fantasyNightLabels();
+  // A known single night (MD8's Wednesday, the final's
+  // Saturday) has no switch: the page still offered a
+  // second captain select labelled with the fallback
+  // weekday ("switch from Wednesday to Wednesday"), and
+  // picking one was silently cleared on the next render
+  // by fantasyEnsureXi. Unknown dates keep the switch UI,
+  // as the stored-choice rule already does.
+  var mdDates = (DATA.matchday_dates &&
+      Array.isArray(DATA.matchday_dates.dates))
+    ? DATA.matchday_dates.dates.filter(function (d) {
+        return typeof d === "string" && d;
+      }) : [];
+  var hasSecondNight = mdDates.length !== 1;
 
   var html = "<div class='md-block'><h3>Matchday " + esc(md) + " — your team</h3>" +
-    "<p class='hint'>Your starting XI, captains and transfers for this matchday. The captain's points are doubled — you can switch captain from " + nights.first + " to " + nights.second + " after the first night's games.</p>";
+    "<p class='hint'>Your starting XI, captains and transfers for this matchday. The captain's points are doubled" +
+    (hasSecondNight
+      ? " — you can switch captain from " + nights.first + " to " + nights.second + " after the first night's games."
+      : ".") + "</p>";
 
   // Formation picker.
   html += "<div class='formations'><span class='lbl'>Formation</span>";
@@ -2777,17 +2793,42 @@ function renderFantasyMatchday() {
     var status = entry && entry.injury_status ? " · " + esc(entry.injury_status) : "";
     return "<option value='" + esc(n) + "'" + (selected ? " selected" : "") + ">" + esc(n) + status + "</option>";
   }
+  // Each select offers only that night's starters when the
+  // fixture dates prove it: the second-night select listed
+  // first-night players whose pick fantasyEnsureXi then
+  // silently cleared, and the first-night select labelled
+  // a second-night player that night's captain. Unknown
+  // dates keep every starter, and the current pick always
+  // stays listed so the select never misreports it.
+  function capEligible(n, second, current) {
+    if (n === current || !mdDates.length) return true;
+    var entry = POOL[nameKey(n)];
+    if (!entry || !entry.fixture_date) return true;
+    return second ? entry.fixture_date > mdDates[0]
+      : entry.fixture_date === mdDates[0];
+  }
   html += "<div class='cap-row'><label for='cap-tue'>" + nights.first + " captain</label><select id='cap-tue'>" +
-    rec.xi.map(function (n) { return capOption(n, n === rec.captainTue); }).join("") + "</select>" +
-    "<label for='cap-wed'>" + nights.second + " captain</label><select id='cap-wed'><option value=''>Same as " + nights.first + "</option>" +
-    rec.xi.map(function (n) { return capOption(n, n === rec.captainWed); }).join("") + "</select></div>" +
-    "<p class='hint'>Switching captain to " + nights.second + " means only the " + nights.second + " captain's points are doubled — the " + nights.first + " captain scores normally.</p>";
+    rec.xi.filter(function (n) {
+      return capEligible(n, false, rec.captainTue);
+    }).map(function (n) { return capOption(n, n === rec.captainTue); }).join("") + "</select>";
+  if (hasSecondNight) {
+    html += "<label for='cap-wed'>" + nights.second + " captain</label><select id='cap-wed'><option value=''>Same as " + nights.first + "</option>" +
+      rec.xi.filter(function (n) {
+        return capEligible(n, true, rec.captainWed);
+      }).map(function (n) { return capOption(n, n === rec.captainWed); }).join("") + "</select>";
+  }
+  html += "</div>";
+  if (hasSecondNight) {
+    html += "<p class='hint'>Switching captain to " + nights.second + " means only the " + nights.second + " captain's points are doubled — the " + nights.first + " captain scores normally.</p>";
+  }
   var bestCaps = fantasyBestCaptains(rec);
   if (bestCaps) {
     html += "<p class='hint'>Best captain by day — " + nights.firstShort + ": " +
       (bestCaps.tue ? esc(bestCaps.tue.name) + " (" + bestCaps.tue.pts.toFixed(2) + " pts)" : "—") +
-      " · " + nights.secondShort + ": " +
-      (bestCaps.wed ? esc(bestCaps.wed.name) + " (" + bestCaps.wed.pts.toFixed(2) + " pts)" : "—") +
+      (hasSecondNight
+        ? " · " + nights.secondShort + ": " +
+          (bestCaps.wed ? esc(bestCaps.wed.name) + " (" + bestCaps.wed.pts.toFixed(2) + " pts)" : "—")
+        : "") +
       ".</p>";
   }
 
@@ -2885,7 +2926,8 @@ function renderFantasyMatchday() {
     fantasySave();
     renderFantasy();
   });
-  document.getElementById("cap-wed").addEventListener("change", function (e) {
+  var capWedSelect = document.getElementById("cap-wed");
+  if (capWedSelect) capWedSelect.addEventListener("change", function (e) {
     rec.captainWed = e.target.value || null;
     fantasySave();
     renderFantasy();
