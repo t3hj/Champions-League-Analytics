@@ -1080,7 +1080,7 @@ function clubKey(team) {
     kv: 1, de: 1, club: 1, fk: 1, bsc: 1, gnk: 1, vfl: 1,
     tsg: 1, pfc: 1, nk: 1, hnk: 1, ofk: 1, fsv: 1, sv: 1,
     ss: 1, us: 1, rc: 1, ogc: 1, acf: 1,
-    rsc: 1, krc: 1, tc: 1, osc: 1, calcio: 1,
+    rsc: 1, krc: 1, tc: 1, osc: 1, calcio: 1, tsv: 1,
     football: 1, the: 1 };
   var words = key.split(" ").map(function (w) {
     return w === "st" ? "saint" : w;
@@ -1092,6 +1092,13 @@ function clubKey(team) {
   if (words.length > 1 &&
       /^(?:18|19|20)\d{2}$/.test(words[words.length - 1])) {
     words = words.slice(0, -1);
+  }
+  /* The year written first ("1860 Munich") and the ordinal
+     in "1. FC Heidenheim" counted apart from the bare club
+     name in the stored-squad cap, as in models.club_key. */
+  while (words.length > 1 &&
+      (words[0] === "1" || /^(?:18|19|20)\d{2}$/.test(words[0]))) {
+    words = words.slice(1);
   }
   var folded = words.join(" ") || key;
   var aliases = {

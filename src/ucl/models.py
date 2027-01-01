@@ -154,7 +154,7 @@ _CLUB_GENERIC = {"fc", "cf", "sc", "sk", "bc", "afc", "ssc",
                  "kv", "de", "club", "fk", "bsc", "gnk",
                  "vfl", "tsg", "pfc", "nk", "hnk", "ofk",
                  "fsv", "sv", "ss", "us", "rc", "ogc", "acf",
-                 "rsc", "krc", "tc", "osc", "calcio",
+                 "rsc", "krc", "tc", "osc", "calcio", "tsv",
                  # "The Celtic Football Club" counted apart
                  # from "Celtic" in the cap: the article and
                  # the word football are not the name.
@@ -287,6 +287,16 @@ def club_key(value):
     if len(words) > 1 and re.fullmatch(r"(?:18|19|20)\d{2}",
                                        words[-1]):
         words = words[:-1]
+    # The same year written first ("1860 Munich", "1907
+    # Como"), and the ordinal in "1. FC Heidenheim" /
+    # "1. FC Köln", counted apart from the bare club name,
+    # so a fourth player from it passed the cap. (Union
+    # Berlin and Mainz only worked because each had its
+    # own alias for the "1 ..." spelling.)
+    while len(words) > 1 and (
+            words[0] == "1"
+            or re.fullmatch(r"(?:18|19|20)\d{2}", words[0])):
+        words = words[1:]
     folded = " ".join(words) or key
     return _CLUB_ALIASES.get(folded, folded)
 
