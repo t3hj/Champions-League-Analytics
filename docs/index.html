@@ -1128,23 +1128,33 @@ function fChipBarred(md) {
    with a Cyrillic o loaded as a second squad player here
    beside the Python duplicate check. */
 function foldIdentity(text) {
-  return text
-    .replace(/[\u200b-\u200f\u00ad\u180e\ufeff\u061c\u2060-\u2064\u202a-\u202e\u2066-\u2069\u00b4]/g, "")
-    .trim().toLowerCase()
-    .replace(/ø/g, "o").replace(/ł/g, "l").replace(/đ/g, "d")
-    .replace(/ß/g, "ss").replace(/æ/g, "ae")
-    .replace(/œ/g, "oe").replace(/þ/g, "th").replace(/ð/g, "d")
-    .replace(/ŋ/g, "n").replace(/ħ/g, "h").replace(/ŧ/g, "t")
-    .replace(/ı/g, "i")
-    .replace(/[аα]/g, "a").replace(/[еε]/g, "e")
-    .replace(/[оο]/g, "o").replace(/р/g, "p")
-    .replace(/с/g, "c").replace(/у/g, "y")
-    .replace(/[хχ]/g, "x").replace(/[іι]/g, "i")
-    .replace(/ј/g, "j").replace(/ѕ/g, "s")
-    .replace(/һ/g, "h").replace(/ԁ/g, "d")
-    .replace(/κ/g, "k").replace(/ν/g, "v").replace(/ρ/g, "p")
-    .replace(/τ/g, "t").replace(/υ/g, "u").replace(/χ/g, "x")
-    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  function foldLetters(s) {
+    return s
+      .replace(/ø/g, "o").replace(/ł/g, "l").replace(/đ/g, "d")
+      .replace(/ß/g, "ss").replace(/æ/g, "ae")
+      .replace(/œ/g, "oe").replace(/þ/g, "th").replace(/ð/g, "d")
+      .replace(/ŋ/g, "n").replace(/ħ/g, "h").replace(/ŧ/g, "t")
+      .replace(/ı/g, "i").replace(/ς/g, "σ")
+      .replace(/[аα]/g, "a").replace(/[еε]/g, "e")
+      .replace(/[оο]/g, "o").replace(/р/g, "p")
+      .replace(/с/g, "c").replace(/у/g, "y")
+      .replace(/[хχ]/g, "x").replace(/[іι]/g, "i")
+      .replace(/ј/g, "j").replace(/ѕ/g, "s")
+      .replace(/һ/g, "h").replace(/ԁ/g, "d")
+      .replace(/κ/g, "k").replace(/ν/g, "v").replace(/ρ/g, "p")
+      .replace(/τ/g, "t").replace(/υ/g, "u").replace(/χ/g, "x");
+  }
+  /* Fold again after NFKD, mirror of models.name_key: an
+     accented Greek letter decomposes to the base letter
+     the fold knows, so "Νίκος" keyed apart from "Νικος"
+     here and loaded as a second squad player. Every
+     combining mark goes, not only U+0300-U+036F: a mark
+     outside that block split the name the same way, and
+     a final sigma is the same letter Python casefolds. */
+  return foldLetters(foldLetters(text
+    .replace(/[\u200b-\u200f\u00ad\u180e\ufeff\u061c\u2060-\u2064\u202a-\u202e\u2066-\u2069\u00b4\u034f\ufe00-\ufe0f]/g, "")
+    .trim().toLowerCase())
+    .normalize("NFKD").replace(/\p{M}/gu, ""))
     .replace(/[-_\u2010-\u2014\u00b7\u2027/]/g, " ")
     .replace(/['`\u2019\u02bc\u2032\u02bb\u02b9\u2018]/g, "")
     /* A dotted initial is a word ("N.Jackson" is

@@ -109,10 +109,15 @@ def name_key(value):
     value = "".join(
         char for char in value
         if ord(char) not in (0x200B, 0x200C, 0x200D, 0x200E,
-                             0x200F, 0x00AD, 0x180E, 0xFEFF, 0x061C)
+                             0x200F, 0x00AD, 0x180E, 0xFEFF, 0x061C,
+                             # Grapheme joiner and variation
+                             # selectors are invisible too, and
+                             # combining() keeps both.
+                             0x034F)
         and not 0x2060 <= ord(char) <= 0x2064
         and not 0x202A <= ord(char) <= 0x202E
-        and not 0x2066 <= ord(char) <= 0x2069)
+        and not 0x2066 <= ord(char) <= 0x2069
+        and not 0xFE00 <= ord(char) <= 0xFE0F)
     # The acute accent goes before NFKD, which decomposes it
     # into a space plus a combining mark and splits O'Neil.
     # deJong/vanDijk are De Jong/Van Dijk with the space
@@ -142,6 +147,12 @@ def name_key(value):
     plain = "".join(
         char for char in unicodedata.normalize("NFKD", folded)
         if not unicodedata.combining(char))
+    # Fold again after NFKD: an accented Greek/Cyrillic
+    # letter decomposes to the base letter the fold map
+    # knows (ί to ι, ѐ to е), so folding only before
+    # decomposition keyed "Νίκος" apart from "Νικος" and
+    # the same man filled two squad slots.
+    plain = "".join(_NAME_FOLDS.get(char, char) for char in plain)
     # Dash and middle-dot variants are the hyphen/space
     # another feed writes ("Jean—Pierre", "Al·Sadd"), and
     # the modifier-letter apostrophe is O'Neil's too.
