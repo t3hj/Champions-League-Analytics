@@ -1039,3 +1039,48 @@ class TestParticleAndYearSpellings(unittest.TestCase):
                           ("Stade Brestois 29", "Brest")):
             self.assertEqual(club_key(spellings[0]),
                              club_key(spellings[1]), spellings)
+
+
+class TestQualifiedStatusSpellings(unittest.TestCase):
+    def _suggestion(self, status):
+        squad = [{"name": "Starter", "position": "F",
+                  "team": "Arsenal"}]
+        pool = [
+            {"player": "Starter", "position": "F",
+             "team": "Arsenal", "expected_points": 2.0},
+            {"player": "Candidate", "position": "F",
+             "team": "Chelsea", "expected_points": 9.0,
+             "injury_status": status},
+        ]
+        return suggest_transfers(squad, pool, ["Starter"])
+
+    def test_qualified_absences_never_suggested(self):
+        # "unavailable for selection", "will miss out", a
+        # named injury and a concussion protocol were
+        # suggested as the upgrade beside OUT.
+        for status in ("unavailable for selection",
+                       "will miss out", "not selected",
+                       "left out", "omitted", "head injury",
+                       "muscle injury", "concussion protocol",
+                       "operation required", "leaving club",
+                       "joined another club"):
+            self.assertEqual(
+                self._suggestion(status), [], status)
+
+    def test_qualified_doubts_are_flagged(self):
+        # "serious doubt", "touch and go" and not match
+        # fit were suggested unflagged beside DOUBT;
+        # minor/carrying an injury stay doubts, not
+        # rulings-out.
+        for status in ("serious doubt", "big doubt",
+                       "major doubt", "touch and go",
+                       "not match fit",
+                       "lacking match fitness",
+                       "on the mend", "assessment needed",
+                       "expected back soon", "ankle",
+                       "cramp", "fatigue", "rested",
+                       "probable", "minor injury",
+                       "carrying an injury"):
+            out = self._suggestion(status)
+            self.assertEqual(len(out), 1, status)
+            self.assertTrue(out[0]["in_doubt"], status)
