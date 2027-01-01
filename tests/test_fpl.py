@@ -217,5 +217,24 @@ class TestCorruptBootstrap(unittest.TestCase):
         self.assertEqual(len(rows), 1)
 
 
+class TestReturnDateSpellings(unittest.TestCase):
+    def test_ordinal_month_first_and_iso_returns_parse(self):
+        from datetime import date
+        from ucl.fpl import parse_expected_return
+        today = date(2026, 11, 1)
+        for news in ("Expected back 20th Dec",
+                     "Expected back Dec 20",
+                     "Expected back December 20, 2026",
+                     "Expected return 20 Dec",
+                     "Due back 20 Dec",
+                     "Return date: 20 Dec",
+                     "Expected back 2026-12-20"):
+            self.assertEqual(
+                parse_expected_return(news, today=today),
+                "2026-12-20", news)
+        self.assertIsNone(parse_expected_return(
+            "Not expected back Dec 20", today=today))
+
+
 if __name__ == "__main__":
     unittest.main()

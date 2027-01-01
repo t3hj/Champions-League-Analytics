@@ -280,5 +280,16 @@ class TestCorruptFotMobFeeds(unittest.TestCase):
              {"fotmob_id": 2, "name": "Inter"}],
             ["Internazionale", None]), {2: "Internazionale"})
 
+class TestNegatedTrainingReturn(unittest.TestCase):
+    def test_no_longer_in_training_is_out(self):
+        self.assertEqual(
+            classify_return("No longer in training - out"), "OUT")
+        self.assertEqual(classify_return("Not in training"), "OUT")
+        self.assertEqual(classify_return("Available"), "DOUBT")
+        self.assertEqual(classify_return("Fit"), "DOUBT")
+        self.assertEqual(
+            classify_return("Back in training"), "DOUBT")
+
+
 if __name__ == "__main__":
     unittest.main()

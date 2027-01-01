@@ -63,8 +63,17 @@ def classify_return(expected_return):
     # "Not doubtful — out for the season" contains "doubt" and
     # read as a doubt, flattering a season-ending absence.
     negated = any(phrase in text for phrase in (
-        "not doubtful", "no longer doubtful", "not a doubt"))
-    if not negated and ("doubt" in text or "training" in text):
+        "not doubtful", "no longer doubtful", "not a doubt",
+        # "No longer in training — out" contains "training"
+        # and read as a doubt the same way.
+        "no longer in training", "not in training",
+        "not training", "out of training"))
+    if not negated and ("doubt" in text or "training" in text
+                         # "Available"/"Fit" in the unavailable
+                         # list is a contradiction, not an
+                         # absence: it read as OUT.
+                         or text.strip() in ("available", "fit",
+                                             "fully fit")):
         return "DOUBT"
     return "OUT"
 

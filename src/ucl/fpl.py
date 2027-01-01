@@ -52,8 +52,16 @@ _MONTHS = {
     "dec": 12, "december": 12,
 }
 
+# "Expected back 20th Dec", "Expected back Dec 20",
+# "Expected return 20 Dec" and an ISO date are the same
+# return written the other ways feeds write it; only the
+# bare day-month form parsed, so the rest showed no date.
 _RETURN_RE = re.compile(
-    r"Expected back (\d{1,2}) ([A-Za-z]{3,9})(?: (\d{4}))?",
+    r"(?:Expected (?:back|return)|Due back|Return date:?)\s+"
+    r"(?:(\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]{3,9})"
+    r"|([A-Za-z]{3,9}) (\d{1,2})(?:st|nd|rd|th)?"
+    r"|(\d{4})-(\d{1,2})-(\d{1,2}))"
+    r"(?:,? (\d{4}))?",
     re.IGNORECASE,
 )
 
@@ -72,19 +80,26 @@ def parse_expected_return(news, today=None):
     prefix = news[:match.start()].strip().lower()
     if prefix.endswith(("not", "n't", "never", "no longer")):
         return None
-    day = int(match.group(1))
+    if match.group(5):
+        try:
+            return date(int(match.group(5)), int(match.group(6)),
+                        int(match.group(7))).isoformat()
+        except ValueError:
+            return None
+    day = int(match.group(1) or match.group(4))
     # Whole month names only: "20 Decemberish" and "20 Decx"
     # parsed as December by their first three letters.
-    month = _MONTHS.get(match.group(2).lower())
+    month = _MONTHS.get(
+        (match.group(2) or match.group(3)).lower())
     if not month:
         return None
     if isinstance(today, datetime):
         today = today.date()
     if not isinstance(today, date):
         today = date.today()
-    if match.group(3):
+    if match.group(8):
         try:
-            return date(int(match.group(3)), month, day).isoformat()
+            return date(int(match.group(8)), month, day).isoformat()
         except ValueError:
             return None
     # No year: the next such date from today. "20 Dec" in
