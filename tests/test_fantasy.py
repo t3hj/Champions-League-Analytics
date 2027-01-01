@@ -1208,3 +1208,59 @@ class TestTemporalStatusQualifiers(unittest.TestCase):
         out = self._suggestion("no injury doubt")
         self.assertEqual(len(out), 1)
         self.assertFalse(out[0]["in_doubt"])
+
+
+class TestNamesakeXiAssignment(unittest.TestCase):
+    def _squad(self):
+        # Two Pedrinhos: a forward first, a defender second.
+        squad = [{"name": "Pedrinho", "position": "F",
+                  "team": "ClubA", "player_id": 1}]
+        squad += [{"name": f"GK{i}", "position": "G",
+                   "team": f"C{i}", "player_id": 10 + i}
+                  for i in range(2)]
+        squad += [{"name": f"DEF{i}", "position": "D",
+                   "team": f"D{i}", "player_id": 20 + i}
+                  for i in range(4)]
+        squad.append({"name": "Pedrinho", "position": "D",
+                      "team": "ClubB", "player_id": 2})
+        squad += [{"name": f"MID{i}", "position": "M",
+                   "team": f"M{i}", "player_id": 30 + i}
+                  for i in range(5)]
+        squad += [{"name": f"FWD{i}", "position": "F",
+                   "team": f"F{i}", "player_id": 40 + i}
+                  for i in range(2)]
+        return squad
+
+    def test_namesakes_start_in_their_own_positions(self):
+        # The XI lookup took the first Pedrinho (forward)
+        # for every slot, so the defender's 5-3-2 was
+        # rejected and naming both was a duplicate.
+        from ucl.fantasy import validate_xi
+
+        squad = self._squad()
+        self.assertEqual(validate_xi(
+            ["GK0", "DEF0", "DEF1", "DEF2", "DEF3", "Pedrinho",
+             "MID0", "MID1", "MID2", "FWD0", "FWD1"],
+            squad, "5-3-2"), [])
+        self.assertEqual(validate_xi(
+            ["GK0", "DEF0", "DEF1", "DEF2", "Pedrinho",
+             "MID0", "MID1", "MID2", "Pedrinho", "FWD0", "FWD1"],
+            squad, "4-3-3"), [])
+        # A third Pedrinho is still one player too many.
+        errors = validate_xi(
+            ["GK0", "DEF0", "DEF1", "DEF2", "Pedrinho",
+             "MID0", "MID1", "Pedrinho", "Pedrinho",
+             "FWD0", "FWD1"], squad, "4-3-3")
+        self.assertIn("The starting XI has a player twice.", errors)
+
+    def test_transfer_sells_the_namesake_at_that_position(self):
+        from ucl.fantasy import apply_transfer
+
+        out = apply_transfer(
+            self._squad(), "Pedrinho",
+            {"name": "NewDef", "position": "D",
+             "team": "ClubC", "player_id": 99})
+        self.assertEqual(
+            [(p["name"], p["position"]) for p in out
+             if p["name"] in ("Pedrinho", "NewDef")],
+            [("Pedrinho", "F"), ("NewDef", "D")])
