@@ -567,11 +567,24 @@ def team_status(store, team_id):
 
 def eliminated_teams(store):
     """Set of espn_ids of eliminated teams."""
-    rows = _rows(store)
+    # Standings rows are not the only clubs there are: a
+    # knockout loser whose standings row was missing read as
+    # eliminated from team_status but was absent here, so
+    # projections kept pricing his players. The team list
+    # names every club the cache knows; standings rows cover
+    # a store that carries no team list.
+    ids = {canonical_id(row["espn_id"]) for row in _rows(store)}
+    teams = getattr(store, "teams", None)
+    if callable(teams):
+        for row in teams(UCL) or []:
+            if isinstance(row, dict):
+                team_id = canonical_id(row.get("espn_id"))
+                if team_id is not None:
+                    ids.add(team_id)
     return {
-        canonical_id(row["espn_id"])
-        for row in rows
-        if team_status(store, row["espn_id"])[0] == "eliminated"
+        team_id for team_id in ids
+        if team_id is not None
+        and team_status(store, team_id)[0] == "eliminated"
     }
 
 
