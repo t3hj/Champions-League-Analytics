@@ -339,6 +339,17 @@ class TestPositionSpellingNormalisation(unittest.TestCase):
                 ("Anchor Midfielder", 8), ("Double Pivot", 8),
                 ("B2B", 8), ("F9", 6),
                 ("Pressing Striker", 6),
+                ("CB captain", 12), ("captain CB", 12),
+                ("loan striker", 6), ("GK vice-captain", 12),
+                ("injured midfielder", 8),
+                ("position: CB", 12), ("CB {captain}", 12),
+                ("'CB'", 12), ("CB!", 12),
+                ("Wide Centre Back", 12),
+                ("Modern Fullback", 12), ("Anchor", 8),
+                ("DLP", 8), ("Deep Playmaker", 8),
+                ("Creative Midfielder", 8),
+                ("Ball Winner", 8), ("Left Half", 8),
+                ("No.10", 8), ("#10", 8), ("#9", 6),
                 ("GK (ST)", 2), ("DM/CB", 2),
                 ("Winger (LW)", 2)):
             self.assertEqual(

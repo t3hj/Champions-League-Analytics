@@ -206,6 +206,23 @@ POSITION_ALIASES = {
     "PIVOT": "M", "SINGLE PIVOT": "M", "DOUBLE PIVOT": "M",
     "B2B": "M", "F9": "F", "LINK UP STRIKER": "F",
     "PRESSING STRIKER": "F", "MOBILE STRIKER": "F",
+    # A wide/overlapping centre-back, a modern fullback,
+    # a bare anchor/DLP/deep playmaker, a creative
+    # midfielder, a ball winner, the historical left/
+    # right half and the unspaced number forms priced as
+    # no position beside their twins. Winger stays
+    # unknown.
+    "WIDE CENTRE BACK": "D", "WIDE CENTER BACK": "D",
+    "OVERLAPPING CENTRE BACK": "D",
+    "OVERLAPPING CENTER BACK": "D",
+    "MODERN FULLBACK": "D", "MODERN FULL BACK": "D",
+    "ANCHOR": "M", "DLP": "M", "DEEP PLAYMAKER": "M",
+    "CREATIVE MIDFIELDER": "M", "BALL WINNER": "M",
+    "LEFT HALF": "M", "RIGHT HALF": "M",
+    "NO10": "M", "NO9": "F", "NO6": "M", "NO8": "M",
+    "NO1": "G", "NO2": "D", "NO3": "D", "NO5": "D",
+    "#10": "M", "#9": "F", "#6": "M", "#8": "M",
+    "#1": "G",
 }
 
 
@@ -214,7 +231,7 @@ def _position_key(value):
     # different position: "Centre  Back", "Inside-Forward",
     # "Defensive-Midfielder", "G.K." and "(ST)" priced as no
     # position beside "Centre Back"/"GK"/"ST".
-    text = value.strip().upper().strip("()[]:")
+    text = value.strip().upper().strip("()[]{}:!?\"'")
     text = re.sub(r"[-_\u2010-\u2014]+", " ", text)
     text = text.replace(".", "")
     # "Right-sided Centre Back" is a Right Centre Back:
@@ -245,8 +262,25 @@ def canonical_position(value):
     whole = _POSITION_LOOKUP.get(_position_key(value))
     if whole:
         return whole
+    # An annotation with no brackets is the same
+    # annotation: "CB captain", "loan striker", "GK
+    # vice-captain" and "injured midfielder" priced as no
+    # position beside "CB (captain)". A label prefix
+    # ("position: CB") and braces/quotes around the
+    # annotation are spelling too.
+    key = _position_key(value)
+    unannotated = " ".join(
+        word for word in key.split()
+        if word not in (
+            "CAPTAIN", "VICE", "LOAN", "INJURED", "DOUBTFUL",
+            "SUSPENDED", "BANNED", "UNAVAILABLE", "FIT",
+            "AVAILABLE", "STARTER", "SUBSTITUTE", "BENCH",
+            "RESERVE", "POSITION", "POS"))
+    found_whole = _POSITION_LOOKUP.get(unannotated)
+    if found_whole:
+        return found_whole
     parts = [part for part in re.split(
-        r"[/,()\[\]&|;+]|\b(?:or|and)\b", value, flags=re.I)
+        r"[/,()\[\]{}&|;+:]|\b(?:or|and)\b", value, flags=re.I)
         if part.strip()]
     if not parts:
         return None

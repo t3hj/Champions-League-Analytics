@@ -1132,7 +1132,18 @@ function posKey(value) {
     "ANCHOR MIDFIELDER": "M", "MIDFIELD ANCHOR": "M",
     "PIVOT": "M", "SINGLE PIVOT": "M", "DOUBLE PIVOT": "M",
     "B2B": "M", "F9": "F", "LINK UP STRIKER": "F",
-    "PRESSING STRIKER": "F", "MOBILE STRIKER": "F"
+    "PRESSING STRIKER": "F", "MOBILE STRIKER": "F",
+    "WIDE CENTRE BACK": "D", "WIDE CENTER BACK": "D",
+    "OVERLAPPING CENTRE BACK": "D",
+    "OVERLAPPING CENTER BACK": "D",
+    "MODERN FULLBACK": "D", "MODERN FULL BACK": "D",
+    "ANCHOR": "M", "DLP": "M", "DEEP PLAYMAKER": "M",
+    "CREATIVE MIDFIELDER": "M", "BALL WINNER": "M",
+    "LEFT HALF": "M", "RIGHT HALF": "M",
+    "NO10": "M", "NO9": "F", "NO6": "M", "NO8": "M",
+    "NO1": "G", "NO2": "D", "NO3": "D", "NO5": "D",
+    "#10": "M", "#9": "F", "#6": "M", "#8": "M",
+    "#1": "G"
   };
   /* Combined and parenthetical labels ("LB/LWB",
      "LB & LWB", "GK (Goalkeeper)") are that position
@@ -1143,13 +1154,25 @@ function posKey(value) {
   function keyOf(part) {
     return part.trim().toUpperCase().replace(/[-_]+/g, " ")
       .replace(/\./g, "").replace(/\s+/g, " ")
-      .replace(/^[:\s]+|[:\s]+$/g, "")
+      .replace(/^[:\s()[\]{}!?"']+|[:\s()[\]{}!?"']+$/g, "")
       .split(" ").filter(function (word) {
         return word !== "SIDED";
       }).join(" ");
   }
   if (aliases[keyOf(value)]) return aliases[keyOf(value)];
-  var parts = value.split(/[/,()[\]&|;+]|\b(?:or|and)\b/i)
+  /* An unbracketed annotation ("CB captain", "loan
+     striker") and a label prefix ("position: CB") are
+     the same spelling as in points.py. */
+  var unannotated = keyOf(value).split(" ").filter(
+    function (word) {
+      return ["CAPTAIN", "VICE", "LOAN", "INJURED",
+        "DOUBTFUL", "SUSPENDED", "BANNED", "UNAVAILABLE",
+        "FIT", "AVAILABLE", "STARTER", "SUBSTITUTE",
+        "BENCH", "RESERVE", "POSITION", "POS"]
+        .indexOf(word) === -1;
+    }).join(" ");
+  if (aliases[unannotated]) return aliases[unannotated];
+  var parts = value.split(/[/,()[\]{}&|;+:]|\b(?:or|and)\b/i)
     .filter(function (part) { return part.trim(); });
   if (!parts.length) return "";
   var found = parts.map(function (part) {
