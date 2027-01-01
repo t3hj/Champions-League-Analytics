@@ -944,8 +944,9 @@ function showSwap(index) {
   // two players, and name-keying collapsed them in the swap
   // pool and swapped in the wrong club's player on click.
   function altKey(a) {
-    return a.player_id != null ? "id:" + a.player_id
-      : "name:" + a.player + "|" + a.team;
+    var id = canonicalIdKey(a.player_id);
+    return id !== null ? "id:" + id
+      : "name:" + nameKey(a.player) + "|" + clubKey(a.team);
   }
   if (gwIndex === 0 && DATA.players) {
     var seen = Object.create(null);
@@ -988,7 +989,10 @@ function showSwap(index) {
       var name = btn.getAttribute("data-player");
       var team = btn.getAttribute("data-team");
       var alt = pid
-        ? alts.find(function (a) { return String(a.player_id) === pid; })
+        ? alts.find(function (a) {
+            return canonicalIdKey(a.player_id) ===
+              canonicalIdKey(pid);
+          })
         : alts.find(function (a) {
             return a.player === name && a.team === team;
           });
@@ -1009,7 +1013,8 @@ function showSwap(index) {
       }
       var slotPos = workingXi.players[index];
       workingXi.players[index] = {
-        player: alt.player, player_id: alt.player_id || null,
+        player: alt.player,
+        player_id: alt.player_id != null ? alt.player_id : null,
         position: slotPos.position, team: alt.team,
         x: slotPos.x, y: slotPos.y, expected_points: alt.expected_points,
         reason: alt.reason, captain: false,
@@ -1203,6 +1208,51 @@ function foldIdentity(text) {
     .replace(/\b([a-z])\.(?=[a-z]{2,})/g, "$1 ")
     .replace(/\./g, "")
     .replace(/\s+/g, " ").trim();
+}
+/* Canonical id, mirror of models.canonical_id: 1, 1.0,
+   "01", "+1" and the same digits in another script are
+   one player, id 0 is an id, and a non-numeric id's case
+   is a feed spelling. Raw keying offered the same man
+   twice in the swap pool whenever copies disagreed. */
+function canonicalIdKey(value) {
+  if (typeof value === "number") {
+    return isFinite(value) && Math.floor(value) === value &&
+        Math.abs(value) < 1e30
+      ? BigInt(value).toString() : null;
+  }
+  if (typeof value !== "string") return null;
+  var text = value.trim();
+  if (!text) return null;
+  var match = /^([+-]?)(\p{Nd}+)(?:\.0+)?$/u.exec(text);
+  if (!match) {
+    return text.toLowerCase().replace(/ß/g, "ss")
+      .replace(/ς/g, "σ");
+  }
+  var starts = [0x30,0x660,0x6f0,0x7c0,0x966,0x9e6,0xa66,
+    0xae6,0xb66,0xbe6,0xc66,0xce6,0xd66,0xde6,0xe50,0xed0,
+    0xf20,0x1040,0x1090,0x17e0,0x1810,0x1946,0x19d0,0x1a80,
+    0x1a90,0x1b50,0x1bb0,0x1c40,0x1c50,0xa620,0xa8d0,0xa900,
+    0xa9d0,0xa9f0,0xaa50,0xabf0,0xff10,0x104a0,0x10d30,
+    0x11066,0x110f0,0x11136,0x111d0,0x112f0,0x11450,0x114d0,
+    0x11650,0x116c0,0x11730,0x118e0,0x11950,0x11c50,0x11d50,
+    0x11da0,0x11f50,0x16a60,0x16ac0,0x16b50,0x1d7ce,0x1d7d8,
+    0x1d7e2,0x1d7ec,0x1d7f6,0x1e140,0x1e2f0,0x1e4f0,0x1e950,
+    0x1fbf0];
+  var digits = "";
+  for (var ch of match[2]) {
+    var cp = ch.codePointAt(0), digit = null;
+    for (var i = 0; i < starts.length; i++) {
+      if (cp - starts[i] >= 0 && cp - starts[i] <= 9) {
+        digit = cp - starts[i];
+        break;
+      }
+    }
+    if (digit === null) return text.toLowerCase();
+    digits += digit;
+  }
+  digits = digits.replace(/^0+/, "") || "0";
+  return digits === "0" ? "0"
+    : (match[1] === "-" ? "-" : "") + digits;
 }
 function clubKey(team) {
   if (typeof team !== "string") return "";
@@ -1805,9 +1855,13 @@ function fantasySquadErrors(squad) {
 function fantasyPoolPoints(name) {
   var entry = POOL[nameKey(name)];
   // A string/NaN projection poisoned every sort and total it
-  // touched; unknown points are null, not a number.
+  // touched; unknown points are null, not a number. Past
+  // any real projection is corrupt, mirror of the Python
+  // _points cap: 1e308 priced a transfer gain of infinity.
   return entry && typeof entry.expected_points === "number" &&
-    isFinite(entry.expected_points) ? entry.expected_points : null;
+    isFinite(entry.expected_points) &&
+    Math.abs(entry.expected_points) <= 100
+    ? entry.expected_points : null;
 }
 
 function fantasyAddPlayer(name, team) {
@@ -2444,7 +2498,8 @@ function fantasySuggestions(rec) {
       if (p.team && p.team !== "?" &&
           (clubs[clubKey(p.team)] || 0) >= fMaxPerClub()) return;
       if (typeof p.expected_points !== "number" ||
-          !isFinite(p.expected_points)) return;
+          !isFinite(p.expected_points) ||
+          Math.abs(p.expected_points) > 100) return;
       // The Python mirror skips ruled-out players under
       // every spelling, not just exact OUT/SUSPENDED.
       if (entryRuledOut(p)) return;
@@ -2486,8 +2541,13 @@ function fantasySuggestions(rec) {
       FSTATE.squad.forEach(function (q) {
         if (q.name === n && !s) s = q;
       });
-      var p = (POOL[nameKey(n)] && POOL[nameKey(n)].position) ||
-        (s && s.position);
+      /* The squad slot's position, not the pool row's, as
+         for the starter and bench cover above: a defender
+         whose pool row says midfielder broke the formation
+         count and priced bench cover against the wrong
+         shape. */
+      var p = (s && s.position) ||
+        (POOL[nameKey(n)] && POOL[nameKey(n)].position);
       if (xiCounts[p] != null) xiCounts[p] += 1;
     });
     function countsLegal(c) {
@@ -2514,10 +2574,9 @@ function fantasySuggestions(rec) {
       if (!entry || !benchCanCover(s.position)) return;
       // Ruled-out bench cover is not cover.
       if (entryRuledOut(entry)) return;
-      if (typeof entry.expected_points === "number" &&
-          isFinite(entry.expected_points) &&
-          entry.expected_points > baseline) {
-        baseline = entry.expected_points; benchAlt = s.name;
+      var benchPoints = fantasyPoolPoints(s.name);
+      if (benchPoints !== null && benchPoints > baseline) {
+        baseline = benchPoints; benchAlt = s.name;
       }
     });
     // Exact gain, mirror of fantasy.suggest_transfers: the
@@ -2563,10 +2622,13 @@ function fantasySuggestions(rec) {
   // list once per starter he could replace.
   var seenIn = Object.create(null), seenOut = Object.create(null);
   out = out.filter(function (s) {
-    var key = s.in + "|" + s.inTeam;
-    if (seenIn[key] || seenOut[s.out]) return false;
+    /* Folded identity, mirror of Python: the same signing
+       spelled "Man City" for one starter and "Manchester
+       City" for another headed the list twice. */
+    var key = nameKey(s.in) + "|" + clubKey(s.inTeam);
+    if (seenIn[key] || seenOut[nameKey(s.out)]) return false;
     seenIn[key] = true;
-    seenOut[s.out] = true;
+    seenOut[nameKey(s.out)] = true;
     return true;
   });
   return out.slice(0, 5);
