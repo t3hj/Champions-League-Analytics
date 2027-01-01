@@ -672,12 +672,22 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             "DUE BACK", "INJURY SCARE", "MINOR INJURY",
             "SLIGHT INJURY", "OUT OF FAVOUR",
             "OUT OF FAVOR", "TRANSFER LISTED",
-            "DROPPED") or status.endswith((
+            "DROPPED",
+            # A qualified doubt was suggested unflagged
+            # beside DOUBT: "serious/big doubt", "touch
+            # and go", not match fit, a bare body part
+            # beside "hamstring", cramp/fatigue/rested.
+            "TOUCH AND GO", "NOT MATCH FIT",
+            "LACKING MATCH FITNESS", "ON THE MEND",
+            "ASSESSMENT NEEDED", "SCAN NEEDED",
+            "ANKLE", "KNEE", "CRAMP", "FATIGUE",
+            "RESTED", "PROBABLE") or status.endswith((
                 " STRAIN", " KNOCK", " PROBLEM", " SPASM",
                 " ISSUE", " TIGHTNESS", " SORENESS",
                 " STIFFNESS", " SWELLING", " BRUISING",
                 " DISCOMFORT", " NIGGLE", " TWINGE",
-                " PAIN"))
+                " PAIN", " DOUBT")) or status.startswith((
+                    "EXPECTED BACK", "DUE BACK"))
 
     def _pool_entry_for(squad_player):
         # Best row per player, not the first: a duplicated
