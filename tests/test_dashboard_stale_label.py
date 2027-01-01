@@ -275,8 +275,25 @@ class DashboardRound26Test(unittest.TestCase):
         self.assertIn(
             "fChipBarred(parsed.chipsUsed[chip])",
             self.html)
-        self.assertIn("nameKey(t.out) !== nameKey(t.in)",
+        self.assertIn("nameKey(t.out) === nameKey(t.in)",
                       self.html)
+
+    def test_stored_xi_names_are_canonicalised(self):
+        # "Salah" beside " salah " in a stored XI was a
+        # folded duplicate the exact dedupe kept, the
+        # accented spelling discarded the whole XI as
+        # not-in-squad, a folded captain spelling reset
+        # the armband, and a consecutive repeat of one
+        # transfer counted a second -4.
+        self.assertIn("function canonicalSquadName(name)",
+                      self.html)
+        self.assertIn("rec.xi = rec.xi.map(canonicalSquadName)",
+                      self.html)
+        self.assertIn("seenXi[nameKey(n)]", self.html)
+        self.assertIn(
+            "rec.captainTue = canonicalSquadName(rec.captainTue)",
+            self.html)
+        self.assertIn("move === lastTransfer", self.html)
 
     def test_manual_transfer_cannot_buy_a_ruled_out_player(self):
         self.assertIn("is ruled out this matchday", self.html)
