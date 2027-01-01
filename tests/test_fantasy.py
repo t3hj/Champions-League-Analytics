@@ -430,6 +430,65 @@ class TestSuggestions(unittest.TestCase):
         self.assertEqual(out[0]["bench_alternative"], "MF Bench")
         self.assertEqual(out[0]["baseline_points"], 7.0)
 
+    def test_bench_cover_uses_the_squad_position(self):
+        # A bench defender whose pool row says forward was
+        # priced as forward cover: his 7.0 baseline hid the
+        # 6-point signing for a 2-point forward entirely.
+        # The squad slot is the position he can actually
+        # cover, as the dashboard mirror already read it.
+        squad = [_player("Weak Fwd", "F", "AAA"),
+                 _player("Bench Def", "D", "BBB")]
+        pool = [
+            {"player": "Weak Fwd", "position": "F",
+             "team": "AAA", "expected_points": 2.0},
+            {"player": "Bench Def", "position": "F",
+             "team": "BBB", "expected_points": 7.0},
+            {"player": "Star Fwd", "position": "F",
+             "team": "CCC", "expected_points": 6.0},
+        ]
+        out = suggest_transfers(squad, pool, ["Weak Fwd"])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["in"], "Star Fwd")
+        self.assertIsNone(out[0]["bench_alternative"])
+        self.assertEqual(out[0]["baseline_points"], 2.0)
+
+    def test_duplicate_pool_rows_do_not_crowd_out_signings(self):
+        # Twenty duplicated rows of the star filled the
+        # exact mode's twenty candidate slots: when the
+        # weaker starter took him, the other starter's
+        # distinct next-best signing had been sliced out
+        # behind the copies and was never considered.
+        squad, pool, xi = [], [], []
+        number = 0
+        for pos, count in (("G", 2), ("D", 5), ("M", 5),
+                           ("F", 3)):
+            for _ in range(count):
+                number += 1
+                squad.append({
+                    "name": f"P{number}", "position": pos,
+                    "team": f"T{number}",
+                    "player_id": number})
+                pool.append({
+                    "player": f"P{number}", "position": pos,
+                    "team": f"T{number}",
+                    "player_id": number,
+                    "expected_points": 5.0})
+        pool[12]["expected_points"] = 2.0
+        pool[13]["expected_points"] = 1.0
+        xi = [squad[i]["name"] for i in
+              (0, 2, 3, 4, 5, 7, 8, 9, 12, 13, 14)]
+        for _ in range(20):
+            pool.append({"player": "Star", "position": "F",
+                         "team": "ZZZ", "player_id": 99,
+                         "expected_points": 9.0})
+        pool.append({"player": "Distinct", "position": "F",
+                     "team": "YYY", "player_id": 100,
+                     "expected_points": 8.0})
+        out = suggest_transfers(squad, pool, xi)
+        self.assertEqual(
+            [(s["out"], s["in"]) for s in out],
+            [("P14", "Star"), ("P13", "Distinct")])
+
     def test_out_player_never_suggested(self):
         squad = _valid_squad()
         pool = self._pool() + [

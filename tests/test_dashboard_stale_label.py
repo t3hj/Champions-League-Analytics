@@ -243,6 +243,10 @@ class DashboardRound26Test(unittest.TestCase):
         self.assertNotIn(
             "measured against the best option you already own",
             self.html)
+        # Duplicated pool rows of one signing filled the
+        # twenty candidate slots and sliced out the
+        # distinct next-best signing (mirror of Python).
+        self.assertIn("seenCandidate[key]", self.html)
 
     def test_auto_xi_chooses_formation_and_fills_ruled_out_slots(self):
         self.assertIn("fantasyAutoXi(rec, true)", self.html)
