@@ -9,7 +9,9 @@ being retried into the same wall.
 """
 
 import random
+import re
 from time import sleep
+from urllib.parse import urlsplit
 
 import requests
 
@@ -24,6 +26,17 @@ def _retry_after_seconds(response):
         value = headers.get("Retry-After")
     except AttributeError:
         return None
+    if value is None:
+        # Header names are case-insensitive; a plain dict
+        # from another client keyed "retry-after" read as no
+        # instruction and the retry went out at once.
+        try:
+            value = next(
+                (v for k, v in headers.items()
+                 if isinstance(k, str)
+                 and k.lower() == "retry-after"), None)
+        except AttributeError:
+            return None
     if value is None:
         return None
     if isinstance(value, bool):
@@ -70,9 +83,31 @@ def _status_code(response):
         return None
     if isinstance(status, float):
         return int(status) if status.is_integer() else None
-    if isinstance(status, str) and status.strip().isdecimal():
-        return int(status.strip())
+    if isinstance(status, str):
+        # "500.0" and "+500" are the same refusal as 500;
+        # either read as no status and its error body parsed
+        # as a successful payload.
+        match = re.fullmatch(
+            r"\s*([+-]?\d+)(?:\.0+)?\s*", status)
+        if match:
+            try:
+                return int(match.group(1))
+            except ValueError:
+                return None
     return status if isinstance(status, int) else None
+
+
+def _safe_url(url):
+    """The URL for an error message, minus its credentials:
+    a signed query string or userinfo in the raised error
+    landed in every log that recorded the failure."""
+    try:
+        parts = urlsplit(str(url))
+    except ValueError:
+        return "url"
+    if not parts.scheme or not parts.hostname:
+        return "url"
+    return f"{parts.scheme}://{parts.hostname}{parts.path}"
 
 
 def fetch_json(session, url, params=None, timeout=20, retries=3):
@@ -95,6 +130,9 @@ def fetch_json(session, url, params=None, timeout=20, retries=3):
             or timeout != timeout or timeout in (float("inf"),)
             or timeout <= 0):
         timeout = 20
+    # A timeout of a billion seconds hangs the refresh for
+    # longer than any caller can wait; cap it like retries.
+    timeout = min(timeout, 120)
     last_error = None
     for attempt in range(retries + 1):
         response = None
@@ -104,11 +142,16 @@ def fetch_json(session, url, params=None, timeout=20, retries=3):
             else:
                 response = session.get(url, params=params, timeout=timeout)
             status = _status_code(response)
-            if status is not None and status >= 400:
+            # Only a 2xx body is a payload: an unfollowed 302
+            # and a nonsense 600 both parsed their error
+            # bodies as successful data (the 600 then retried
+            # into the same wall).
+            if status is not None and not 200 <= status < 300:
                 if status not in _RETRYABLE_STATUSES:
                     response.raise_for_status()
                 raise requests.HTTPError(
-                    f"{status} for {url}", response=response
+                    f"{status} for {_safe_url(url)}",
+                    response=response
                 )
             response.raise_for_status()
             return response.json()
@@ -126,7 +169,7 @@ def fetch_json(session, url, params=None, timeout=20, retries=3):
                     response = exc.response
             if (
                 status is not None
-                and 400 <= status < 500
+                and status >= 300
                 and status not in _RETRYABLE_STATUSES
             ):
                 raise

@@ -124,5 +124,41 @@ class TestCorruptRetryInputs(unittest.TestCase):
             _response(429, headers={"Retry-After": True})))
 
 
+    def test_redirect_and_nonsense_status_are_not_payloads(self):
+        for status in (302, 600, "500.0", "+503"):
+            session = Mock()
+            session.get.return_value = _response(
+                200, payload={"error": "nope"})
+            session.get.return_value.status_code = status
+            # The mock only raises for int statuses >= 400;
+            # a string/600 status must still not parse.
+            session.get.return_value.raise_for_status.side_effect = None
+            session.get.return_value.raise_for_status.return_value = None
+            with patch("ucl.http_retry.sleep"):
+                with self.assertRaises(
+                        requests.HTTPError, msg=repr(status)):
+                    fetch_json(
+                        session,
+                        "https://x.test/a?token=SECRETVAL",
+                        retries=0)
+            try:
+                fetch_json(session, "https://x.test/a?token=SECRETVAL",
+                           retries=0)
+            except requests.HTTPError as exc:
+                self.assertNotIn("SECRETVAL", str(exc))
+
+    def test_retry_after_header_case_and_timeout_cap(self):
+        session = Mock()
+        session.get.side_effect = [
+            _response(429, headers={"retry-after": "5"}),
+            _response(),
+        ]
+        with patch("ucl.http_retry.sleep") as sleep:
+            fetch_json(session, "https://x", timeout=10 ** 9)
+        sleep.assert_called_once_with(5.0)
+        self.assertEqual(
+            session.get.call_args.kwargs["timeout"], 120)
+
+
 if __name__ == "__main__":
     unittest.main()
