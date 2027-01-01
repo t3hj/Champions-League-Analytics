@@ -685,6 +685,35 @@ class TestPunctuatedRoundNames(unittest.TestCase):
                 team_status(_FakeStore(rows, legs), 1)[0],
                 expected, legs)
 
+    def test_knockout_phase_play_offs_group_with_play_offs(self):
+        from ucl.elimination import _round_name
+
+        # UEFA's own name for the round split the tie
+        # from a leg labelled plain play-offs, so the
+        # loser stayed active.
+        for name in ("Knockout phase play-offs",
+                     "Knockout phase play-off",
+                     "Knockout phase playoffs",
+                     "UEFA Champions League knockout "
+                     "phase play-offs"):
+            self.assertEqual(_round_name(name), "play-offs",
+                             name)
+        rows = [{"espn_id": i, "rank": i, "played": 8,
+                 "points": 10} for i in range(1, 37)]
+
+        def leg(espn_id, round_name, home, away, hs, as_):
+            return {"espn_id": espn_id, "round": round_name,
+                    "state": "post", "home_id": home,
+                    "away_id": away, "home_score": hs,
+                    "away_score": as_, "date": "2027-02-17"}
+
+        legs = [leg("a", "Knockout phase play-offs",
+                    1, 2, 0, 1),
+                leg("b", "Play-offs", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+
 
 if __name__ == "__main__":
     unittest.main()
