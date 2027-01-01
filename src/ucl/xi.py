@@ -133,19 +133,42 @@ FORMATIONS = {
 }
 
 
+def canonical_formation(formation):
+    """A formation spelling as its FORMATIONS key, or None.
+
+    "4\u20133\u20133" (en dashes from a copied team sheet), "433",
+    "4 3 3", "4/3/3" and " 4-3-3 " were unknown formations
+    beside "4-3-3"; only a shape in FORMATIONS counts, so a
+    compact "4231" reads as 4-2-3-1 and "4421" stays unknown."""
+    if not isinstance(formation, str):
+        return None
+    text = formation.strip()
+    for dash in "\u2010\u2011\u2012\u2013\u2014/.":
+        text = text.replace(dash, "-")
+    text = "-".join(text.replace("-", " ").split())
+    if text in FORMATIONS:
+        return text
+    digits = text.replace("-", "")
+    if digits.isdecimal() and len(digits) in (3, 4):
+        for name in FORMATIONS:
+            if name.replace("-", "") == digits:
+                return name
+    return None
+
+
 def formation_slots(formation):
     """Slot list for a formation: [(position, x, y), ...]."""
-    if formation not in FORMATIONS:
+    formation = canonical_formation(formation)
+    if formation is None:
         raise ValueError(
-            f"Unknown formation '{formation}'. "
-            f"Choose from: {', '.join(FORMATIONS)}"
+            f"Unknown formation. Choose from: {', '.join(FORMATIONS)}"
         )
     return FORMATIONS[formation]["slots"]
 
 
 def formation_counts(formation):
     """How many players per position a formation needs."""
-    spec = FORMATIONS[formation]
+    spec = FORMATIONS[canonical_formation(formation)]
     return {pos: spec[pos] for pos in ("G", "D", "M", "F")}
 
 
@@ -691,11 +714,13 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
     fixtures) to reuse one ranking across formations — the
     export used to re-rank every player for each of the six
     formations in each of four gameweeks."""
-    if formation not in FORMATIONS:
+    canonical = canonical_formation(formation)
+    if canonical is None:
         raise ValueError(
             f"Unknown formation '{formation}'. "
             f"Choose from: {', '.join(FORMATIONS)}"
         )
+    formation = canonical
     # Ask for enough clusters to reach this gameweek: the
     # export builds four (this matchday plus three), and the
     # default of three made gameweek 3 return None, silently

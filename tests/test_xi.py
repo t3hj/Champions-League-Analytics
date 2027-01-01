@@ -11,7 +11,7 @@ from ucl.store import Store
 from ucl.xi import (
     FORMATIONS, _best_pick_with_captain, _captains_by_day,
     _exact_pick, _pick_reason,
-    alternates, best_xi,
+    alternates, best_xi, canonical_formation, formation_counts,
     gameweek_clusters,
 )
 
@@ -1044,6 +1044,24 @@ class TestFourFiveOne(unittest.TestCase):
             (spec["G"], spec["D"], spec["M"], spec["F"]),
             (1, 4, 5, 1))
         self.assertEqual(len(spec["slots"]), 11)
+
+
+class TestFormationSpellings(unittest.TestCase):
+    def test_copied_and_compact_formations_read(self):
+        # En dashes, compact digits and slash/space forms
+        # were unknown formations beside "4-3-3".
+        for spelling, canonical in (
+                ("4\u20133\u20133", "4-3-3"), ("433", "4-3-3"),
+                ("4 3 3", "4-3-3"), ("4/3/3", "4-3-3"),
+                (" 4-3-3 ", "4-3-3"), ("4231", "4-2-3-1"),
+                ("451", "4-5-1")):
+            self.assertEqual(
+                canonical_formation(spelling), canonical, spelling)
+        self.assertIsNone(canonical_formation("4421"))
+        self.assertIsNone(canonical_formation("4-3-4"))
+        self.assertEqual(
+            formation_counts("451"),
+            {"G": 1, "D": 4, "M": 5, "F": 1})
 
 
 if __name__ == "__main__":

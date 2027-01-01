@@ -1052,6 +1052,20 @@ function fantasyLoad() {
           rec.freeAvailable < 0 || rec.freeAvailable > 3) {
         rec.freeAvailable = F_FREE_TRANSFERS;
       }
+      // A stored "4\u20133\u20133"/"433" is the same formation;
+      // it silently fell back to 4-3-3 on every render.
+      if (typeof rec.formation === "string") {
+        var ftext = rec.formation.trim()
+          .replace(/[\u2010-\u2014/.]/g, "-")
+          .replace(/-/g, " ").replace(/\s+/g, "-");
+        if (!F_FORMATIONS[ftext]) {
+          var fdigits = ftext.replace(/-/g, "");
+          Object.keys(F_FORMATIONS).forEach(function (name) {
+            if (name.replace(/-/g, "") === fdigits) ftext = name;
+          });
+        }
+        rec.formation = F_FORMATIONS[ftext] ? ftext : "4-3-3";
+      }
       if (typeof rec.captainTue !== "string") rec.captainTue = null;
       if (typeof rec.captainWed !== "string") rec.captainWed = null;
     });

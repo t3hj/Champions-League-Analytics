@@ -32,7 +32,7 @@ README for the state shape and the sync plan).
 
 from .models import canonical_id, club_key, name_key
 from .points import canonical_position as _canonical_position
-from .xi import FORMATIONS
+from .xi import FORMATIONS, canonical_formation
 
 SQUAD_COUNTS = {"G": 2, "D": 5, "M": 5, "F": 3}
 SQUAD_SIZE = 15
@@ -226,8 +226,10 @@ def validate_xi(xi_names, squad, formation):
     the formation's position counts, and a goalkeeper in goal.
     Returns a list of error strings (empty when the XI is valid)."""
     errors = []
-    if not isinstance(formation, str) or formation not in FORMATIONS:
+    canonical = canonical_formation(formation)
+    if canonical is None:
         return [f"Unknown formation '{formation}'."]
+    formation = canonical
     if not isinstance(xi_names, (list, tuple)) or any(
             not isinstance(n, str) for n in xi_names):
         return ["The starting XI is not a list of player names."]

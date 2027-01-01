@@ -988,11 +988,11 @@ def format_xi(store, formation="4-3-3", gameweek=0):
         return f"No gameweek {gameweek + 1} in the fixture list yet."
     if xi["short"]:
         return (
-            f"Best XI — {xi['label']} — {formation}\n"
+            f"Best XI — {xi['label']} — {xi['formation']}\n"
             "Not enough players with fixtures to fill an XI."
         )
     lines = [
-        f"Best XI — {xi['label']} — {formation}",
+        f"Best XI — {xi['label']} — {xi['formation']}",
         f"Projected {xi['total_points']:.2f} pts "
         f"({xi['total_points_no_captain']:.2f} pts before the captain's double)",
         f"Captain: {xi['captain']} (C)",
@@ -1246,8 +1246,9 @@ def cmd_scout(args):
 
 
 def cmd_xi(args):
-    from .xi import FORMATIONS, gameweek_clusters
+    from .xi import FORMATIONS, canonical_formation, gameweek_clusters
 
+    args.formation = canonical_formation(args.formation) or args.formation
     if args.formation not in FORMATIONS:
         print(
             f"Unknown formation '{args.formation}'. "
