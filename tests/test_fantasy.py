@@ -494,6 +494,33 @@ class TestIdentityCollisions(unittest.TestCase):
         self.assertEqual(out[0]["in_team"], "C")
         self.assertEqual(out[0]["gain"], 12.0)  # + captain copy
 
+    def test_both_starting_namesakes_get_suggestions(self):
+        # Two Pedrinhos starting together collapsed into one
+        # XI slot by name: the defender never got a suggestion
+        # and his 10 points vanished from the captain
+        # baseline, doubling the forward move's gain.
+        squad = [
+            {"name": "Pedrinho", "position": "F", "team": "A",
+             "player_id": 1},
+            {"name": "Pedrinho", "position": "D", "team": "B",
+             "player_id": 2},
+        ]
+        pool = [
+            {"player": "Pedrinho", "player_id": 1, "position": "F",
+             "team": "A", "expected_points": 2.0},
+            {"player": "Pedrinho", "player_id": 2, "position": "D",
+             "team": "B", "expected_points": 10.0},
+            {"player": "StarF", "player_id": 3, "position": "F",
+             "team": "C", "expected_points": 9.0},
+            {"player": "StarD", "player_id": 4, "position": "D",
+             "team": "D", "expected_points": 12.0},
+        ]
+        out = suggest_transfers(
+            squad, pool, ["Pedrinho", "Pedrinho"])
+        self.assertEqual(
+            [(s["out_id"], s["in"], s["gain"]) for s in out],
+            [("1", "StarF", 7.0), ("2", "StarD", 4.0)])
+
     def test_unknown_club_is_not_one_big_club(self):
         squad = [
             {"name": "P%d" % i, "position": pos, "team": None}
