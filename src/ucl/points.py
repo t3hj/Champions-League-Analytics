@@ -140,9 +140,27 @@ def fantasy_points(stats, position):
     # "Goalkeeper" scored no clean-sheet or goal points here
     # while the projection and squad rules priced him as a G,
     # and an "ST" forward likewise scored as no position.
-    pos = {"GK": "G", "GOALKEEPER": "G", "DEF": "D",
-           "DEFENDER": "D", "MID": "M", "MIDFIELDER": "M",
-           "FWD": "F", "FORWARD": "F", "ST": "F"}.get(pos, pos)
+    # Detailed spellings price as their position too: a
+    # "CB" scored no clean-sheet points and a "Striker"
+    # no goal points beside their D/F twins. Winger
+    # stays unknown (UEFA classifies wingers either way).
+    pos = {"GK": "G", "GOALKEEPER": "G", "GOAL KEEPER": "G",
+           "DEF": "D", "DEFENDER": "D", "CB": "D", "LB": "D",
+           "RB": "D", "LWB": "D", "RWB": "D",
+           "CENTRE-BACK": "D", "CENTRE BACK": "D",
+           "CENTER-BACK": "D", "CENTER BACK": "D",
+           "FULL-BACK": "D", "FULL BACK": "D",
+           "WING-BACK": "D", "WING BACK": "D",
+           "MID": "M", "MIDFIELDER": "M", "CDM": "M",
+           "DM": "M", "CM": "M", "CAM": "M", "AM": "M",
+           "LM": "M", "RM": "M",
+           "DEFENSIVE MIDFIELDER": "M",
+           "ATTACKING MIDFIELDER": "M",
+           "CENTRAL MIDFIELDER": "M",
+           "FWD": "F", "FORWARD": "F", "ST": "F", "CF": "F",
+           "SS": "F", "STRIKER": "F", "CENTRE FORWARD": "F",
+           "CENTRE-FORWARD": "F", "CENTER FORWARD": "F",
+           "SECOND STRIKER": "F"}.get(pos, pos)
     if not isinstance(stats, dict):
         stats = {}
     # A UCL season is at most 17 matches; a corrupt

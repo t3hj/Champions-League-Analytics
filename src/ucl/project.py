@@ -95,13 +95,31 @@ def uefa_position(player):
     position = raw.strip().upper() if isinstance(raw, str) else ""
     # "GK"/"DEF" priced as no position at all: no clean-sheet
     # or goal value, on a player the feed had labelled fine.
+    # ST is a forward in the squad rules; reading it
+    # as no position here dropped him from the XI. The
+    # detailed spellings (CB, CDM, Striker, ...) are the
+    # same positions the squad rules now read; winger
+    # stays unknown, as UEFA classifies wingers either
+    # way per player.
     return {"G": "G", "GK": "G", "GOALKEEPER": "G",
-            "D": "D", "DEF": "D", "DEFENDER": "D",
+            "GOAL KEEPER": "G",
+            "D": "D", "DEF": "D", "DEFENDER": "D", "CB": "D",
+            "LB": "D", "RB": "D", "LWB": "D", "RWB": "D",
+            "CENTRE-BACK": "D", "CENTRE BACK": "D",
+            "CENTER-BACK": "D", "CENTER BACK": "D",
+            "FULL-BACK": "D", "FULL BACK": "D",
+            "WING-BACK": "D", "WING BACK": "D",
             "M": "M", "MID": "M", "MIDFIELDER": "M",
-            # ST is a forward in the squad rules; reading it
-            # as no position here dropped him from the XI.
+            "CDM": "M", "DM": "M", "CM": "M", "CAM": "M",
+            "AM": "M", "LM": "M", "RM": "M",
+            "DEFENSIVE MIDFIELDER": "M",
+            "ATTACKING MIDFIELDER": "M",
+            "CENTRAL MIDFIELDER": "M",
             "F": "F", "FWD": "F", "FORWARD": "F",
-            "ST": "F"}.get(position)
+            "ST": "F", "CF": "F", "SS": "F", "STRIKER": "F",
+            "CENTRE FORWARD": "F", "CENTRE-FORWARD": "F",
+            "CENTER FORWARD": "F",
+            "SECOND STRIKER": "F"}.get(position)
 
 
 def _clamp(value, low, high):

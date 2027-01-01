@@ -169,6 +169,23 @@ class TestCorruptCounts(unittest.TestCase):
             self.assertEqual(
                 breakdown.get("clean sheets", 0), clean, pos)
 
+    def test_detailed_positions_price_as_their_position(self):
+        # A "CB" scored no clean-sheet points and a
+        # "Striker" no goal points beside their D/F twins,
+        # and neither was a squad position at all.
+        stats = {"appearances": 1, "starts": 1, "goals": 1,
+                 "clean_sheets": 1}
+        for pos, goals, clean in (
+                ("CB", 6, 4), ("Centre-Back", 6, 4),
+                ("LWB", 6, 4), ("CDM", 5, 1), ("CAM", 5, 1),
+                ("Defensive Midfielder", 5, 1),
+                ("Striker", 4, 0), ("CF", 4, 0),
+                ("Goal Keeper", 6, 4)):
+            _, breakdown = fantasy_points(stats, pos)
+            self.assertEqual(breakdown["goals"], goals, pos)
+            self.assertEqual(
+                breakdown.get("clean sheets", 0), clean, pos)
+
     def test_per_90_corrupt_is_none_not_infinite(self):
         self.assertIsNone(PlayerSeasonStats(
             espn_id="1", minutes=900, goals=float("inf")).per_90)
