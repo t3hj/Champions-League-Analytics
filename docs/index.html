@@ -1190,6 +1190,8 @@ function fantasyLoad() {
           .replace(/^(?:formation|shape)\s*[:=]?\s*/i, "")
           .replace(/\s+(?:formation|shape)$/i, "")
           .replace(/(\S)\s*\([^)]*\)\s*$/, "$1")
+          .replace(/^(?:diamond|flat)\s+/i, "")
+          .replace(/\s+(?:diamond|flat)$/i, "")
           .replace(/^[()[\]]+|[()[\]]+$/g, "")
           .replace(/[\u2010-\u2014/.:,_|]/g, "-")
           .replace(/-/g, " ").replace(/\s+/g, "-");
