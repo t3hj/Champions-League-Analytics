@@ -1076,6 +1076,15 @@ class TestParticleAndYearSpellings(unittest.TestCase):
         for spellings in (("Lille OSC", "Lille"),
                           ("Udinese Calcio", "Udinese"),
                           ("Como 1907", "Como"),
+                          # The year/ordinal written first:
+                          # "1. FC Heidenheim" and "1860
+                          # Munich" counted apart from the
+                          # bare club name in the cap.
+                          ("1. FC Heidenheim", "Heidenheim"),
+                          ("1. FC Köln", "Köln"),
+                          ("1860 Munich", "Munich 1860"),
+                          ("TSV 1860 Munich", "1860 Munich"),
+                          ("1907 Como", "Como"),
                           ("RasenBallsport Leipzig", "RB Leipzig"),
                           ("OM", "Olympique Marseille"),
                           ("Bilbao", "Athletic Club"),
