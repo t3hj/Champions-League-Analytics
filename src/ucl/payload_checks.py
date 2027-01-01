@@ -62,13 +62,15 @@ def xi_problems(xi):
     matchday = xi.get("matchday")
     if isinstance(matchday, bool) \
             or not isinstance(matchday, (int, float)) \
-            or not float(matchday).is_integer() \
-            or not 1 <= matchday <= 17:
+            or not 1 <= matchday <= 17 \
+            or not float(matchday).is_integer():
         matchday = None
     label_match = re.match(
         r"Matchday (\d+)\b", str(xi.get("label") or ""))
+    # A 5000-digit label crashed int() on its conversion
+    # limit; no real matchday label is that long.
     label_matchday = int(label_match.group(1)) \
-        if label_match else None
+        if label_match and len(label_match.group(1)) <= 2 else None
     if matchday is not None and label_matchday is not None \
             and int(matchday) != label_matchday:
         problems.append(

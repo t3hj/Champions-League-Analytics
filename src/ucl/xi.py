@@ -52,8 +52,10 @@ def max_per_club_for_matchday(matchday):
     all (two clubs x 3 is six players), and the relaxed
     fallback then blocked the export as illegal. An
     unknown matchday keeps the strict league cap."""
+    # Range before float(): a huge int crashed float().
     if isinstance(matchday, bool) \
             or not isinstance(matchday, (int, float)) \
+            or not 1 <= matchday <= 17 \
             or not float(matchday).is_integer():
         return MAX_PER_CLUB
     matchday = int(matchday)

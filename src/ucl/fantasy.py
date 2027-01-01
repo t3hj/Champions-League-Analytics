@@ -360,10 +360,12 @@ CHIP_BARRED_MATCHDAYS = (1, 9, 11)
 
 
 def _whole_matchday(matchday):
+    # Range before float(): a huge int matchday crashed
+    # float() with OverflowError instead of reading unknown.
     if isinstance(matchday, bool) \
             or not isinstance(matchday, (int, float)) \
-            or not float(matchday).is_integer() \
-            or not 1 <= matchday <= 17:
+            or not 1 <= matchday <= 17 \
+            or not float(matchday).is_integer():
         return None
     return int(matchday)
 
