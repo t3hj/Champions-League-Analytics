@@ -2206,7 +2206,10 @@ function renderFantasyMatchday() {
         benchSame.map(function (b) {
           var bpts = fantasyPoolPoints(b.name);
           var bEntry = POOL[b.name];
-          var bStatus = bEntry && bEntry.injury_status ? " · " + bEntry.injury_status : "";
+          // Escaped like every other data.json field: a
+          // markup-bearing injury_status broke out of the
+          // option and rendered as live HTML.
+          var bStatus = bEntry && bEntry.injury_status ? " · " + esc(bEntry.injury_status) : "";
           return "<option value='" + esc(b.name) + "'>" + esc(b.name) + " (" + (bpts === null ? "—" : bpts.toFixed(2)) + ")" + bStatus + "</option>";
         }).join("") + "</select>";
     }
@@ -2220,7 +2223,7 @@ function renderFantasyMatchday() {
   // Captains.
   function capOption(n, selected) {
     var entry = POOL[n];
-    var status = entry && entry.injury_status ? " · " + entry.injury_status : "";
+    var status = entry && entry.injury_status ? " · " + esc(entry.injury_status) : "";
     return "<option value='" + esc(n) + "'" + (selected ? " selected" : "") + ">" + esc(n) + status + "</option>";
   }
   html += "<div class='cap-row'><label for='cap-tue'>" + nights.first + " captain</label><select id='cap-tue'>" +

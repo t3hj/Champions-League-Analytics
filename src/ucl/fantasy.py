@@ -558,7 +558,19 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                               # from training is a doubt
                               # beside absent.
                               "PLAYING THROUGH",
-                              "ABSENT FROM TRAINING")):
+                              "ABSENT FROM TRAINING",
+                              # A ban risk is not a ban: "one
+                              # yellow from ban" and "close to
+                              # a ban" were vetoed by the BAN
+                              # suffix, so a fit player who can
+                              # play this matchday was never
+                              # suggested at all.
+                              "ONE YELLOW", "ONE BOOKING",
+                              "ONE CARD", "CLOSE TO A BAN",
+                              "AT RISK OF", "BAN RISK",
+                              "SUSPENSION RISK",
+                              "RISK OF A BAN",
+                              "RISK OF SUSPENSION")):
             ruled = False
         else:
             # A setback/tear, a tournament or personal
@@ -623,7 +635,19 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "NO CHANCE", "ZERO CHANCE",
                 "NOT YET ELIGIBLE", "YET TO BE REGISTERED",
                 "REGISTRATION INCOMPLETE",
+                # "Will not feature", a confirmed absence,
+                # a personal leave of absence, a departure
+                # and a return date still unknown were all
+                # suggested as the upgrade, unflagged.
+                "WILL NOT FEATURE", "WILL NOT PLAY",
+                "ABSENCE CONFIRMED",
+                "PERSONAL LEAVE OF ABSENCE",
+                "RETURN DATE UNKNOWN",
+                "BACK NEXT WEEK",
                 "WILL BE MISSING") or status.startswith((
+                    "DEPARTED ", "PERSONAL LEAVE")) or (
+                    status.startswith("JOINED ")
+                    and status.endswith(" ON LOAN")) or status.startswith((
                     "OUT ", "SUSPENDED ", "BANNED ",
                     "RULED OUT ", "INJURED ", "TORN ",
                     "RUPTURED ", "BROKEN ", "FRACTURED ",
@@ -732,7 +756,19 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             "LACKING MATCH FITNESS", "ON THE MEND",
             "ASSESSMENT NEEDED", "SCAN NEEDED",
             "ANKLE", "KNEE", "CRAMP", "FATIGUE",
-            "RESTED", "PROBABLE") or status.endswith((
+            # Minutes/rotation/bench risk and a return
+            # still being eased were suggested unflagged
+            # beside DOUBT: flagged here, never vetoed.
+            "LIMITED MINUTES", "MINUTES CAP",
+            "ROTATION RISK", "BENCH RISK",
+            "EXPECTED TO BE BENCHED",
+            "SHORT OF FITNESS", "EASED BACK",
+            "NEAR RETURN", "RETURN IMMINENT",
+            "RESTED", "PROBABLE") or status.startswith((
+                "NOT EXPECTED TO FEATURE",
+                "NOT EXPECTED TO PLAY",
+                "NOT EXPECTED TO START",
+                "CAPPED AT")) or status.endswith((
                 " STRAIN", " KNOCK", " PROBLEM", " SPASM",
                 " ISSUE", " TIGHTNESS", " SORENESS",
                 " STIFFNESS", " SWELLING", " BRUISING",
