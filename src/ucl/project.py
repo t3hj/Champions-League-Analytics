@@ -208,18 +208,21 @@ def participation_profile(store, player, stats, team_matches=None,
                 prob * _clamp(minutes_per_app / 75.0, 0.0, 1.0), 3),
         }
     if starts_by_match is None:
+        # Canonical match keys, as the lookups below spell
+        # them: a start recorded under match "010" never met
+        # the fixture spelled 10, so the player read as
+        # having no roster record at all.
         starts_by_match = {
-            row["match_id"]: bool(row["starter"])
+            canonical_id(row["match_id"]): bool(row["starter"])
             for row in store.player_starts(player.get("espn_id"))
         }
     if roster_counts is None:
-        roster_counts = {
-            row[0]: row[1]
-            for row in store.conn.execute(
+        roster_counts = {}
+        for row in store.conn.execute(
                 "SELECT match_id, COUNT(*) FROM player_match_starts "
-                "GROUP BY match_id"
-            )
-        }
+                "GROUP BY match_id"):
+            key = canonical_id(row[0])
+            roster_counts[key] = roster_counts.get(key, 0) + row[1]
     recent = sorted(
         team_matches, key=lambda m: m.get("date") or "", reverse=True
     )[:3]
@@ -759,7 +762,7 @@ def rank_players(store, limit=20, fixture_by_team=None,
     team_matches = {}
     for row in store.conn.execute(
         "SELECT * FROM matches WHERE league = 'uefa.champions' "
-        "AND state = 'post' AND home_score IS NOT NULL AND date >= ?",
+        "AND lower(trim(state)) = 'post' AND home_score IS NOT NULL AND date >= ?",
         (store.season_start() or "",),
     ):
         match = dict(row)

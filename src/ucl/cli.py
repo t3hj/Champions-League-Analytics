@@ -396,7 +396,7 @@ def _refresh_players(client, store, team_competitions=None):
     finished_matches = [
         dict(r)
         for r in store.conn.execute(
-            "SELECT * FROM matches WHERE league = ? AND state = 'post'",
+            "SELECT * FROM matches WHERE league = ? AND lower(trim(state)) = 'post'",
             (UCL,),
         ).fetchall()
     ]

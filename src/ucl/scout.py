@@ -60,7 +60,7 @@ def _expiry_boundary(store):
     try:
         rows = store.conn.execute(
             "SELECT round, date FROM matches WHERE league = ? "
-            "AND state = 'post'", (UCL,)).fetchall()
+            "AND lower(trim(state)) = 'post'", (UCL,)).fetchall()
     except Exception:  # noqa: BLE001 - no matches table, no expiry
         return False, None
     quarter_days = []
@@ -155,10 +155,8 @@ def rotation_risk(store, espn_id):
     starts_total = min(_stat(stats.get("starts")), apps)
     if apps == 0:
         return "HIGH", "no UCL appearances yet this season"
-    row = store.conn.execute(
-        "SELECT * FROM players WHERE espn_id = ?", (str(espn_id),)
-    ).fetchone()
-    player = dict(row) if row else {"espn_id": espn_id, "team_id": None}
+    player = store.get_player(espn_id) or {
+        "espn_id": espn_id, "team_id": None}
     profile = participation_profile(store, player, stats)
     team_games = profile["team_games"]
     recent_games = profile["recent_games"]
@@ -240,10 +238,7 @@ def discipline(store, espn_id):
     if _is_ban_threshold(yellows):
         yellow_events = store.player_events(
             espn_id, event_type="yellow", since=store.season_start(UCL))
-        player_row = store.conn.execute(
-            "SELECT team_id FROM players WHERE espn_id = ?",
-            (str(espn_id),),
-        ).fetchone()
+        player_row = store.get_player(espn_id)
         if yellow_events and player_row and player_row["team_id"]:
             team_matches = store.matches_for_team(
                 player_row["team_id"], league=UCL, finished_only=True,
@@ -291,10 +286,7 @@ def discipline(store, espn_id):
         # A red in the team's most recent finished UCL match means
         # the player is suspended for the next one.
         team_matches = []
-        player = store.conn.execute(
-            "SELECT team_id FROM players WHERE espn_id = ?",
-            (str(espn_id),),
-        ).fetchone()
+        player = store.get_player(espn_id)
         if player and player["team_id"]:
             team_matches = store.matches_for_team(
                 player["team_id"], league=UCL, finished_only=True,
@@ -329,10 +321,7 @@ def discipline(store, espn_id):
             and not yellow_ban_determined and not suspended:
         from .elimination import _round_name
 
-        player_row = store.conn.execute(
-            "SELECT team_id FROM players WHERE espn_id = ?",
-            (str(espn_id),),
-        ).fetchone()
+        player_row = store.get_player(espn_id)
         if player_row and player_row["team_id"]:
             team_matches = store.matches_for_team(
                 player_row["team_id"], league=UCL,
@@ -564,12 +553,13 @@ def _injury_coverage_for_player(store, espn_id):
 
     coverage = store.injury_coverage()
     scopes = [f"league:{UCL}"]
-    player = store.conn.execute(
-        "SELECT team_id FROM players WHERE espn_id = ?",
-        (str(espn_id),),
-    ).fetchone()
+    player = store.get_player(espn_id)
     if player and player["team_id"]:
-        scopes.append(f"team:{player['team_id']}")
+        # Canonical scope, as store.injury_coverage keys it:
+        # "team:01" never met a sweep stored as "team:1".
+        from .models import canonical_id
+
+        scopes.append(f"team:{canonical_id(player['team_id'])}")
     present = [coverage[scope] for scope in scopes if scope in coverage]
     if not present:
         return None

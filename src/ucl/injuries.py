@@ -26,6 +26,7 @@ from .api_football import UCL_LEAGUE_ID
 from .espn import UCL
 from .fotmob import FotMobError, classify_return, map_teams
 from .fpl import TEAM_ALIASES
+from .models import canonical_id
 
 
 def _normalize(text):
@@ -82,7 +83,7 @@ def _ucl_team_ids(store):
     the wrong player."""
     from .espn import UCL
 
-    return {t["espn_id"] for t in store.teams(UCL)}
+    return {canonical_id(t["espn_id"]) for t in store.teams(UCL)}
 
 
 def match_player(store, name, team_name, web_name=None):
@@ -97,7 +98,7 @@ def match_player(store, name, team_name, web_name=None):
     among UCL players."""
     ucl_teams = _ucl_team_ids(store)
     team = _find_team(store, team_name) if team_name else None
-    if team is not None and team["espn_id"] in ucl_teams:
+    if team is not None and canonical_id(team["espn_id"]) in ucl_teams:
         candidates = []
         for player in store.players_for_team(team["espn_id"]):
             if _same_name(player["name"], name) or (
@@ -461,12 +462,9 @@ def refresh_fpl_injuries(store, client):
         if espn_id is None:
             unmatched.append(injury)
             continue
-        player = store.conn.execute(
-            "SELECT team_id FROM players WHERE espn_id = ?",
-            (str(espn_id),),
-        ).fetchone()
-        if player and player["team_id"] in ucl_teams:
-            covered_teams.add(player["team_id"])
+        player = store.get_player(espn_id)
+        if player and canonical_id(player["team_id"]) in ucl_teams:
+            covered_teams.add(canonical_id(player["team_id"]))
         rows.append(
             {
                 "athlete_id": espn_id,

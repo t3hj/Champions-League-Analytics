@@ -66,8 +66,10 @@ def build_payload(store):
     # Next three fixtures per team, rated by opponent strength
     # and home/away (score 0.5–3.5, lower is easier), for the
     # fixture-difficulty strip and sort on the dashboard.
+    from .models import canonical_id
+
     abbr = {
-        str(row["espn_id"]): (row["abbreviation"] or "")
+        canonical_id(row["espn_id"]): (row["abbreviation"] or "")
         for row in store.conn.execute(
             "SELECT espn_id, abbreviation FROM teams"
         )
@@ -77,7 +79,7 @@ def build_payload(store):
         fixtures = fixture_difficulty(store, row["espn_id"], count=3)
         for fx in fixtures:
             fx["opponent_abbr"] = abbr.get(
-                str(fx.get("opponent_id")), ""
+                canonical_id(fx.get("opponent_id")), ""
             ) or (fx.get("opponent") or "")[:3].upper()
         # First row wins: a duplicated standings row overwrote
         # the club's fixture strip with its own copy.
@@ -93,23 +95,25 @@ def build_payload(store):
     # this list only carried OUT, so a suspended player vanished
     # from the pool with no stub, no search hit and no reason.
     candidate_ids = {
-        str(row[0])
+        canonical_id(row[0])
         for row in store.conn.execute(
             "SELECT DISTINCT espn_id FROM injuries "
             "WHERE UPPER(status) IN ('OUT', 'SUSPENDED')"
         )
-    }
+    } - {None}
     # Discipline suspensions (red card / yellow threshold) have
     # no injury row at all — collect those players too.
     for (espn_id,) in store.conn.execute(
         "SELECT espn_id FROM player_season_stats "
         "WHERE league = 'uefa.champions'"
     ):
-        if discipline(store, str(espn_id)).get("suspended"):
-            candidate_ids.add(str(espn_id))
+        if discipline(store, espn_id).get("suspended"):
+            candidate = canonical_id(espn_id)
+            if candidate is not None:
+                candidate_ids.add(candidate)
     for espn_id in candidate_ids:
-        flag = injury_flag(store, str(espn_id))
-        disc = discipline(store, str(espn_id))
+        flag = injury_flag(store, espn_id)
+        disc = discipline(store, espn_id)
         if disc.get("suspended"):
             status, detail, source = (
                 "SUSPENDED", disc.get("risk") or "suspended",
@@ -119,13 +123,11 @@ def build_payload(store):
                 flag["status"], flag["detail"], flag["source"])
         else:
             continue
-        player = store.conn.execute(
-            "SELECT * FROM players WHERE espn_id = ?", (str(espn_id),)
-        ).fetchone()
+        player = store.get_player(espn_id)
         if player is None:
             continue
         team = store.get_team(player["team_id"])
-        stats = store.player_stats(str(espn_id)) or {}
+        stats = store.player_stats(espn_id) or {}
         def _count(value):
             # Infinite goals crashed int() and took the whole
             # export with it over a sort key; "1_0" goals
