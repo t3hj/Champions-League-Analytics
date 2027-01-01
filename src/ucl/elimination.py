@@ -336,6 +336,25 @@ def _tie_loser(tie_matches, team_id):
 def team_status(store, team_id):
     """Returns (status, detail) where status is 'active' or
     'eliminated'."""
+    # A decided knockout tie is elimination on its own
+    # evidence: it was only checked once the league table
+    # read complete, so one corrupt rank (a duplicated
+    # 1st, a missing 36th) kept a round-of-16 loser
+    # "active" in the play-off zone, and a loser whose
+    # standings row was missing read as no data at all.
+    for (round_name, _pair), tie_matches in \
+            _knockout_ties(store, team_id).items():
+        # The final is one match; every earlier round is
+        # two legs. "final" as a substring made a one-leg
+        # semi-final (and quarter-final) a decided tie, and
+        # a third row for a two-legged tie summed into the
+        # aggregate as a phantom leg.
+        legs = 1 if round_name.strip().lower() == "final" else 2
+        if len(tie_matches) != legs:
+            continue
+        loser, detail = _tie_loser(tie_matches, team_id)
+        if loser is not None and loser == canonical_id(team_id):
+            return "eliminated", f"{detail} in the {round_name}"
     rows = {canonical_id(r["espn_id"]): r for r in _rows(store)}
     row = rows.get(canonical_id(team_id))
     if row is None:
@@ -373,18 +392,6 @@ def team_status(store, team_id):
         return "active", "no valid rank"
     if rank is not None and rank >= 25:
         return "eliminated", f"finished #{rank} in the league phase"
-    for (round_name, _pair), tie_matches in _knockout_ties(store, team_id).items():
-        # The final is one match; every earlier round is two
-        # legs. "final" as a substring made a one-leg
-        # semi-final (and quarter-final) a decided tie, and a
-        # third row for a two-legged tie summed into the
-        # aggregate as a phantom leg.
-        legs = 1 if round_name.strip().lower() == "final" else 2
-        if len(tie_matches) != legs:
-            continue
-        loser, detail = _tie_loser(tie_matches, team_id)
-        if loser is not None and loser == canonical_id(team_id):
-            return "eliminated", f"{detail} in the {round_name}"
     return "active", "still in the competition"
 
 
