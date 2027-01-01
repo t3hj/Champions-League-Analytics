@@ -488,6 +488,51 @@ class TestPunctuatedRoundNames(unittest.TestCase):
                 team_status(_FakeStore(rows, legs), 1)[0],
                 "eliminated", name)
 
+    def test_leg_of_two_return_leg_group_phase_final_match(self):
+        from ucl.elimination import _round_name
+
+        # "Leg 1 of 2" / the "return leg" split a tie from
+        # its other leg, "Last sixteen" split from "Round
+        # of 16" and a "Final Match" read as two-legged, so
+        # every loser stayed active; "Group Phase" counted
+        # as knockout, so two league meetings eliminated
+        # the loser.
+        for name, expected in (
+                ("Quarter-final leg 1 of 2", "quarter-final"),
+                ("Leg 2 of 2 Semi-final", "semi-final"),
+                ("Semi-final return leg", "semi-final"),
+                ("Last sixteen", "round of 16"),
+                ("Group Phase", "group stage"),
+                ("Champions League Final Match", "final"),
+                ("2027 Final Match", "final")):
+            self.assertEqual(_round_name(name), expected, name)
+        rows = [{"espn_id": i, "rank": i, "played": 8,
+                 "points": 10} for i in range(1, 37)]
+
+        def leg(espn_id, round_name, home, away, hs, as_):
+            return {"espn_id": espn_id, "round": round_name,
+                    "state": "post", "home_id": home,
+                    "away_id": away, "home_score": hs,
+                    "away_score": as_, "date": "2027-04-01"}
+
+        for legs, expected in (
+                ([leg("a", "Quarter-final leg 1 of 2",
+                      1, 2, 0, 1),
+                  leg("b", "Quarter-final leg 2 of 2",
+                      2, 1, 1, 0)], "eliminated"),
+                ([leg("a", "Quarter-final first leg",
+                      1, 2, 0, 1),
+                  leg("b", "Quarter-final return leg",
+                      2, 1, 1, 0)], "eliminated"),
+                ([leg("a", "Group Phase", 1, 2, 0, 1),
+                  leg("b", "Group Phase", 2, 1, 1, 0)],
+                 "active"),
+                ([leg("a", "Final Match", 1, 2, 0, 1)],
+                 "eliminated")):
+            self.assertEqual(
+                team_status(_FakeStore(rows, legs), 1)[0],
+                expected, legs)
+
 
 if __name__ == "__main__":
     unittest.main()
