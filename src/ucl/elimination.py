@@ -165,6 +165,15 @@ def _round_name(value):
     name = re.sub(
         r"\s+(?:(?:1st|2nd|first|second)\s+leg|leg\s*[12])$",
         "", name)
+    # The same leg written first ("1st Leg Quarter-final",
+    # "Leg 1: Quarter-final") split the tie from its other
+    # leg, and a dated final ("Final 2027") read as a
+    # two-legged round whose loser stayed active.
+    name = re.sub(
+        r"^(?:(?:1st|2nd|first|second)\s+leg|leg\s*[12])"
+        r"\s*[:\-]?\s+", "", name)
+    name = re.sub(r"^(final|grand final|finals)\s+\d{4}$",
+                  "final", name)
     if re.fullmatch(r"(?:matchday|md)\s*\d+", name):
         name = "league phase"
     for prefix in ("uefa champions league ",

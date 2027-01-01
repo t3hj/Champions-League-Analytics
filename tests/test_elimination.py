@@ -359,5 +359,22 @@ class TestTableIntegrity(unittest.TestCase):
                 "active", name)
 
 
+class TestLegPrefixRoundNames(unittest.TestCase):
+    def test_leg_prefix_and_dated_final_group_ties(self):
+        # "1st Leg Quarter-final" split the tie from its
+        # second leg, and "Final 2027" read as two-legged,
+        # so both losers stayed active.
+        from ucl.elimination import _round_name
+
+        self.assertEqual(_round_name("1st Leg Quarter-final"),
+                         "quarter-final")
+        self.assertEqual(_round_name("Leg 1: Quarter-final"),
+                         "quarter-final")
+        self.assertEqual(_round_name("Second Leg Semi-final"),
+                         "semi-final")
+        self.assertEqual(_round_name("Final 2027"), "final")
+        self.assertEqual(_round_name("Grand Final 2027"), "final")
+
+
 if __name__ == "__main__":
     unittest.main()
