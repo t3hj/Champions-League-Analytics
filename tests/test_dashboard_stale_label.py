@@ -77,6 +77,15 @@ class StaleLabelTest(unittest.TestCase):
         self.assertIn("function entryRuledOut(entry)", self.html)
         self.assertIn("function entryDoubt(entry)", self.html)
         self.assertIn('"WILL NOT FEATURE"', self.html)
+        # The rest of the Python ruled-out list: awaiting a
+        # visa/registration, clubless, in a boot and pending
+        # registration were suggested here as the upgrade.
+        for phrase in ('"CLUBLESS"', '"IN A BOOT"',
+                       '"PENDING REGISTRATION"',
+                       '"AWAITING VISA"',
+                       'OPERATION REQUIRED',
+                       '"UNDERGOING REHAB"'):
+            self.assertIn(phrase, self.html)
         self.assertIn("entryDoubt(best)", self.html)
         self.assertNotIn('a.injury_status !== "OUT"', self.html)
 
