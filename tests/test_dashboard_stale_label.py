@@ -371,3 +371,9 @@ class DashboardIdentityMirrorTest(unittest.TestCase):
         # A negative captain still scores double: initialising
         # the captain copy at zero overstated the exact total.
         self.assertIn("var total = 0, captain = -Infinity;", html)
+
+    def test_repo_saved_state_is_validated_like_local_state(self):
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("function validateFantasyState(parsed)", html)
+        self.assertIn("FSTATE = validateFantasyState(saved);", html)
+        self.assertNotIn("FSTATE = saved;", html)
