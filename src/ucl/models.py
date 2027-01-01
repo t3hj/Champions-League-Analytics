@@ -121,6 +121,13 @@ def name_key(value):
     for apostrophe in ("'", "`", "\u2019", "\u02bc", "\u2032",
                        "\u00b4", "\u02bb", "\u02b9", "\u2018"):
         plain = plain.replace(apostrophe, "")
+    # A dotted initial is a separate word: "N.Jackson" keyed
+    # "njackson" beside "N Jackson", so the same man filled
+    # two squad slots. A dotted abbreviation is not: the
+    # lookahead needs a real word after the dot, so
+    # "F.C. København" and "A.S. Roma" still fold to the
+    # "fc"/"as" the club generic strip expects.
+    plain = re.sub(r"\b([a-z])\.(?=[a-z]{2,})", r"\1 ", plain)
     plain = plain.replace(".", "")
     # "Yamal, Lamine" is Lamine Yamal written surname-first,
     # as feeds and team sheets write him: the comma form
