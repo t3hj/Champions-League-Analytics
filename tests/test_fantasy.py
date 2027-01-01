@@ -230,7 +230,15 @@ class TestSuggestions(unittest.TestCase):
                        "weeks away", "personal reasons",
                        "afcon", "retired", "sent off",
                        "one match ban", "illness", "surgery",
-                       "season over", "failed fitness test"):
+                       "season over", "failed fitness test",
+                       # A confirmed absence, a departure and
+                       # a return still unknown were suggested
+                       # as the upgrade, unflagged.
+                       "will not feature", "absence confirmed",
+                       "personal leave of absence",
+                       "departed for Chelsea",
+                       "joined Chelsea on loan",
+                       "return date unknown", "back next week"):
             pool = base + [{"player": "Star", "position": "F",
                             "team": "Chelsea",
                             "expected_points": 9.0,
@@ -254,7 +262,14 @@ class TestSuggestions(unittest.TestCase):
                               ("not injured", False),
                               ("not ruled out", False),
                               ("no longer banned", False),
+                              # A ban risk is not a ban: the BAN
+                              # suffix vetoed a fit player.
+                              ("one yellow from ban", False),
+                              ("close to a ban", False),
                               ("questionable", True),
+                              ("limited minutes", True),
+                              ("rotation risk", True),
+                              ("not expected to feature", True),
                               ("fitness test", True),
                               ("hamstring strain", True),
                               ("injury scare", True),

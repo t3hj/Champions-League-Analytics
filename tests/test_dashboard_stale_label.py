@@ -57,6 +57,16 @@ class StaleLabelTest(unittest.TestCase):
         self.assertIn("refresh timestamp is in the future", self.html)
         self.assertIn("injury data timestamp is in the future", self.html)
 
+    def test_injury_status_is_escaped_in_options(self):
+        # A markup-bearing injury_status from data.json
+        # broke out of the bench/captain <option> and
+        # rendered as live HTML; every other field was
+        # already escaped.
+        self.assertIn("esc(bEntry.injury_status)", self.html)
+        self.assertIn("esc(entry.injury_status)", self.html)
+        self.assertNotIn('" · " + bEntry.injury_status', self.html)
+        self.assertNotIn('" · " + entry.injury_status', self.html)
+
     def test_swap_pool_never_offers_a_ruled_out_player(self):
         self.assertIn('a.injury_status !== "OUT"', self.html)
         self.assertIn('a.injury_status !== "SUSPENDED"', self.html)
