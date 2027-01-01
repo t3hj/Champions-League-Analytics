@@ -264,6 +264,20 @@ class DashboardRound26Test(unittest.TestCase):
             "wedEntry.fixture_date <= dates[0]", self.html)
         self.assertIn("dates.length < 2", self.html)
 
+    def test_stored_chip_on_impossible_matchday_is_cleared(self):
+        # chipsUsed wildcard MD25 / limitless MD9 burned
+        # both chips for the season: the validator
+        # allowed matchdays to 30 and never checked the
+        # barred MD1/9/11 without a matchday record.
+        # Blank/self stored transfers counted to -4.
+        self.assertIn("parsed.chipsUsed[chip] > 17",
+                      self.html)
+        self.assertIn(
+            "fChipBarred(parsed.chipsUsed[chip])",
+            self.html)
+        self.assertIn("nameKey(t.out) !== nameKey(t.in)",
+                      self.html)
+
     def test_manual_transfer_cannot_buy_a_ruled_out_player(self):
         self.assertIn("is ruled out this matchday", self.html)
 
