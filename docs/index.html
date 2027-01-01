@@ -431,6 +431,7 @@
     <h1>Champions League <span class="grad">Analytics</span></h1>
     <p class="lede">Best projected XI, league table and the players to watch — built on UCL Fantasy scoring, refreshed automatically after matchdays.</p>
     <div class="stale-banner" id="stale-banner" role="alert"></div>
+    <noscript><div class="stale-banner show" role="alert">This dashboard needs JavaScript to load its data — with JavaScript off, the table, projections and XI below stay empty. Turn JavaScript on and reload, or read the data in the repository linked in the footer.</div></noscript>
     <div class="hero-stats">
       <div class="stat"><div class="k" id="stat-xi-k">Best XI</div><div class="v" id="stat-xi">—</div><div class="s" id="stat-xi-sub">projected points</div></div>
       <div class="stat"><div class="k">Top projection</div><div class="v" id="stat-top">—</div><div class="s" id="stat-top-sub">projected points</div></div>
@@ -2580,11 +2581,24 @@ fetch("data.json?v=" + Date.now())
     });
   })
   .catch(function (e) {
-    document.getElementById("generated").textContent = "Could not load data.json (" + e.message + ").";
+    // Every section says so, not just the header: a blank table
+    // or ranked list reads as "nothing to report", not "broken".
+    var banner = document.getElementById("stale-banner");
+    banner.textContent = "Could not load the dashboard data, so nothing " +
+      "below is current — check your connection and reload to retry.";
+    banner.classList.add("show");
+    document.getElementById("generated").textContent =
+      "Could not load data.json (" + e.message + "). Reload to retry.";
     document.getElementById("fantasy-body").innerHTML =
       "<p class='loading'>Team data unavailable — reload to retry.</p>";
     document.getElementById("xi-total").innerHTML =
       "<span class='cap'>No XI available — data failed to load. Reload to retry.</span>";
+    document.querySelector("#table tbody").innerHTML =
+      "<tr><td colspan='12'>League table unavailable — data failed to load. Reload to retry.</td></tr>";
+    document.getElementById("watch").innerHTML =
+      "<li class='loading'>No players to watch — data failed to load. Reload to retry.</li>";
+    document.getElementById("projections").innerHTML =
+      "<li class='loading'>No projections — data failed to load. Reload to retry.</li>";
   });
 </script>
 </body>

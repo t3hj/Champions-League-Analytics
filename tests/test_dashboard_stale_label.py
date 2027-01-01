@@ -280,3 +280,18 @@ class TableHeaderLabelsTest(unittest.TestCase):
         self.assertIn("P played, W won, D drawn, L lost", html)
         self.assertIn('title="Goal difference"', html)
         self.assertIn('scope="col"', html)
+
+
+class LoadFailureTest(unittest.TestCase):
+    def test_no_javascript_and_failed_load_say_so_everywhere(self):
+        # With JS off the page sat on "Loading…" forever, and a
+        # failed fetch left the table and ranked lists blank,
+        # which reads as "nothing to report", not "broken".
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("<noscript>", html)
+        self.assertIn("needs JavaScript to load its data", html)
+        for needle in ("League table unavailable — data failed",
+                       "No players to watch — data failed",
+                       "No projections — data failed",
+                       "nothing \" +\n      \"below is current"):
+            self.assertIn(needle, html)
