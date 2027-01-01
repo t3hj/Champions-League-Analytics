@@ -868,6 +868,20 @@ class TestIdentitySpellings(unittest.TestCase):
                            {"name": "Jean-Pierre",
                             "position": "F", "team": "Z"})
 
+    def test_accented_greek_name_is_the_same_player(self):
+        # Folding only before NFKD keyed the tonos spelling
+        # apart from the bare one (ί decomposes to ι, which
+        # the fold map knows), so the same man filled two
+        # squad slots; a grapheme joiner did the same.
+        from ucl.models import name_key
+
+        self.assertEqual(name_key("Νίκος"), name_key("Νικος"))
+        self.assertEqual(name_key("ΝΙΚΟΣ"), name_key("Νικοσ"))
+        self.assertEqual(
+            name_key("Pedrinho\u034f"), name_key("Pedrinho"))
+        self.assertEqual(
+            name_key("Salah\ufe0f"), name_key("Salah"))
+
 
 class TestSuggestionRobustness(unittest.TestCase):
     def test_blank_name_and_huge_projection_not_suggested(self):

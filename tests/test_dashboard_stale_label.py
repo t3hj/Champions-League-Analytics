@@ -398,6 +398,12 @@ class DashboardIdentityMirrorTest(unittest.TestCase):
         self.assertIn(r"/\b([a-z])\.(?=[a-z]{2,})/g", html)
         self.assertIn("hasOwnProperty.call(generic, w)", html)
         self.assertIn("hasOwnProperty.call(words, w)", html)
+        # Fold again after NFKD and strip every combining
+        # mark: the tonos spelling and a mark outside
+        # U+0300-U+036F loaded as second squad players.
+        self.assertIn("function foldLetters(s)", html)
+        self.assertIn(r"replace(/\p{M}/gu", html)
+        self.assertIn('.replace(/ς/g, "σ")', html)
 
     def test_pool_and_name_maps_are_folded_and_prototype_safe(self):
         # Exact-name POOL keying missed a squad "Odegaard"
