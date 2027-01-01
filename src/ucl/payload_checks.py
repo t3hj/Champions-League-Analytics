@@ -14,8 +14,10 @@ alternate with no club bypassed the 3-per-club swap cap.
 """
 
 import math
+import re
 
 from .models import canonical_id, club_key, name_key
+from .xi import max_per_club_for_matchday
 
 
 def rows(value):
@@ -51,13 +53,42 @@ def xi_problems(xi):
     if xi_players and name_key(xi.get("captain")) not in {
             name_key(p.get("player")) for p in xi_players}:
         problems.append("best XI captain is not in the XI")
+    # The cap is the stage's, not always the league
+    # phase's 3: a final XI with eight from one finalist
+    # is legal, and the hardcoded 3 blocked it (and every
+    # knockout XI built to the real cap) at this gate.
+    # The matchday field and the label must agree, so a
+    # relabelled league XI cannot borrow the final's cap.
+    matchday = xi.get("matchday")
+    if isinstance(matchday, bool) \
+            or not isinstance(matchday, (int, float)) \
+            or not float(matchday).is_integer() \
+            or not 1 <= matchday <= 17:
+        matchday = None
+    label_match = re.match(
+        r"Matchday (\d+)\b", str(xi.get("label") or ""))
+    label_matchday = int(label_match.group(1)) \
+        if label_match else None
+    if matchday is not None and label_matchday is not None \
+            and int(matchday) != label_matchday:
+        problems.append(
+            f"best XI matchday {int(matchday)} does not match "
+            f"its label {xi.get('label')!r}")
+    club_cap = max_per_club_for_matchday(
+        matchday if matchday is not None else label_matchday)
+    if xi.get("max_per_club") is not None \
+            and xi.get("max_per_club") != club_cap:
+        problems.append(
+            f"best XI max_per_club {xi.get('max_per_club')!r} "
+            f"is not the stage cap {club_cap}")
     # The XI must be a legal Fantasy XI, not just eleven names:
     # the builder's no-cap fallback used to publish four players
     # from one club with nothing downstream noticing.
     if xi.get("club_cap_relaxed"):
         problems.append(
-            "best XI was built without the 3-per-club cap "
-            "(club_cap_relaxed) — it is not a legal Fantasy XI"
+            f"best XI was built without the {club_cap}-per-club "
+            "cap (club_cap_relaxed) — it is not a legal "
+            "Fantasy XI"
         )
     xi_ids = [canonical_id(p.get("player_id")) for p in xi_players
               if canonical_id(p.get("player_id")) is not None]
@@ -76,10 +107,10 @@ def xi_problems(xi):
             problems.append("best XI has a player with no club")
             break
     for key, count in sorted(club_counts.items()):
-        if count > 3:
+        if count > club_cap:
             problems.append(
                 f"best XI has {count} players from "
-                f"{club_labels[key]} (max 3 per club)"
+                f"{club_labels[key]} (max {club_cap} per club)"
             )
     formation = str(xi.get("formation") or "").strip()
     parts = formation.split("-")

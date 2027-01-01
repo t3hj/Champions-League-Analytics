@@ -351,6 +351,8 @@ def build_payload(store):
             return None
         return {
             "formation": xi["formation"],
+            "matchday": xi.get("matchday"),
+            "max_per_club": xi.get("max_per_club"),
             "label": xi["label"],
             "captain": xi["captain"],
             "captains": xi.get("captains"),

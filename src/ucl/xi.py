@@ -1,8 +1,10 @@
 """Starting XI builder.
 
 Picks the best XI for a gameweek from projected points, in any of
-every legal formation, respecting the UCL Fantasy rule of at most 3 players
-per club. The pick is exact for the XI points sum (min-cost flow
+every legal formation, respecting the UCL Fantasy per-club cap
+for the stage (3 in the league phase, rising to 8 for the
+final; see max_per_club_for_matchday). The pick is exact for
+the XI points sum (min-cost flow
 under the club cap), not greedy by position: filling defenders
 first can spend a club's three slots and block a better forward.
 The captain is the highest projected scorer in that XI (double
@@ -36,6 +38,34 @@ from .models import (
 from .project import expected_points, rank_players
 
 MAX_PER_CLUB = 3
+
+
+def max_per_club_for_matchday(matchday):
+    """The per-club cap for a matchday (UEFA's stage table).
+
+    League phase (MD1-8) 3, knockout play-offs and round
+    of 16 (MD9-12) 4, quarter-finals (MD13-14) 5,
+    semi-finals (MD15-16) 6, final (MD17) 8. The cap was
+    hardcoded at the league-phase 3 everywhere: a legal
+    final squad (8 from one finalist) was rejected, the
+    best final XI could not be built under the cap at
+    all (two clubs x 3 is six players), and the relaxed
+    fallback then blocked the export as illegal. An
+    unknown matchday keeps the strict league cap."""
+    if isinstance(matchday, bool) \
+            or not isinstance(matchday, (int, float)) \
+            or not float(matchday).is_integer():
+        return MAX_PER_CLUB
+    matchday = int(matchday)
+    if 9 <= matchday <= 12:
+        return 4
+    if 13 <= matchday <= 14:
+        return 5
+    if 15 <= matchday <= 16:
+        return 6
+    if matchday == 17:
+        return 8
+    return MAX_PER_CLUB
 
 # Slot coordinates on the pitch view (x, y as percentages; y=0 is
 # the opposition goal, y=100 is our goal line). Shared with the
@@ -402,9 +432,11 @@ def _captains_by_day(cluster, chosen):
         # A Monday/Friday fixture is not a matchday night:
         # labelling it "wed" promised a captain switch after
         # games that are not part of this matchday at all.
+        # Saturday is the final: its only night, filed as
+        # the second so the captain line still names him.
         if weekday == 1:
             day = "tue"
-        elif weekday in (2, 3):
+        elif weekday in (2, 3, 5):
             day = "wed"
         else:
             continue
@@ -835,16 +867,20 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
                 _norm_text(player.get("name")):
             by_position[pos].append(entry)
 
-    # Exact pick under the club cap (see _exact_pick). The old
-    # greedy tried five position orders and took the best of
-    # those, which is not the best legal XI when clubs are tight.
-    chosen = _best_pick_with_captain(by_position, counts)
+    # Exact pick under the stage's club cap (see
+    # _exact_pick). The old greedy tried five position
+    # orders and took the best of those, which is not the
+    # best legal XI when clubs are tight.
+    matchday = cluster.get("matchday")
+    club_cap = max_per_club_for_matchday(matchday)
+    chosen = _best_pick_with_captain(
+        by_position, counts, max_per_club=club_cap)
     club_cap_relaxed = False
     if chosen is None:
         # The pool cannot fill 11 under the club cap (should not
         # happen with all 36 clubs in the data). Fill without the
         # cap rather than failing, but say so in the result: an
-        # XI with four from one club is not a legal Fantasy XI
+        # XI over the stage cap is not a legal Fantasy XI
         # and must never be presented as one.
         chosen = _best_pick_with_captain(
             by_position, counts, max_per_club=11)
@@ -853,6 +889,8 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
         return {
             "formation": formation,
             "gameweek": gameweek,
+            "matchday": matchday,
+            "max_per_club": club_cap,
             "label": cluster["label"],
             "players": [],
             "captain": None,
@@ -902,6 +940,8 @@ def best_xi(store, formation="4-3-3", gameweek=0, ranked=None):
     return {
         "formation": formation,
         "gameweek": gameweek,
+        "matchday": matchday,
+        "max_per_club": club_cap,
         "label": cluster["label"],
         "players": players,
         "captain": captain_entry["player"]["name"],
