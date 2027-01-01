@@ -49,7 +49,20 @@ class StaleLabelTest(unittest.TestCase):
         # injuries_updated stamps any source landing; the PL
         # header date must come from per-club coverage instead.
         self.assertIn('scope.indexOf("team:") === 0', self.html)
-        self.assertIn("plUpdated || new Date(data.injuries_updated)", self.html)
+        self.assertIn("dateLabel(plUpdated || data.injuries_updated)",
+                      self.html)
+
+    def test_unreadable_timestamps_do_not_read_as_invalid_date(self):
+        # A corrupt generated_at/injuries timestamp is a truthy
+        # Invalid Date: the header printed it literally beside
+        # the banner saying the age was unknown.
+        self.assertIn('return "an unknown time";', self.html)
+        self.assertIn('"Data as of " + dateLabel(data.generated_at)',
+                      self.html)
+        self.assertIn("dateLabel(leagueCov.updated, true)", self.html)
+        self.assertNotIn(
+            "new Date(data.generated_at).toLocaleString()", self.html)
+        self.assertNotIn("leagueAt.toLocaleDateString()", self.html)
 
     def test_future_timestamps_warn_instead_of_looking_fresh(self):
         # A future generated_at/injuries_updated has a negative
