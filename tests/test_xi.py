@@ -565,6 +565,37 @@ class TestExactPickDuplicates(unittest.TestCase):
             by_position, {"G": 0, "D": 4, "M": 0, "F": 0}))
 
 
+    def test_player_listed_at_two_clubs_keeps_both_rows(self):
+        # One footballer, two club rows (a stale pre-transfer row
+        # beside the current one). Keeping only his best row
+        # threw away the row whose club still had a cap slot:
+        # club A's three slots go to the keeper, defender and
+        # star, so the second midfield slot is his club-B row at
+        # 9.9, not the 1.0 stand-in. He still fills one slot.
+        def entry(name, team_id, points, espn_id=None):
+            return {"player": {"name": name,
+                               "espn_id": espn_id or name,
+                               "team_id": team_id},
+                    "team_name": "Club %s" % team_id,
+                    "expected_points": points}
+
+        by_position = {
+            "G": [entry("gk", "1", 5.0)],
+            "D": [entry("def", "1", 5.0)],
+            "M": [entry("star", "1", 11.0),
+                  entry("moved", "1", 10.0, espn_id="moved"),
+                  entry("moved", "2", 9.9, espn_id="moved"),
+                  entry("weak", "3", 1.0)],
+            "F": [entry("fwd", "9", 5.0)],
+        }
+        picked = _exact_pick(
+            by_position, {"G": 1, "D": 1, "M": 2, "F": 1})
+        names = [c["entry"]["player"]["name"] for c in picked]
+        self.assertEqual(names.count("moved"), 1)
+        self.assertNotIn("weak", names)
+        self.assertAlmostEqual(
+            sum(c["expected_points"] for c in picked), 35.9)
+
     def test_string_and_boolean_points_are_no_projection(self):
         def entry(name, team, points):
             return {"player": {"name": name, "espn_id": name},

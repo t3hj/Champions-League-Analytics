@@ -482,7 +482,7 @@ def _player_identity(entry):
 
 def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
                 club_caps=None, exclude_ids=None,
-                exclude_identities=None):
+                exclude_identities=None, _allow_branch=True):
     """Highest-total legal pick, exactly, or None if the pool
     cannot fill the formation under the club cap.
 
@@ -517,14 +517,64 @@ def _exact_pick(by_position, counts, max_per_club=MAX_PER_CLUB,
         # that string barred every other id-less player too.
         return espn_id is not None and espn_id in exclude_ids
 
+    # A player listed at two clubs (a stale pre-transfer row
+    # beside the current one) breaks the flow shape below:
+    # his identity node hangs from one club, so keeping only
+    # his best row threw away the row whose club still had a
+    # cap slot, and the "exact" pick scored 27.0 against a
+    # legal 35.9. Branch on which club each such player is
+    # counted under and take the best flow pick; not picking
+    # him at all is inside every branch. Multi-club rows are
+    # rare in a real pool, so the branch count is tiny; past
+    # a cap the best-row fallback below keeps the pick
+    # bounded rather than exact, which is the honest trade.
+    if _allow_branch:
+        clubs_by_identity = {}
+        for pos in ("G", "D", "M", "F"):
+            for entry in by_position.get(pos, []):
+                if _points(entry) is None or _excluded(entry):
+                    continue
+                clubs_by_identity.setdefault(
+                    _player_identity(entry), set()).add(
+                        _club_key(entry))
+        multi = {identity: sorted(clubs, key=str)
+                 for identity, clubs in clubs_by_identity.items()
+                 if len(clubs) > 1}
+        branches = 1
+        for clubs in multi.values():
+            branches *= len(clubs)
+        if multi and branches <= 256:
+            import itertools
+
+            best = None
+            identities = sorted(multi, key=str)
+            for choice in itertools.product(
+                    *(multi[identity] for identity in identities)):
+                chosen_club = dict(zip(identities, choice))
+                filtered = {
+                    pos: [entry for entry in by_position.get(pos, [])
+                          if not isinstance(entry, dict)
+                          or _player_identity(entry) not in chosen_club
+                          or _club_key(entry)
+                          == chosen_club[_player_identity(entry)]]
+                    for pos in ("G", "D", "M", "F")}
+                picked = _exact_pick(
+                    filtered, counts, max_per_club=max_per_club,
+                    club_caps=club_caps, exclude_ids=exclude_ids,
+                    exclude_identities=exclude_identities,
+                    _allow_branch=False)
+                if picked is not None and (
+                        best is None
+                        or sum(c["expected_points"] for c in picked)
+                        > sum(c["expected_points"] for c in best)):
+                    best = picked
+            return best
+
     # Best row per (player, position): rows that agree on
     # both are the same slot at different prices, and the
     # cheaper copy can never be the right pick. Rows at
     # different positions are different slots and all stay,
-    # under the identity cap. A player listed at two clubs
-    # keeps only his best row: the flow counts the club his
-    # identity node hangs from, and two identity nodes (one
-    # per club) could each send him into the XI.
+    # under the identity cap.
     rows_by_identity = {}
     for pos in ("G", "D", "M", "F"):
         for entry in by_position.get(pos, []):
