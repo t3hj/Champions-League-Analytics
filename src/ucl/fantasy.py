@@ -550,7 +550,15 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                               "INJURY FREE", "BAN APPEAL",
                               "APPEAL SUCCESSFUL",
                               "OUT OF FAVOUR", "OUT OF FAVOR",
-                              "OUT OF FORM")):
+                              "OUT OF FORM",
+                              # Playing through an injury is
+                              # a doubt, not a ruling-out:
+                              # the INJURY suffix vetoed a
+                              # man who is playing. Absent
+                              # from training is a doubt
+                              # beside absent.
+                              "PLAYING THROUGH",
+                              "ABSENT FROM TRAINING")):
             ruled = False
         else:
             # A setback/tear, a tournament or personal
@@ -600,7 +608,22 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "FAILED FITNESS TEST",
                 "OMITTED", "LEFT OUT",
                 "JOINED ANOTHER CLUB",
-                "LEAVING CLUB") or status.startswith((
+                "LEAVING CLUB",
+                # Not fit/unfit, out of contract, a leave
+                # of absence, rehab and not-in-contention
+                # were suggested beside OUT.
+                "NOT FIT", "UNFIT", "OUT OF CONTRACT",
+                "WITHOUT A CLUB", "CLUBLESS",
+                "CONTRACT EXPIRED", "LEAVE OF ABSENCE",
+                "EXTENDED LEAVE", "IN REHAB",
+                "UNDERGOING REHAB", "IN REHABILITATION",
+                "NOT IN CONTENTION", "OUT OF CONTENTION",
+                "NOT INVOLVED", "DID NOT FEATURE",
+                "NOT TRAVELLING", "NOT TRAVELING",
+                "NO CHANCE", "ZERO CHANCE",
+                "NOT YET ELIGIBLE", "YET TO BE REGISTERED",
+                "REGISTRATION INCOMPLETE",
+                "WILL BE MISSING") or status.startswith((
                     "OUT ", "SUSPENDED ", "BANNED ",
                     "RULED OUT ", "INJURED ", "TORN ",
                     "RUPTURED ", "BROKEN ", "FRACTURED ",
@@ -613,9 +636,32 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             # injury ("head injury") and an operation
             # still required. Minor/slight/carrying an
             # injury stay doubts, not rulings-out.
+            # A temporal qualifier hid the bare word:
+            # "sidelined until January", "absent until",
+            # "missing for the match", "ill until Friday",
+            # "ineligible until", "on loan until June",
+            # "loaned/transferred/retired/released/
+            # sacked ..." and paperwork still pending
+            # were all suggested as the upgrade.
             ruled = ruled or status.startswith((
                 "UNAVAILABLE ", "WILL MISS ",
-                "NOT SELECTED", "CONCUSSION ")) or (
+                "NOT SELECTED", "CONCUSSION ",
+                "SIDELINED ", "ABSENT ", "MISSING ",
+                "ILL ", "SICK ", "INELIGIBLE ",
+                "CUP TIED ", "ON LOAN ", "LOANED ",
+                "TRANSFERRED ", "RETIRED ", "RELEASED ",
+                "SACKED ", "NOT FIT", "UNFIT",
+                "SET TO MISS", "EXPECTED TO MISS",
+                "AWAITING VISA", "AWAITING A WORK PERMIT",
+                "AWAITING WORK PERMIT",
+                "AWAITING CLEARANCE",
+                "AWAITING REGISTRATION",
+                "AWAITING HIS VISA", "AWAITING HER VISA",
+                "AWAITING INTERNATIONAL CLEARANCE",
+                "WORK PERMIT PENDING", "VISA PENDING",
+                "NO CHANCE", "ZERO CHANCE")) or (
+                re.match(r"0\s*(?:%|PERCENT) CHANCE",
+                         status) is not None) or (
                 status.endswith((
                     "OPERATION REQUIRED",
                     "SURGERY REQUIRED"))) or (
