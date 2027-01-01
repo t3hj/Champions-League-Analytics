@@ -164,6 +164,8 @@ _ROUND_ALIASES = {
     "knockout playoff round": "play-offs",
     "round of 16 play off": "play-offs",
     "ro16": "round of 16",
+    "knockout stage play offs": "play-offs",
+    "knockout stage play off": "play-offs",
 }
 
 
@@ -184,6 +186,13 @@ def _round_name(value):
                str(value).replace("-", " ")
                .replace("\u2013", " ").replace("\u2014", " "))
         .split()).casefold()
+    # A season written with a slash ("2026/27 Final",
+    # "Play-offs 2026/27") is the dated round the year
+    # rules below already strip with a dash or space; the
+    # slash form split the tie and hid the final. Only a
+    # four-digit year before the slash, so "1/8 finals"
+    # keeps its fraction spelling.
+    name = re.sub(r"\b(\d{4})/(\d{2,4})\b", r"\1 \2", name)
     # A matchday suffix is not a round: "League Phase
     # Matchday 1" counted as a knockout tie, and two such
     # meetings eliminated the loser of a league game. The
