@@ -220,11 +220,16 @@ def _round_name(value):
     # Matchday 1" counted as a knockout tie, and two such
     # meetings eliminated the loser of a league game. The
     # old group stage is not a knockout round either.
-    name = re.sub(r"\s+(?:matchday|md)\s*\d+$", "", name)
+    # The matchday number spelled out is the same
+    # matchday: "League phase matchday one" counted as
+    # a knockout round beside its digit twin.
+    _matchday = (r"(?:matchday|md)\s*(?:\d+|one|two|three"
+                 r"|four|five|six|seven|eight|nine|ten)")
+    name = re.sub(r"\s+" + _matchday + r"$", "", name)
     # The same matchday written first ("Matchday 8 -
     # League Phase") counted as a knockout round, so two
     # league meetings eliminated the loser.
-    name = re.sub(r"^(?:matchday|md)\s*\d+\s+", "", name)
+    name = re.sub(r"^" + _matchday + r"\s+", "", name)
     # A leg suffix is not a round either: "Semi-final
     # 1st Leg" and "Semi-final Second Leg" grouped as
     # two one-leg ties, so the loser stayed active.
@@ -275,7 +280,25 @@ def _round_name(value):
     # itself lands on the group alias below.
     while re.search(r"\s+(?:round|stage)$", name):
         name = re.sub(r"\s+(?:round|stage)$", "", name)
-    if re.fullmatch(r"(?:matchday|md)\s*\d+", name):
+    # A group letter is not a knockout round: "Group A"
+    # and "Group stage B" counted as knockout rounds, so
+    # two group meetings eliminated the loser beside the
+    # "Group stage" spelling.
+    name = re.sub(r"^group(?: stage| phase)? [a-z]$",
+                  "group stage", name)
+    # A bare leg number or tie letter is the same leg
+    # suffix without the word: "Quarter-final 1" and
+    # "Quarter-final 2" (and "Semi-final A" beside
+    # "Semi-final B") grouped as separate one-leg ties,
+    # so the loser stayed active.
+    name = re.sub(
+        r"^(quarter final|semi final|play offs|play off"
+        r"|round of 16|final) [a-z]$", r"\1", name)
+    if re.search(r"^(?:quarter final|semi final|play offs"
+                 r"|play off|round of 16|final|league phase"
+                 r"|group stage) [12]$", name):
+        name = re.sub(r"\s+[12]$", "", name)
+    if re.fullmatch(_matchday, name):
         name = "league phase"
     # A year before the competition name ("2027 UEFA
     # Champions League Final") hid the prefix below, so the
