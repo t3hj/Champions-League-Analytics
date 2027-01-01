@@ -31,6 +31,11 @@ def rows(value):
 def number(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
+    # A 400-digit JSON integer is a huge int, and
+    # isfinite() on it raises OverflowError instead of
+    # reading as no number.
+    if isinstance(value, int):
+        return float(value) if abs(value) < 10 ** 30 else None
     return float(value) if math.isfinite(value) else None
 
 

@@ -513,9 +513,10 @@ def _points(entry):
         return None
     # A projection past any footballer's matchday is corrupt:
     # 1e308 overflowed the flow's integer scaling and crashed
-    # the pick instead of being left out of it.
-    return float(raw) if math.isfinite(raw) and abs(raw) <= 100 \
-        else None
+    # the pick instead of being left out of it. Range first:
+    # isfinite(10**400) itself raises OverflowError.
+    return float(raw) if abs(raw) <= 100 \
+        and math.isfinite(raw) else None
 
 
 def _player_identity(entry):
