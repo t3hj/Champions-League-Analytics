@@ -98,7 +98,7 @@ $ python run.py scout "Kylian Mbappe"
 $ python run.py scout "Real Madrid"
 ```
 
-Best XI — the highest projected XI for a gameweek, in any legal formation (4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2, 5-4-1, 5-2-3), at most 3 players per club, with a captain pick (double points):
+Best XI — the highest projected XI for a gameweek, in any legal formation (4-3-3, 4-4-2, 3-5-2, 4-2-3-1, 3-4-3, 5-3-2, 5-4-1, 5-2-3), within the per-club cap for the stage (3 in the league phase, rising to 8 for the final), with a captain pick (double points):
 
 ```text
 $ python run.py xi
@@ -172,7 +172,7 @@ Upcoming fixtures — Arsenal
 no build step). The dashboard has a Best XI section: a pitch view with a
 formation picker (every legal formation, including 5-4-1 and 5-2-3), tabs for this
 gameweek and the next three, and click-a-player swapping (respecting the
-3-players-per-club rule). It is published with GitHub Pages: repo Settings → Pages →
+per-club cap for the stage). It is published with GitHub Pages: repo Settings → Pages →
 Build and deployment → Source: Deploy from a branch → Branch: main,
 Folder: `/docs`.
 
@@ -188,22 +188,27 @@ in the browser (localStorage, key `uclFantasy.v1`), keyed per matchday,
 and never leave your device. "Copy my team JSON" exports the whole state
 as one versioned JSON object.
 
-Rules (league phase, verified against UEFA's official Fantasy pages and
-Fantasy Football Scout's 2025/26 guide):
+Rules (verified against UEFA's official Fantasy rules page):
 
 - Squad: 15 players — 2 goalkeepers, 5 defenders, 5 midfielders,
   3 forwards. Budget €100m (rising to €105m from Matchday 9).
-- At most 3 players from any one club.
+- Players per club by stage: 3 in the league phase, 4 in the
+  play-offs and round of 16, 5 in the quarter-finals, 6 in the
+  semi-finals and 8 in the final.
 - Starting XI: 11 players in a valid formation — 1 goalkeeper, at
   least 3 defenders, at least 2 midfielders, at least 1 forward.
-- 2 free transfers per matchday; at most 1 unused free transfer
-  rolls over to the next matchday; each extra transfer costs 4 points.
+- Free transfers by matchday: unlimited before Matchdays 1, 9
+  and 11; 2 per league-phase matchday with at most 1 unused
+  rolling over; then 2, 3, 5, 3, 5, 3 and 5 across the
+  knockout matchdays with no rollover. Each extra transfer
+  costs 4 points.
 - The captain's points are doubled. The captain can be switched
   between the Tuesday and Wednesday games of a matchday — only the
   player holding the armband at the end of the matchday scores double.
-- Chips, each usable once per season: Wildcard (unlimited transfers
-  for one matchday, budget still applies) and Limitless (unlimited
-  transfers for one matchday, no budget limit).
+- Chips, each usable once per season and never on Matchday 1,
+  9 or 11: Wildcard (unlimited transfers for one matchday,
+  budget still applies) and Limitless (unlimited transfers for
+  one matchday, no budget limit).
 - Manual substitutions within a matchday (up to 4 players swapped
   between the Tuesday and Wednesday nights) are a real rule but are
   not modelled yet — the section tracks the XI, captains, transfers
@@ -212,7 +217,7 @@ Fantasy Football Scout's 2025/26 guide):
 **Prices — honest limitation:** UEFA publishes no Fantasy prices
 through any API, and no free-key service checked includes them, so
 the export carries no prices (`prices_available: false`) and the
-squad builder enforces positions and the 3-per-club rule only — no
+squad builder enforces positions and the stage per-club cap only — no
 budget is shown or enforced, and prices are never invented. That also
 means the Limitless chip's "no budget limit" benefit changes nothing
 in this tool; the section says so where chips are shown.
