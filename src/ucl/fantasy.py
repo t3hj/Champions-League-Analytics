@@ -544,11 +544,19 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         # SUSPENDED, while a recovered/not-injured spelling
         # is the opposite and stays suggestible.
         if status.startswith(("NOT INJURED", "NOT SUSPENDED",
+                              "NOT RULED OUT", "NO LONGER",
                               "RECOVERED", "BACK FROM",
                               "AVAILABLE", "FIT", "NO INJURY",
-                              "INJURY FREE")):
+                              "INJURY FREE", "BAN APPEAL",
+                              "APPEAL SUCCESSFUL",
+                              "OUT OF FAVOUR", "OUT OF FAVOR",
+                              "OUT OF FORM")):
             ruled = False
         else:
+            # A setback/tear, a tournament or personal
+            # absence, a sent-off/ban spelling and an
+            # illness/surgery spelling were suggested as
+            # the upgrade beside OUT, at the same gain.
             ruled = status in (
                 "OUT", "SUSPENDED", "SUSPENSION", "BANNED",
                 "BAN", "INJURED", "INJURY", "RULED OUT",
@@ -558,29 +566,99 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "ON LOAN", "LEFT CLUB", "LEFT THE CLUB",
                 "RELEASED", "RED CARD", "ILL", "SICK",
                 "ABSENT", "MISSING", "NOT REGISTERED",
-                "UNREGISTERED") or status.startswith((
+                "UNREGISTERED", "STILL INJURED",
+                "STILL OUT", "REMAINS OUT",
+                "REMAINS SIDELINED", "NOT RECOVERED",
+                "FAILED TO RECOVER", "SETBACK",
+                "INJURY SETBACK", "RELAPSE", "REINJURED",
+                "LIMPED OFF", "STRETCHERED OFF",
+                "CARRIED OFF", "WITHDRAWN INJURED",
+                "SUBBED OFF INJURED", "WEEKS AWAY",
+                "MONTHS AWAY", "NO RETURN DATE",
+                "YET TO RETURN", "CONTINUES TO MISS OUT",
+                "PERSONAL REASONS", "FAMILY REASONS",
+                "BEREAVEMENT", "PATERNITY LEAVE",
+                "COMPASSIONATE LEAVE",
+                "INTERNATIONAL DUTY", "AFCON",
+                "ASIAN CUP", "OLYMPICS", "WORLD CUP",
+                "EUROS", "COPA AMERICA", "VISA ISSUES",
+                "VISA ISSUE", "WORK PERMIT",
+                "REGISTRATION PENDING",
+                "PENDING REGISTRATION", "RETIRED",
+                "FREE AGENT", "CONTRACT TERMINATED",
+                "SENT OFF", "ONE MATCH BAN",
+                "SERVING A BAN", "SERVING A SUSPENSION",
+                "SERVING SUSPENSION", "DOPING BAN",
+                "FAILED DRUG TEST", "FAILED DRUGS TEST",
+                "ILLNESS", "FLU", "COVID", "CONCUSSION",
+                "SURGERY", "OPERATION", "FRACTURE",
+                "HOSPITALISED", "HOSPITALIZED",
+                "IN A BOOT", "ON CRUTCHES", "IN A CAST",
+                "SEASON OVER", "LONG TERM INJURY",
+                "LONG TERM ABSENTEE", "EXPECTED TO MISS",
+                "WILL MISS", "MISSES OUT",
+                "FAILED FITNESS TEST") or status.startswith((
                     "OUT ", "SUSPENDED ", "BANNED ",
-                    "RULED OUT ", "INJURED "))
+                    "RULED OUT ", "INJURED ", "TORN ",
+                    "RUPTURED ", "BROKEN ", "FRACTURED ",
+                    "DISLOCATED ")) or status.endswith((
+                        " TEAR", " BAN"))
         if ruled:
             return True
-        if isinstance(disc, dict):
-            for key in ("suspended", "banned", "suspension"):
-                flag = disc.get(key)
+        # A discipline flag under its other names, a
+        # match count, a "1" string and the same flag on
+        # the entry itself were suggested beside
+        # {"suspended": true}.
+        for source in (disc, entry):
+            if not isinstance(source, dict):
+                continue
+            for key in ("suspended", "banned", "suspension",
+                        "red_card", "sent_off", "ineligible",
+                        "unavailable", "injured", "out"):
+                flag = source.get(key)
                 if flag is True or flag == 1 or (
                         isinstance(flag, str)
                         and flag.strip().lower()
-                        in ("true", "yes")):
+                        in ("true", "yes", "1")):
+                    return True
+            for key in ("suspended_matches",
+                        "matches_banned", "ban_matches",
+                        "suspension_matches"):
+                count = _count(source.get(key))
+                if count:
                     return True
         return False
 
     def _is_doubt(entry):
         # "questionable" and a "fitness test" were suggested
-        # unflagged beside DOUBT/DOUBTFUL.
-        return _status_norm(entry) in (
+        # unflagged beside DOUBT/DOUBTFUL, as were a named
+        # strain/problem, limited training, an injury
+        # scare and out-of-favour.
+        status = _status_norm(entry)
+        return status in (
             "DOUBT", "DOUBTFUL", "QUESTIONABLE",
             "FITNESS TEST", "LATE FITNESS TEST", "KNOCK",
             "UNCERTAIN", "50/50", "50 50",
-            "SELECTION DOUBT", "INJURY DOUBT")
+            "SELECTION DOUBT", "INJURY DOUBT",
+            "DEAD LEG", "CARRYING A KNOCK",
+            "CARRYING AN INJURY", "PLAYING THROUGH PAIN",
+            "NOT FULLY FIT", "HALF FIT",
+            "LIMITED TRAINING", "MODIFIED TRAINING",
+            "INDIVIDUAL TRAINING", "MISSED TRAINING",
+            "AWAITING SCAN", "SCAN PENDING",
+            "CLOSE TO RETURN", "NEARING RETURN",
+            "COULD FEATURE", "MIGHT FEATURE",
+            "PUSHING TO BE FIT", "BATTLING TO BE FIT",
+            "STRUGGLING TO BE FIT", "EXPECTED BACK",
+            "DUE BACK", "INJURY SCARE", "MINOR INJURY",
+            "SLIGHT INJURY", "OUT OF FAVOUR",
+            "OUT OF FAVOR", "TRANSFER LISTED",
+            "DROPPED") or status.endswith((
+                " STRAIN", " KNOCK", " PROBLEM", " SPASM",
+                " ISSUE", " TIGHTNESS", " SORENESS",
+                " STIFFNESS", " SWELLING", " BRUISING",
+                " DISCOMFORT", " NIGGLE", " TWINGE",
+                " PAIN"))
 
     def _pool_entry_for(squad_player):
         # Best row per player, not the first: a duplicated

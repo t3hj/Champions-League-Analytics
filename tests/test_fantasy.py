@@ -223,7 +223,14 @@ class TestSuggestions(unittest.TestCase):
                        "unavailable", "not in squad",
                        "ruled out", "OUT - hamstring",
                        "suspension", "red card",
-                       "ineligible", "on loan"):
+                       "ineligible", "on loan",
+                       "still injured", "not recovered",
+                       "setback", "hamstring tear",
+                       "torn hamstring", "limped off",
+                       "weeks away", "personal reasons",
+                       "afcon", "retired", "sent off",
+                       "one match ban", "illness", "surgery",
+                       "season over", "failed fitness test"):
             pool = base + [{"player": "Star", "position": "F",
                             "team": "Chelsea",
                             "expected_points": 9.0,
@@ -231,7 +238,11 @@ class TestSuggestions(unittest.TestCase):
             self.assertEqual(
                 suggest_transfers(squad, pool, ["FW One"]),
                 [], status)
-        for disc in ({"suspended": "true"}, {"banned": True}):
+        for disc in ({"suspended": "true"}, {"banned": True},
+                     {"suspended": "1"},
+                     {"suspended_matches": 2},
+                     {"red_card": True},
+                     {"unavailable": True}):
             pool = base + [{"player": "Star", "position": "F",
                             "team": "Chelsea",
                             "expected_points": 9.0,
@@ -241,8 +252,14 @@ class TestSuggestions(unittest.TestCase):
                 [], disc)
         for status, doubt in (("recovered from injury", False),
                               ("not injured", False),
+                              ("not ruled out", False),
+                              ("no longer banned", False),
                               ("questionable", True),
-                              ("fitness test", True)):
+                              ("fitness test", True),
+                              ("hamstring strain", True),
+                              ("injury scare", True),
+                              ("out of favour", True),
+                              ("limited training", True)):
             pool = base + [{"player": "Star", "position": "F",
                             "team": "Chelsea",
                             "expected_points": 9.0,
