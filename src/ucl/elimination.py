@@ -189,6 +189,10 @@ def _round_name(value):
     # meetings eliminated the loser of a league game. The
     # old group stage is not a knockout round either.
     name = re.sub(r"\s+(?:matchday|md)\s*\d+$", "", name)
+    # The same matchday written first ("Matchday 8 -
+    # League Phase") counted as a knockout round, so two
+    # league meetings eliminated the loser.
+    name = re.sub(r"^(?:matchday|md)\s*\d+\s+", "", name)
     # A leg suffix is not a round either: "Semi-final
     # 1st Leg" and "Semi-final Second Leg" grouped as
     # two one-leg ties, so the loser stayed active.
@@ -223,6 +227,16 @@ def _round_name(value):
     name = re.sub(
         r"^(?:\d{4}\s+)?(?:final|grand final|finals)"
         r"(?:\s+\d{4})?$", "final", name)
+    # A dated knockout round is the same round: "Play-offs
+    # 2027" beside "Play-offs" split the tie into two
+    # one-leg ties and the loser stayed active, and a
+    # season range after the competition name ("UEFA
+    # Champions League 2026-27 Final") hid the final the
+    # same way.
+    name = re.sub(r"\s+\d{4}(?:\s+\d{2,4})?$", "", name)
+    name = re.sub(r"^\d{4}\s+\d{2,4}\s+", "", name)
+    if name in ("final", "grand final", "finals"):
+        name = "final"
     return _ROUND_ALIASES.get(name, name)
 
 
