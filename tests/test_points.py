@@ -357,6 +357,18 @@ class TestPositionSpellingNormalisation(unittest.TestCase):
                 position)
 
 
+class TestExoticStatSpellings(unittest.TestCase):
+    def test_exotic_goals_are_no_goals(self):
+        # float() read "1_0" goals as ten and priced 32
+        # points; a plain decimal string still counts.
+        stats = {"appearances": 1, "minutes": 90, "goals": "1_0"}
+        self.assertEqual(fantasy_points(stats, "F")[0], 1.0)
+        stats["goals"] = "١٠"
+        self.assertEqual(fantasy_points(stats, "F")[0], 1.0)
+        stats["goals"] = "10"
+        self.assertEqual(fantasy_points(stats, "F")[0], 33.0)
+
+
 class TestDashboardPositionParity(unittest.TestCase):
     def test_dashboard_poskey_carries_every_python_alias(self):
         # The dashboard mirror had drifted 44 aliases behind
