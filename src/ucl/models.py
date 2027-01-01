@@ -111,6 +111,71 @@ def name_key(value):
     return key or None
 
 
+# Club spellings that are one club for the three-per-club
+# cap: "Man City", "PSG", "Inter" and "Arsenal FC" counted
+# apart from their full names, so a squad held four from
+# one club whenever the feed spelled it two ways. Generic
+# suffixes/prefixes (FC, CF, SK...) strip first; the map
+# then folds the short names feeds actually use. Bare
+# "Real" stays itself: Madrid and Sociedad share it.
+_CLUB_GENERIC = {"fc", "cf", "sc", "sk", "bc", "afc", "ssc",
+                 "as", "cd", "ac", "sl", "cp", "ff", "jk",
+                 "kv", "de", "club"}
+_CLUB_ALIASES = {
+    "man city": "manchester city",
+    "psg": "paris saint germain",
+    "paris sg": "paris saint germain",
+    "inter": "internazionale",
+    "internazionale milano": "internazionale",
+    "bayern": "bayern munich",
+    "atleti": "atletico madrid",
+    "atletico de madrid": "atletico madrid",
+    "spurs": "tottenham hotspur",
+    "tottenham": "tottenham hotspur",
+    "newcastle": "newcastle united",
+    "sporting clube de portugal": "sporting",
+    "dortmund": "borussia dortmund",
+    "bvb": "borussia dortmund",
+    "bvb 09 borussia dortmund": "borussia dortmund",
+    "leverkusen": "bayer leverkusen",
+    "bayer 04 leverkusen": "bayer leverkusen",
+    "juve": "juventus",
+    "psv": "psv eindhoven",
+    "brugge": "brugge",
+    "slavia prague": "slavia praha",
+    "sparta prague": "sparta praha",
+    "red bull salzburg": "rb salzburg",
+    "salzburg": "rb salzburg",
+    "leipzig": "rb leipzig",
+    "rasenballsport leipzig": "rb leipzig",
+    "frankfurt": "eintracht frankfurt",
+    "stuttgart": "vfb stuttgart",
+    "marseille": "olympique marseille",
+    "olympique de marseille": "olympique marseille",
+    "lille": "losc lille",
+    "athletic bilbao": "athletic",
+    "kairat almaty": "kairat",
+    "union sg": "union saint gilloise",
+    "royale union saint gilloise": "union saint gilloise",
+    "copenhagen": "copenhagen",
+    "kobenhavn": "copenhagen",
+    "malmo": "malmo",
+    "olympiakos": "olympiacos",
+}
+
+
+def club_key(value):
+    """One club, however the feed spells it (see above).
+    None for a missing/unknown label: "?" is not a club."""
+    key = name_key(value)
+    if not key or key == "?":
+        return None
+    words = [word for word in key.split()
+             if word not in _CLUB_GENERIC]
+    folded = " ".join(words) or key
+    return _CLUB_ALIASES.get(folded, folded)
+
+
 def instant(value):
     """Epoch seconds for an ISO date/datetime string, or None.
 

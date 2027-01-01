@@ -30,7 +30,7 @@ versioned JSON object (see the "My UCL Fantasy team" section of the
 README for the state shape and the sync plan).
 """
 
-from .models import canonical_id, name_key
+from .models import canonical_id, club_key, name_key
 from .points import POSITION_ALIASES as _POSITION_ALIASES
 from .xi import FORMATIONS
 
@@ -106,15 +106,10 @@ def _known_club(team):
 
 
 def _club_key(team):
-    """Club identity for the cap: " Arsenal", "Arsenal " and
-    "arsenal" are one club, and counting them as three let a
-    squad hold four from it. Accents and inner spacing are
-    feed spellings too: "Atlético Madrid", "Atletico Madrid"
-    and "Atlético  Madrid" validated as three clubs, so a
-    squad held four from one club with no error at all."""
-    known = _known_club(team)
-    return _name_key(known) if known else None
-
+    """Club identity for the cap (models.club_key): accents,
+    spacing, generic FC/CF suffixes and short names ("Man
+    City", "PSG") are one club, not three."""
+    return club_key(_known_club(team))
 
 def _name_key(value):
     return name_key(value)

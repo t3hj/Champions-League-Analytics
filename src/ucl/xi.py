@@ -29,7 +29,8 @@ one; 1 and 2 are the ones after that.
 
 from .espn import UCL
 from .models import (
-    canonical_id, fixture_key, instant, name_key, utc_date)
+    canonical_id, club_key, fixture_key, instant, name_key,
+    utc_date)
 from .project import expected_points, rank_players
 
 MAX_PER_CLUB = 3
@@ -387,7 +388,7 @@ def _club_key(entry):
         # keying the cap on the raw label let a fourth player
         # from it in whenever the pool carried no club id (the
         # fantasy squad check already normalises this way).
-        return ("name", _norm_text(team_name))
+        return ("name", club_key(team_name))
     espn_id = canonical_id(player.get("espn_id"))
     return ("unknown", espn_id if espn_id is not None
             else str(id(entry)))

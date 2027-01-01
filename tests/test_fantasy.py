@@ -653,6 +653,32 @@ class TestSuggestionRobustness(unittest.TestCase):
         self.assertEqual([s["in"] for s in out], ["Star"])
 
 
+class TestClubSpellings(unittest.TestCase):
+    def test_four_spellings_of_one_club_break_the_cap(self):
+        # Man City / Manchester City / Manchester City FC /
+        # man city counted as four clubs, so the squad held
+        # four from one club with no error.
+        squad = _valid_squad()
+        for index, team in enumerate(
+                ("Man City", "Manchester City",
+                 "Manchester City FC", "man city")):
+            squad[index] = dict(squad[index], team=team)
+        errors = validate_squad(squad)
+        self.assertTrue(
+            any("maximum 3 per club" in e for e in errors),
+            errors)
+
+    def test_distinct_reals_stay_distinct(self):
+        squad = _valid_squad()
+        squad[1] = dict(squad[1], team="Real Sociedad")
+        squad[4] = dict(squad[4], team="Real Sociedad")
+        squad[7] = dict(squad[7], team="Real Madrid")
+        errors = validate_squad(squad)
+        self.assertFalse(
+            any("maximum 3 per club" in e for e in errors),
+            errors)
+
+
 if __name__ == "__main__":
     unittest.main()
 

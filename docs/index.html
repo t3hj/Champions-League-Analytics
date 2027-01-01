@@ -773,9 +773,9 @@ function showSwap(index) {
       var counts = {};
       workingXi.players.forEach(function (p, i) {
         if (i === index || !p.team || p.team === "?") return;
-        counts[p.team] = (counts[p.team] || 0) + 1;
+        counts[clubKey(p.team)] = (counts[clubKey(p.team)] || 0) + 1;
       });
-      if (alt.team && alt.team !== "?" && (counts[alt.team] || 0) >= 3) {
+      if (alt.team && alt.team !== "?" && (counts[clubKey(alt.team)] || 0) >= 3) {
         document.getElementById("swap-note").textContent =
           "Can't swap in " + alt.player + " — that would be 4 players from " + alt.team + " (max 3).";
         return;
@@ -871,6 +871,44 @@ var POOL = {};   // player name -> entry from DATA.players
 var F_SQUAD_COUNTS = { G: 2, D: 5, M: 5, F: 3 };
 var F_MAX_PER_CLUB = 3;
 var F_FREE_TRANSFERS = 2;
+
+/* One club however spelled, mirror of models.club_key:
+   "Man City"/"PSG"/"Arsenal FC" counted apart from their
+   full names and a fourth player from the club passed. */
+function clubKey(team) {
+  if (typeof team !== "string") return "";
+  var key = team.trim().toLowerCase()
+    .replace(/ø/g, "o").replace(/ł/g, "l").replace(/đ/g, "d")
+    .replace(/ß/g, "ss").replace(/æ/g, "ae")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[-_./]/g, " ").replace(/['’`]/g, "")
+    .replace(/\s+/g, " ").trim();
+  if (!key || key === "?") return "";
+  var generic = { fc: 1, cf: 1, sc: 1, sk: 1, bc: 1, afc: 1,
+    ssc: 1, as: 1, cd: 1, ac: 1, sl: 1, cp: 1, ff: 1, jk: 1,
+    kv: 1, de: 1, club: 1 };
+  var folded = key.split(" ").filter(function (w) {
+    return !generic[w];
+  }).join(" ") || key;
+  var aliases = {
+    "man city": "manchester city", "psg": "paris saint germain",
+    "paris sg": "paris saint germain", "inter": "internazionale",
+    "bayern": "bayern munich", "atleti": "atletico madrid",
+    "spurs": "tottenham hotspur", "tottenham": "tottenham hotspur",
+    "newcastle": "newcastle united", "dortmund": "borussia dortmund",
+    "bvb": "borussia dortmund", "leverkusen": "bayer leverkusen",
+    "juve": "juventus", "psv": "psv eindhoven",
+    "slavia prague": "slavia praha", "sparta prague": "sparta praha",
+    "red bull salzburg": "rb salzburg", "salzburg": "rb salzburg",
+    "leipzig": "rb leipzig", "frankfurt": "eintracht frankfurt",
+    "stuttgart": "vfb stuttgart", "marseille": "olympique marseille",
+    "lille": "losc lille", "athletic bilbao": "athletic",
+    "kairat almaty": "kairat", "union sg": "union saint gilloise",
+    "kobenhavn": "copenhagen", "olympiakos": "olympiacos"
+  };
+  return aliases[folded] || folded;
+}
+
 var F_EXTRA_COST = 4;
 
 function fantasyDefault() {
@@ -972,7 +1010,7 @@ function fantasySquadErrors(squad) {
     else errors.push(p.name + " has unknown position '" + p.position + "'.");
     // "?" is an unknown club, not one big club (mirror of
     // fantasy.py): four unknowns merged over the cap.
-    if (p.team && p.team !== "?") clubs[p.team] = (clubs[p.team] || 0) + 1;
+    if (clubKey(p.team)) clubs[clubKey(p.team)] = (clubs[clubKey(p.team)] || 0) + 1;
   });
   Object.keys(F_SQUAD_COUNTS).forEach(function (pos) {
     if (counts[pos] !== F_SQUAD_COUNTS[pos]) {
@@ -1008,7 +1046,7 @@ function fantasyAddPlayer(name, team) {
   var have = FSTATE.squad.filter(function (p) { return p.position === pos; }).length;
   if (have >= F_SQUAD_COUNTS[pos]) return "You already have " + F_SQUAD_COUNTS[pos] + " " + pos + "s.";
   var clubHave = (entry.team && entry.team !== "?")
-    ? FSTATE.squad.filter(function (p) { return p.team === entry.team; }).length : 0;
+    ? FSTATE.squad.filter(function (p) { return clubKey(p.team) === clubKey(entry.team); }).length : 0;
   if (clubHave >= F_MAX_PER_CLUB) return "That would be 4 players from " + entry.team + " (max 3).";
   FSTATE.squad.push({ name: entry.player, position: entry.position, team: entry.team });
   fantasySave();
@@ -1099,7 +1137,7 @@ function renderFantasy() {
   results.forEach(function (p) {
     var inSquad = squad.some(function (s) { return s.name === p.player; });
     var posFull = squad.filter(function (s) { return s.position === p.position; }).length >= F_SQUAD_COUNTS[p.position];
-    var clubFull = squad.filter(function (s) { return s.team === p.team; }).length >= F_MAX_PER_CLUB;
+    var clubFull = clubKey(p.team) && squad.filter(function (s) { return clubKey(s.team) === clubKey(p.team); }).length >= F_MAX_PER_CLUB;
     var disabled = inSquad || posFull || clubFull || squad.length >= 15;
     var why = inSquad ? "In squad" : posFull ? "Position full" : clubFull ? "Club full" : squad.length >= 15 ? "Squad full" : "Add";
     html += "<li><span><span class='pname'>" + esc(p.player) + "</span>" + injuryBadge(p) + disciplineFlag(p) +
@@ -1169,10 +1207,10 @@ function renderFantasy() {
         if (F_SQUAD_COUNTS[x.position] === undefined) return;
         if (counts[x.position] >= F_SQUAD_COUNTS[x.position]) return;
         if (x.team && x.team !== "?" &&
-            (clubs[x.team] || 0) >= F_MAX_PER_CLUB) return;
+            (clubs[clubKey(x.team)] || 0) >= F_MAX_PER_CLUB) return;
         counts[x.position]++;
         if (x.team && x.team !== "?") {
-          clubs[x.team] = (clubs[x.team] || 0) + 1;
+          clubs[clubKey(x.team)] = (clubs[clubKey(x.team)] || 0) + 1;
         }
         pickedNames[x.player] = true;
         picked.push({ name: x.player, position: x.position, team: x.team });
@@ -1361,7 +1399,7 @@ function fantasyBestTotal(entries) {
         var total = 0, captain = 0;
         cur.forEach(function (e) {
           if (e.team && e.team !== "?") {
-            clubs[e.team] = (clubs[e.team] || 0) + 1;
+            clubs[clubKey(e.team)] = (clubs[clubKey(e.team)] || 0) + 1;
           }
           total += e.points;
           if (e.points > captain) captain = e.points;
@@ -1485,7 +1523,7 @@ function fantasyDoTransfer(rec, outName, inName) {
   }
   var clubCount = 0;
   if (entry.team && entry.team !== "?") {
-    FSTATE.squad.forEach(function (s) { if (s.team === entry.team && s.name !== outName) clubCount += 1; });
+    FSTATE.squad.forEach(function (s) { if (clubKey(s.team) === clubKey(entry.team) && s.name !== outName) clubCount += 1; });
   }
   if (clubCount >= F_MAX_PER_CLUB) return "That would be 4 players from " + entry.team + " (max 3).";
   FSTATE.squad = FSTATE.squad.map(function (s) {
@@ -1584,13 +1622,13 @@ function fantasySuggestions(rec) {
     FSTATE.squad.forEach(function (s) {
       if (s.name === name) return;
       if (!s.team || s.team === "?") return;
-      clubs[s.team] = (clubs[s.team] || 0) + 1;
+      clubs[clubKey(s.team)] = (clubs[clubKey(s.team)] || 0) + 1;
     });
     var candidates = [];
     (DATA.players || []).forEach(function (p) {
       if (inSquad[p.player] || p.position !== pos) return;
       if (p.team && p.team !== "?" &&
-          (clubs[p.team] || 0) >= F_MAX_PER_CLUB) return;
+          (clubs[clubKey(p.team)] || 0) >= F_MAX_PER_CLUB) return;
       if (p.discipline && p.discipline.suspended === true) return;
       if (typeof p.expected_points !== "number" ||
           !isFinite(p.expected_points)) return;
