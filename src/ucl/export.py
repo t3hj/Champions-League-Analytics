@@ -11,6 +11,9 @@ from .form import form_string
 from .elimination import team_status, zone_label
 from .injury_health import injury_health
 from .models import canonical_id, name_key, utc_date
+from .payload_checks import (
+    alternates_problems, other_xi_problems, ruled_matches,
+    xi_problems)
 from .points import CLEAN_SHEET_POINTS
 
 UCL = "uefa.champions"
@@ -450,6 +453,12 @@ def _payload_problems(payload, existing):
                   if canonical_id(row.get("player_id")) is not None]
     if len(player_ids) != len(set(player_ids)):
         problems.append("player pool lists the same player twice")
+    # XI legality is the publish guard's shared check, not a
+    # weaker copy here: a blank captain, an illegal 2-3-5
+    # formation, four from one club, a formation XI filed
+    # under the wrong key and a striker offered as a
+    # goalkeeper alternate all passed this gate and only
+    # failed the guard after the file had been replaced.
     xi = payload.get("xi")
     if xi:
         xi_players = _rows(xi.get("players")) \
@@ -457,15 +466,41 @@ def _payload_problems(payload, existing):
         xi_ids = [canonical_id(row.get("player_id"))
                   for row in xi_players
                   if canonical_id(row.get("player_id")) is not None]
-        # An XI object with no (or duplicated) players and a
-        # captain outside it passed as a headline XI.
-        if len(xi_players) != 11 or len(xi_ids) != len(set(xi_ids)):
+        if len(xi_ids) != len(set(xi_ids)):
             problems.append("best XI does not list 11 distinct players")
-        captain = name_key(xi.get("captain")) \
-            if isinstance(xi, dict) else None
-        if captain and captain not in {
-                name_key(row.get("player")) for row in xi_players}:
-            problems.append("best XI captain is not in the XI")
+        problems.extend(xi_problems(xi))
+    other_problems, current_xi_players = other_xi_problems(payload)
+    problems.extend(other_problems)
+    problems.extend(alternates_problems(payload.get("alternates")))
+    for upcoming in _rows(payload.get("upcoming_xi")):
+        problems.extend(alternates_problems(
+            upcoming.get("alternates"),
+            label=f"{upcoming.get('label', 'upcoming')} alternates"))
+    # A ruled-out player must not survive on any current
+    # surface the dashboard presents as a pick. A later
+    # matchday's XI/alternates are exempt: today's
+    # ruling-out is flagged there, not applied.
+    alternate_rows = [
+        row for value in
+        (payload.get("alternates").values()
+         if isinstance(payload.get("alternates"), dict) else [])
+        for row in _rows(value)]
+    for ruled in _rows(payload.get("ruled_out")):
+        surfaces = [
+            ("player pool", players),
+            ("best XI", _rows(xi.get("players"))
+             if isinstance(xi, dict) else []),
+            ("formation XI", current_xi_players),
+            ("swap alternates", alternate_rows),
+            ("projections list", _rows(payload.get("projections"))),
+            ("watch list", _rows(payload.get("watch"))),
+        ]
+        for label, candidates in surfaces:
+            if ruled_matches(ruled, candidates):
+                problems.append(
+                    f"{ruled.get('player')} is ruled out but "
+                    f"still in the {label}")
+                break
     if not table:
         problems.append("table is empty")
     # Freshness is checked whether or not a previous export
