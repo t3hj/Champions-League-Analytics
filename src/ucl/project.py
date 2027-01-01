@@ -42,7 +42,7 @@ numbers can be argued with.
 
 import math
 
-from .models import canonical_id, fixture_key, instant
+from .models import canonical_id, fixture_key, instant, plain_number
 from .points import (CLEAN_SHEET_POINTS, GOAL_POINTS,
                      canonical_position, expected_floor_points)
 
@@ -112,13 +112,10 @@ def _count(value):
     """A finite, non-negative count from a stats field. Negative
     or non-finite feed values crashed appearance_probability
     (apps=-2 divided by zero) or priced negative goals."""
-    if isinstance(value, bool):
-        return 0.0
-    try:
-        number = float(value or 0)
-    except (TypeError, ValueError, OverflowError):
-        return 0.0
-    return number if math.isfinite(number) and number > 0 else 0.0
+    # Plain decimals only: "1_0" appearances priced a
+    # certain starter from a spelling no feed writes.
+    number = plain_number(value)
+    return number if number is not None and number > 0 else 0.0
 
 
 def _whole_count(value):
@@ -404,13 +401,8 @@ def _match_score(value):
     """A plausible whole score, or None. A fractional score is
     corrupt, not 1.5 goals; so is 100-0, which priced a
     defender at -183 points through the conceded floor."""
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        score = float(value)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    if (not math.isfinite(score) or score < 0 or score > 15
+    score = plain_number(value)
+    if (score is None or score < 0 or score > 15
             or not score.is_integer()):
         return None
     return score
@@ -583,13 +575,8 @@ def expected_points(store, player, stats, fixture=None, participation=None, cach
     def _profile_number(key, low, high):
         raw = participation.get(key) if isinstance(
             participation, dict) else None
-        if isinstance(raw, bool):
-            return low
-        try:
-            value = float(raw)
-        except (TypeError, ValueError, OverflowError):
-            return low
-        return _clamp(value, low, high) if math.isfinite(value) else low
+        value = plain_number(raw)
+        return _clamp(value, low, high) if value is not None else low
 
     prob = _profile_number("appearance_probability", 0.0, 1.0)
     expected_minutes = _profile_number("expected_minutes", 0.0, 90.0)
