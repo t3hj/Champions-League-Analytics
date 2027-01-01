@@ -700,6 +700,11 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         # strain/problem, limited training, an injury
         # scare and out-of-favour.
         status = _status_norm(entry)
+        # A negated doubt is not a doubt: "no injury
+        # doubt" was flagged by the DOUBT suffix.
+        if status.startswith(("NO ", "NOT ")) and \
+                status.endswith("DOUBT"):
+            return False
         return status in (
             "DOUBT", "DOUBTFUL", "QUESTIONABLE",
             "FITNESS TEST", "LATE FITNESS TEST", "KNOCK",
@@ -733,7 +738,23 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 " STIFFNESS", " SWELLING", " BRUISING",
                 " DISCOMFORT", " NIGGLE", " TWINGE",
                 " PAIN", " DOUBT")) or status.startswith((
-                    "EXPECTED BACK", "DUE BACK"))
+                    "EXPECTED BACK", "DUE BACK",
+                    # A temporal qualifier hid the doubt:
+                    # "doubtful/questionable/uncertain/
+                    # knock for Saturday", unlikely to
+                    # feature, a minutes limit, playing
+                    # through injury and an appeal still
+                    # pending were suggested unflagged.
+                    "DOUBTFUL ", "QUESTIONABLE ",
+                    "UNCERTAIN ", "KNOCK ", "UNLIKELY",
+                    "MINUTES LIMIT", "PLAYING THROUGH",
+                    "BAN APPEAL PENDING",
+                    "SUSPENSION APPEAL PENDING",
+                    "APPEAL PENDING",
+                    "ABSENT FROM TRAINING")) or (
+                    re.match(
+                        r"[1-9]\d?\s*(?:%|PERCENT) CHANCE",
+                        status) is not None)
 
     def _pool_entry_for(squad_player):
         # Best row per player, not the first: a duplicated
