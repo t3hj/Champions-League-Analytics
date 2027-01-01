@@ -27,6 +27,8 @@ gameweek. Gameweek 0 is the next
 one; 1 and 2 are the ones after that.
 """
 
+import re
+
 from .espn import UCL
 from .models import (
     canonical_id, club_key, fixture_key, instant, name_key,
@@ -145,7 +147,12 @@ def canonical_formation(formation):
     # Bracketed and colon/comma/underscore/pipe-separated
     # copies ("(4-3-3)", "4:3:3", "4_3_3") are the same
     # shape beside the en-dash and slash forms.
-    text = formation.strip().strip("()[]")
+    # "formation 4-3-3" and "4-3-3 formation" are the
+    # shape with its label, beside the bare spelling.
+    text = re.sub(r"(?i)^(?:formation|shape)\s*[:=]?\s*",
+                  "", formation.strip())
+    text = re.sub(r"(?i)\s+(?:formation|shape)$", "", text)
+    text = text.strip().strip("()[]")
     for dash in "\u2010\u2011\u2012\u2013\u2014/.:,_|":
         text = text.replace(dash, "-")
     text = "-".join(text.replace("-", " ").split())

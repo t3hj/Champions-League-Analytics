@@ -88,12 +88,20 @@ def _chip(value):
     # "limitless!", "chip: wildcard") did the same.
     if not isinstance(value, str):
         return None
-    text = re.sub(r"[^a-z]", "", value.lower())
-    for prefix in ("chip",):
-        if text.startswith(prefix):
-            text = text[len(prefix):]
-    if text.endswith("chip"):
-        text = text[:-4]
+    # "Played wildcard", "wildcard used", "wildcards" and
+    # "wildcard (MD6)" charged four points a transfer for a
+    # chip week beside "Wildcard chip". A negated note
+    # ("wildcard not used") is not the chip.
+    words = re.findall(r"[a-z]+", value.lower())
+    if any(word in ("not", "no", "never", "unused",
+                    "without") for word in words):
+        return "".join(words)
+    words = [word for word in words if word not in (
+        "chip", "played", "playing", "used", "using",
+        "my", "the", "md", "matchday", "gw", "gameweek")]
+    text = "".join(words)
+    text = {"wildcards": "wildcard",
+            "limitlesses": "limitless"}.get(text, text)
     return {"wc": "wildcard"}.get(text, text)
 
 

@@ -1145,9 +1145,26 @@ function fantasyLoad() {
       // chip, as in fantasy.py; dropping it charged the
       // chip week four points a transfer.
       if (typeof rec.chip === "string") {
-        var chipText = rec.chip.toLowerCase()
-          .replace(/[^a-z]/g, "")
-          .replace(/^chip/, "").replace(/chip$/, "");
+        /* "Played wildcard"/"wildcard used"/"wildcards"/
+           "wildcard (MD6)" are the chip, as in fantasy.py;
+           a negated note is not. */
+        var chipWords = rec.chip.toLowerCase()
+          .match(/[a-z]+/g) || [];
+        var negated = chipWords.some(function (w) {
+          return ["not", "no", "never", "unused",
+                  "without"].indexOf(w) !== -1;
+        });
+        var chipText = negated ? chipWords.join("")
+          : chipWords.filter(function (w) {
+              return ["chip", "played", "playing", "used",
+                      "using", "my", "the", "md",
+                      "matchday", "gw", "gameweek"]
+                .indexOf(w) === -1;
+            }).join("");
+        if (chipText === "wildcards") chipText = "wildcard";
+        if (chipText === "limitlesses") {
+          chipText = "limitless";
+        }
         rec.chip = chipText === "wc" ? "wildcard" : chipText;
       }
       if (["wildcard", "limitless"].indexOf(rec.chip) === -1) {
@@ -1163,6 +1180,8 @@ function fantasyLoad() {
       // it silently fell back to 4-3-3 on every render.
       if (typeof rec.formation === "string") {
         var ftext = rec.formation.trim()
+          .replace(/^(?:formation|shape)\s*[:=]?\s*/i, "")
+          .replace(/\s+(?:formation|shape)$/i, "")
           .replace(/^[()[\]]+|[()[\]]+$/g, "")
           .replace(/[\u2010-\u2014/.:,_|]/g, "-")
           .replace(/-/g, " ").replace(/\s+/g, "-");

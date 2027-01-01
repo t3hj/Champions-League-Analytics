@@ -626,6 +626,14 @@ class TestIdentitySpellings(unittest.TestCase):
                          "limitless!"):
             self.assertEqual(
                 transfer_cost(5, 2, spelling), 0, spelling)
+        for spelling in ("played wildcard", "wildcard used",
+                         "wildcards", "wildcard (MD6)",
+                         "limitless chip played",
+                         "my wildcard"):
+            self.assertEqual(
+                transfer_cost(5, 2, spelling), 0, spelling)
+        self.assertEqual(
+            transfer_cost(5, 2, "wildcard not used"), 12)
         self.assertEqual(transfer_cost(5, 2, "bench boost"), 12)
         self.assertEqual(free_transfers(
             {"chip": "wild_card", "transfers_used": 0,
