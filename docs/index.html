@@ -2180,6 +2180,25 @@ function fantasyEnsureXi(rec) {
     rec.captainTue = best;
   }
   if (rec.captainWed && rec.xi.indexOf(rec.captainWed) === -1) rec.captainWed = null;
+  if (rec.captainWed) {
+    // The switch can only go to a player yet to play:
+    // a second-night captain whose fixture is on the
+    // first night (or a matchday with no second night
+    // at all) promised a switch UEFA does not allow,
+    // and the switched total was priced on it. Clear
+    // it when the fixture dates prove it; unknown
+    // dates keep the stored choice.
+    var dates = DATA && DATA.matchday_dates &&
+      DATA.matchday_dates.dates;
+    var wedEntry = POOL[nameKey(rec.captainWed)];
+    if (dates && dates.length && dates.length < 2) {
+      rec.captainWed = null;
+    } else if (dates && dates[0] && wedEntry &&
+        wedEntry.fixture_date &&
+        wedEntry.fixture_date <= dates[0]) {
+      rec.captainWed = null;
+    }
+  }
 }
 
 function fantasyXiTotal(rec) {
