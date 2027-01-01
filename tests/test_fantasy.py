@@ -1361,3 +1361,18 @@ class TestStageRulesRound61(unittest.TestCase):
                          float("nan")):
             self.assertFalse(chip_allowed("wildcard", matchday))
             self.assertFalse(chip_allowed("limitless", matchday))
+
+
+class DottedInitialIdentityTest(unittest.TestCase):
+    def test_dotted_initial_is_the_spaced_initial(self):
+        from ucl.models import club_key, name_key
+
+        self.assertEqual(name_key("N.Jackson"), name_key("N Jackson"))
+        self.assertEqual(name_key("N.Jackson"), name_key("N. Jackson"))
+        # A dotted abbreviation still folds to one word, so
+        # the club generic strip keeps working.
+        self.assertEqual(
+            club_key("F.C. København"), club_key("Copenhagen"))
+        self.assertEqual(club_key("A.S. Roma"), club_key("Roma"))
+        self.assertEqual(
+            club_key("Galatasaray A.Ş."), club_key("Galatasaray"))
