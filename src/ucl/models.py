@@ -144,7 +144,8 @@ _CLUB_GENERIC = {"fc", "cf", "sc", "sk", "bc", "afc", "ssc",
                  "as", "cd", "ac", "sl", "cp", "ff", "jk",
                  "kv", "de", "club", "fk", "bsc", "gnk",
                  "vfl", "tsg", "pfc", "nk", "hnk", "ofk",
-                 "fsv", "sv", "ss", "us", "rc", "ogc"}
+                 "fsv", "sv", "ss", "us", "rc", "ogc", "acf",
+                 "rsc", "krc", "tc"}
 _CLUB_ALIASES = {
     "man city": "manchester city",
     "psg": "paris saint germain",
@@ -221,6 +222,27 @@ _CLUB_ALIASES = {
     "monchengladbach": "borussia monchengladbach",
     "stade rennais": "rennes",
     "lazio": "lazio",
+    # The spellings beside those: "Bayern Munchen" (the
+    # club's own spelling), "BVB 09", "1. FSV Mainz 05",
+    # "ACF Fiorentina", "RSC Anderlecht", "KRC Genk",
+    # "Ferencvarosi TC" and the short names English feeds
+    # use (Villa, West Ham, Brighton, Wolves, Forest,
+    # Palace, Leeds) each counted apart from the full name.
+    "bayern munchen": "bayern munich",
+    "bvb 09": "borussia dortmund",
+    "1 mainz 05": "mainz",
+    "ferencvarosi": "ferencvaros",
+    "real betis balompie": "real betis",
+    "sociedad": "real sociedad",
+    "villa": "aston villa",
+    "west ham": "west ham united",
+    "brighton": "brighton & hove albion",
+    "brighton and hove albion": "brighton & hove albion",
+    "wolves": "wolverhampton wanderers",
+    "wolverhampton": "wolverhampton wanderers",
+    "forest": "nottingham forest",
+    "palace": "crystal palace",
+    "leeds": "leeds united",
     "sassuolo": "sassuolo",
     "lens": "lens",
     "nice": "nice",

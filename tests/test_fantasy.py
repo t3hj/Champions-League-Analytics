@@ -912,3 +912,26 @@ class TestNameSpellingIdentity(unittest.TestCase):
                {"name": "F3", "position": "F", "team": "T14"}])
         self.assertIn("The squad has a player twice.",
                       validate_squad(squad))
+
+
+class TestShortClubSpellings(unittest.TestCase):
+    def test_short_and_prefixed_spellings_are_one_club(self):
+        from ucl.models import club_key
+
+        for spellings in (
+                ("Bayern München", "Bayern Munich"),
+                ("BVB 09", "Borussia Dortmund"),
+                ("1. FSV Mainz 05", "Mainz"),
+                ("ACF Fiorentina", "Fiorentina"),
+                ("RSC Anderlecht", "Anderlecht"),
+                ("KRC Genk", "Genk"),
+                ("Ferencvárosi TC", "Ferencvaros"),
+                ("Villa", "Aston Villa"),
+                ("West Ham", "West Ham United"),
+                ("Brighton", "Brighton & Hove Albion"),
+                ("Wolves", "Wolverhampton Wanderers"),
+                ("Forest", "Nottingham Forest"),
+                ("Palace", "Crystal Palace"),
+                ("Leeds", "Leeds United")):
+            keys = {club_key(name) for name in spellings}
+            self.assertEqual(len(keys), 1, spellings)
