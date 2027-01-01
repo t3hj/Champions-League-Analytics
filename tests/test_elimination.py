@@ -415,7 +415,14 @@ class TestPunctuatedRoundNames(unittest.TestCase):
                 ("Quarterfinals 2027", "quarter-final"),
                 ("Semi-final 2026-27", "semi-final"),
                 ("UEFA Champions League 2026-27 Final", "final"),
-                ("Matchday 8 - League Phase", "league phase")):
+                ("Matchday 8 - League Phase", "league phase"),
+                # The season written with a slash split the
+                # tie the same way, and hid the final.
+                ("2026/27 Final", "final"),
+                ("Final 2026/27", "final"),
+                ("Play-offs 2026/27", "play-offs"),
+                ("2026/27 Play-offs", "play-offs"),
+                ("Knockout Stage Play-offs", "play-offs")):
             self.assertEqual(_round_name(name), expected, name)
 
 
