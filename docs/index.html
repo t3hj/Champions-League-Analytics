@@ -1115,14 +1115,44 @@ function fChipBarred(md) {
 /* One club however spelled, mirror of models.club_key:
    "Man City"/"PSG"/"Arsenal FC" counted apart from their
    full names and a fourth player from the club passed. */
-function clubKey(team) {
-  if (typeof team !== "string") return "";
-  var key = team.trim().toLowerCase()
+/* Shared identity fold, mirror of models.name_key: the
+   dashboard copy missed the Cyrillic/Greek lookalikes,
+   invisible characters, fullwidth/ligature forms and the
+   oe/th/d/n/h/t/i letters Python folds, so "Pedrin\u043e"
+   with a Cyrillic o loaded as a second squad player here
+   beside the Python duplicate check. */
+function foldIdentity(text) {
+  return text
+    .replace(/[\u200b-\u200f\u00ad\u180e\ufeff\u061c\u2060-\u2064\u202a-\u202e\u2066-\u2069\u00b4]/g, "")
+    .trim().toLowerCase()
     .replace(/ø/g, "o").replace(/ł/g, "l").replace(/đ/g, "d")
     .replace(/ß/g, "ss").replace(/æ/g, "ae")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[-_./]/g, " ").replace(/['’`]/g, "")
+    .replace(/œ/g, "oe").replace(/þ/g, "th").replace(/ð/g, "d")
+    .replace(/ŋ/g, "n").replace(/ħ/g, "h").replace(/ŧ/g, "t")
+    .replace(/ı/g, "i")
+    .replace(/[аα]/g, "a").replace(/[еε]/g, "e")
+    .replace(/[оο]/g, "o").replace(/р/g, "p")
+    .replace(/с/g, "c").replace(/у/g, "y")
+    .replace(/[хχ]/g, "x").replace(/[іι]/g, "i")
+    .replace(/ј/g, "j").replace(/ѕ/g, "s")
+    .replace(/һ/g, "h").replace(/ԁ/g, "d")
+    .replace(/κ/g, "k").replace(/ν/g, "v").replace(/ρ/g, "p")
+    .replace(/τ/g, "t").replace(/υ/g, "u").replace(/χ/g, "x")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[-_\u2010-\u2014\u00b7\u2027/]/g, " ")
+    .replace(/['`\u2019\u02bc\u2032\u02bb\u02b9\u2018]/g, "")
+    /* A dotted initial is a word ("N.Jackson" is
+       "N Jackson"); a dotted abbreviation is not
+       ("F.C. Koebenhavn" keeps the "fc" the generic
+       strip below expects, and "Galatasaray A.S."
+       with a cedilla folds to the generic "as"). */
+    .replace(/\b([a-z])\.(?=[a-z]{2,})/g, "$1 ")
+    .replace(/\./g, "")
     .replace(/\s+/g, " ").trim();
+}
+function clubKey(team) {
+  if (typeof team !== "string") return "";
+  var key = foldIdentity(team);
   if (!key || key === "?") return "";
   var generic = { fc: 1, cf: 1, sc: 1, sk: 1, bc: 1, afc: 1,
     ssc: 1, as: 1, cd: 1, ac: 1, sl: 1, cp: 1, ff: 1, jk: 1,
@@ -1134,7 +1164,10 @@ function clubKey(team) {
   var words = key.split(" ").map(function (w) {
     return w === "st" ? "saint" : w;
   }).filter(function (w) {
-    return !generic[w];
+    /* "constructor" is a word, not a generic: the plain
+       object lookup found Object's constructor and
+       filtered the club's own name out of its key. */
+    return !Object.prototype.hasOwnProperty.call(generic, w);
   });
   /* A founding year is not the name: "Como 1907" counted
      apart from "Como" in the stored-squad cap. */
@@ -1233,7 +1266,8 @@ function clubKey(team) {
     "forest": "nottingham forest",
     "palace": "crystal palace", "leeds": "leeds united"
   };
-  return aliases[folded] || folded;
+  return Object.prototype.hasOwnProperty.call(aliases, folded)
+    ? aliases[folded] : folded;
 }
 
 /* One player however spelled, mirror of models.name_key:
@@ -1243,20 +1277,19 @@ function nameKey(name) {
   if (typeof name !== "string") return "";
   var text = name.replace(/([a-z\u00e0-\u00ff]{2,})([A-Z\u00c0-\u00de])/g, "$1 $2")
     .replace(/\b(De|Di|Da|Do|Dos|Das|Van|Von|Der|Den|Ten|Le|La|El|Al|Bin|Ibn|Mc|St)([A-Z][a-z])/g, "$1 $2");
-  var key = text.trim().toLowerCase()
-    .replace(/ø/g, "o").replace(/ł/g, "l").replace(/đ/g, "d")
-    .replace(/ß/g, "ss").replace(/æ/g, "ae")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[-_./]/g, " ").replace(/['’`]/g, "")
-    .replace(/\s+/g, " ").trim();
+  var key = foldIdentity(text);
   var comma = key.split(",");
   if (comma.length === 2 && comma[0].trim() && comma[1].trim()) {
     key = comma[1].trim() + " " + comma[0].trim();
   }
   return key.replace(/,/g, " ").split(" ").filter(Boolean)
     .map(function (w) {
-      return { jr: "junior", jnr: "junior", sr: "senior",
-               st: "saint" }[w] || w;
+      /* A player called Constructor keyed as the Object
+         constructor function itself, not his name. */
+      var words = { jr: "junior", jnr: "junior", sr: "senior",
+                    st: "saint" };
+      return Object.prototype.hasOwnProperty.call(words, w)
+        ? words[w] : w;
     }).join(" ");
 }
 
