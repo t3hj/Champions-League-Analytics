@@ -384,3 +384,24 @@ class DashboardIdentityMirrorTest(unittest.TestCase):
             "var pos = squadEntry ? squadEntry.position : mine.position;",
             html)
         self.assertIn("benchCanCover(s.position)", html)
+
+
+    def test_camel_and_glued_acronym_clubs_are_one_club(self):
+        # "ManCity"/"RealMadrid" counted apart from their
+        # spaced spellings in the dashboard cap, and a glued
+        # acronym ("FCPorto", "RBLeipzig") apart from "FC
+        # Porto" in both folds, so a fourth player from the
+        # club passed.
+        from ucl.models import club_key
+
+        for spellings in (("ManCity", "Man City"),
+                          ("RealMadrid", "Real Madrid"),
+                          ("ParisSaintGermain", "PSG"),
+                          ("FCPorto", "FC Porto"),
+                          ("SLBenfica", "Benfica"),
+                          ("RBLeipzig", "RB Leipzig"),
+                          ("VfL Wolfsburg", "Wolfsburg")):
+            self.assertEqual(club_key(spellings[0]),
+                             club_key(spellings[1]), spellings)
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn(r".replace(/\b([A-Z]{2,})([A-Z][a-z])/g", html)
