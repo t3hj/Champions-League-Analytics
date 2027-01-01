@@ -178,6 +178,10 @@ _ROUND_ALIASES = {
     # "Final Match" read as two-legged beside "Final".
     "last sixteen": "round of 16",
     "group phase": "group stage",
+    # A bare "Group" (or "Group tie") counted as a
+    # knockout round, so two group meetings eliminated
+    # the loser beside the "Group stage" spelling.
+    "group": "group stage",
     "final match": "final",
     "grand final match": "final",
 }
@@ -233,24 +237,44 @@ def _round_name(value):
     # the match/game spellings of a leg ("Quarter-final
     # tie", "first match", "match 2") split it the same
     # way, and a "Group stage tie" counted as knockout.
-    name = re.sub(r"\s+ties?$", "", name)
+    # The home/away and opening/closing legs, the
+    # fixture spellings ("second fixture", "fixture 2")
+    # and a numbered tie ("Quarter-final tie 1", "Tie 2
+    # Quarter-final") split it the same way again.
+    name = re.sub(r"\s+ties?(?:\s*[12])?$", "", name)
     name = re.sub(
-        r"\s+(?:(?:1st|2nd|first|second|return)"
-        r"\s+(?:leg|match|game)"
-        r"|(?:leg|match|game)\s*(?:[12]|one|two))"
+        r"\s+(?:(?:1st|2nd|first|second|return|home|away"
+        r"|opening|closing)"
+        r"\s+(?:leg|match|game|fixture)"
+        r"|(?:leg|match|game|fixture)\s*(?:[12]|one|two))"
         r"(?:\s+of\s+(?:2|two))?$",
         "", name)
-    name = re.sub(r"\s+ties?$", "", name)
+    name = re.sub(r"\s+ties?(?:\s*[12])?$", "", name)
     # The same leg written first ("1st Leg Quarter-final",
     # "Leg 1: Quarter-final") split the tie from its other
     # leg, and a dated final ("Final 2027") read as a
     # two-legged round whose loser stayed active.
     name = re.sub(
-        r"^(?:(?:1st|2nd|first|second|return)"
-        r"\s+(?:leg|match|game)"
-        r"|(?:leg|match|game)\s*(?:[12]|one|two))"
+        r"^(?:(?:1st|2nd|first|second|return|home|away"
+        r"|opening|closing)"
+        r"\s+(?:leg|match|game|fixture)"
+        r"|(?:leg|match|game|fixture)\s*(?:[12]|one|two))"
         r"(?:\s+of\s+(?:2|two))?"
         r"\s*[:\-]?\s+", "", name)
+    name = re.sub(
+        r"^tie\s*[12]\s+"
+        r"|^tie\s+(?=(?:quarter|semi|round|play|knockout"
+        r"|final|group|league|last|r16|qf|sf)\b)",
+        "", name)
+    # A trailing round/stage word is not a round either:
+    # "Quarter-final round" and "Quarter-final stage"
+    # split the tie, "Final round" read as two-legged,
+    # and "League phase round" / "Group stage round"
+    # counted as knockout rounds that eliminated the
+    # loser of a league or group game. "Group stage"
+    # itself lands on the group alias below.
+    while re.search(r"\s+(?:round|stage)$", name):
+        name = re.sub(r"\s+(?:round|stage)$", "", name)
     if re.fullmatch(r"(?:matchday|md)\s*\d+", name):
         name = "league phase"
     # A year before the competition name ("2027 UEFA
