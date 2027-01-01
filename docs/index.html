@@ -557,11 +557,188 @@ function alternatesFor(gw) {
 // Injury badges: DOUBT = amber, OUT = red. Null means no injury source
 // reported for the player, so no badge is shown. injury_detail (e.g. a
 // return estimate) is shown as small text when present.
+//
+// Status classification mirrors fantasy.suggest_transfers in
+// Python: this copy only read the exact OUT/SUSPENDED/DOUBT
+// spellings, so a stale or hand-built pool suggesting an
+// "injured", "banned", "will not feature" or "two match
+// suspension" player as the upgrade, unflagged, beside the
+// Python veto. Ban risk and a just-back/cleared spelling are
+// not rulings-out.
+function statusNorm(entry) {
+  var st = entry && typeof entry.injury_status === "string"
+    ? entry.injury_status : "";
+  return st.trim().toUpperCase().replace(/[-_]/g, " ")
+    .replace(/^[().[\]:]+|[().[\]:]+$/g, "")
+    .replace(/\s+/g, " ").trim();
+}
+function statusStarts(st, prefixes) {
+  return prefixes.some(function (p) {
+    return st === p.trim() || st.indexOf(p) === 0;
+  });
+}
+function entryRuledOut(entry) {
+  if (!entry) return false;
+  var st = statusNorm(entry);
+  var available = ["NOT INJURED", "NOT SUSPENDED",
+    "NOT RULED OUT", "NO LONGER", "RECOVERED", "BACK FROM",
+    "AVAILABLE", "FIT", "NO INJURY", "INJURY FREE",
+    "BAN APPEAL", "APPEAL SUCCESSFUL", "OUT OF FAVOUR",
+    "OUT OF FAVOR", "OUT OF FORM", "PLAYING THROUGH",
+    "ABSENT FROM TRAINING", "ONE YELLOW", "ONE BOOKING",
+    "ONE CARD", "CLOSE TO A BAN", "AT RISK OF", "BAN RISK",
+    "SUSPENSION RISK", "RISK OF A BAN",
+    "RISK OF SUSPENSION", "JUST BACK", "CLEARED",
+    "RETURN FROM", "RETURNED FROM"];
+  if (!statusStarts(st, available)) {
+    var ruled = ["OUT", "SUSPENDED", "SUSPENSION", "BANNED",
+      "BAN", "INJURED", "INJURY", "RULED OUT", "SIDELINED",
+      "UNAVAILABLE", "NOT AVAILABLE", "NOT IN SQUAD",
+      "NOT IN THE SQUAD", "INELIGIBLE", "NOT ELIGIBLE",
+      "CUP TIED", "ON LOAN", "LEFT CLUB", "LEFT THE CLUB",
+      "RELEASED", "RED CARD", "ILL", "SICK", "ABSENT",
+      "MISSING", "NOT REGISTERED", "UNREGISTERED",
+      "STILL INJURED", "STILL OUT", "REMAINS OUT",
+      "NOT RECOVERED", "SETBACK", "INJURY SETBACK",
+      "RELAPSE", "REINJURED", "LIMPED OFF",
+      "STRETCHERED OFF", "CARRIED OFF", "WEEKS AWAY",
+      "MONTHS AWAY", "NO RETURN DATE", "YET TO RETURN",
+      "PERSONAL REASONS", "FAMILY REASONS", "BEREAVEMENT",
+      "INTERNATIONAL DUTY", "AFCON", "ASIAN CUP",
+      "OLYMPICS", "WORLD CUP", "EUROS", "COPA AMERICA",
+      "VISA ISSUES", "WORK PERMIT", "RETIRED",
+      "FREE AGENT", "CONTRACT TERMINATED", "SENT OFF",
+      "ONE MATCH BAN", "SERVING A BAN",
+      "SERVING A SUSPENSION", "DOPING BAN", "ILLNESS",
+      "FLU", "COVID", "CONCUSSION", "SURGERY",
+      "OPERATION", "FRACTURE", "SEASON OVER",
+      "LONG TERM INJURY", "EXPECTED TO MISS", "WILL MISS",
+      "MISSES OUT", "FAILED FITNESS TEST", "OMITTED",
+      "LEFT OUT", "JOINED ANOTHER CLUB", "LEAVING CLUB",
+      "NOT FIT", "UNFIT", "OUT OF CONTRACT",
+      "WITHOUT A CLUB", "CONTRACT EXPIRED",
+      "LEAVE OF ABSENCE", "IN REHAB", "NOT IN CONTENTION",
+      "OUT OF CONTENTION", "NOT INVOLVED",
+      "DID NOT FEATURE", "NOT TRAVELLING",
+      "NOT TRAVELING", "NO CHANCE", "ZERO CHANCE",
+      "WILL NOT FEATURE", "WILL NOT PLAY",
+      "ABSENCE CONFIRMED", "PERSONAL LEAVE OF ABSENCE",
+      "RETURN DATE UNKNOWN", "BACK NEXT WEEK",
+      "WILL BE MISSING", "WON'T PLAY",
+      "WILL NOT BE AVAILABLE", "NOT GOING TO PLAY",
+      "ON THE SIDELINES", "NO TIMELINE FOR RETURN",
+      "RETURN DATE TBC", "INDEFINITE ABSENCE",
+      "LONG TERM ABSENCE", "EXTENDED ABSENCE", "ABSENCE",
+      "WILL SIT OUT", "SITTING OUT",
+      "NOT IN TRAVELLING SQUAD", "NOT IN TRAVELING SQUAD",
+      "LEFT OUT OF TRAVELLING SQUAD",
+      "DID NOT TRAVEL WITH SQUAD", "NOT PART OF SQUAD",
+      "DEREGISTERED", "CONTRACT CANCELLED",
+      "CONTRACT CANCELED", "WILL PLAY NO PART",
+      "PLAYS NO PART", "NO PART TO PLAY",
+      "TAKES NO PART", "WILL TAKE NO PART",
+      "MEDICALLY RULED OUT", "NOT MEDICALLY CLEARED",
+      "NOT CLEARED TO PLAY", "FAILED MEDICAL",
+      "SUSPENSION STARTS NOW", "BAN BEGINS THIS WEEK"];
+    if (ruled.indexOf(st) !== -1 ||
+        statusStarts(st, ["OUT ", "SUSPENDED ", "BANNED ",
+          "RULED OUT ", "INJURED ", "TORN ", "RUPTURED ",
+          "BROKEN ", "FRACTURED ", "DISLOCATED ",
+          "UNAVAILABLE ", "WILL MISS ", "NOT SELECTED",
+          "CONCUSSION ", "SIDELINED ", "ABSENT ",
+          "MISSING ", "ILL ", "SICK ", "INELIGIBLE ",
+          "CUP TIED ", "ON LOAN ", "LOANED ",
+          "TRANSFERRED ", "RETIRED ", "RELEASED ",
+          "SACKED ", "SET TO MISS", "EXPECTED TO MISS",
+          "DEPARTED ", "PERSONAL LEAVE"]) ||
+        (st.indexOf("JOINED ") === 0 &&
+          / ON LOAN$/.test(st)) ||
+        / (TEAR|BAN|SUSPENSION)$/.test(st) ||
+        (/ INJURY$/.test(st) &&
+          ["MINOR INJURY", "SLIGHT INJURY",
+            "CARRYING AN INJURY"].indexOf(st) === -1)) {
+      return true;
+    }
+  }
+  var sources = [entry.discipline, entry];
+  for (var i = 0; i < sources.length; i++) {
+    var source = sources[i];
+    if (!source || typeof source !== "object") continue;
+    var flags = ["suspended", "banned", "suspension",
+      "red_card", "sent_off", "ineligible", "unavailable",
+      "injured", "out"];
+    for (var j = 0; j < flags.length; j++) {
+      var flag = source[flags[j]];
+      if (flag === true || flag === 1 ||
+          (typeof flag === "string" &&
+            ["true", "yes", "1"].indexOf(
+              flag.trim().toLowerCase()) !== -1)) {
+        return true;
+      }
+    }
+    var counts = ["suspended_matches", "matches_banned",
+      "ban_matches", "suspension_matches"];
+    for (var k = 0; k < counts.length; k++) {
+      if (typeof source[counts[k]] === "number" &&
+          source[counts[k]] > 0) return true;
+    }
+  }
+  return false;
+}
+function entryDoubt(entry) {
+  var st = statusNorm(entry);
+  if (/^(NO|NOT) /.test(st) && /DOUBT$/.test(st)) return false;
+  if (/^(FIT|AVAILABLE|CLEARED) DESPITE /.test(st)) {
+    return false;
+  }
+  var doubts = ["DOUBT", "DOUBTFUL", "QUESTIONABLE",
+    "FITNESS TEST", "LATE FITNESS TEST", "KNOCK",
+    "UNCERTAIN", "50/50", "50 50", "SELECTION DOUBT",
+    "INJURY DOUBT", "DEAD LEG", "CARRYING A KNOCK",
+    "CARRYING AN INJURY", "PLAYING THROUGH PAIN",
+    "NOT FULLY FIT", "HALF FIT", "LIMITED TRAINING",
+    "MODIFIED TRAINING", "INDIVIDUAL TRAINING",
+    "MISSED TRAINING", "AWAITING SCAN", "SCAN PENDING",
+    "CLOSE TO RETURN", "NEARING RETURN", "COULD FEATURE",
+    "MIGHT FEATURE", "PUSHING TO BE FIT",
+    "BATTLING TO BE FIT", "STRUGGLING TO BE FIT",
+    "EXPECTED BACK", "DUE BACK", "INJURY SCARE",
+    "MINOR INJURY", "SLIGHT INJURY", "OUT OF FAVOUR",
+    "OUT OF FAVOR", "TRANSFER LISTED", "DROPPED",
+    "TOUCH AND GO", "NOT MATCH FIT",
+    "LACKING MATCH FITNESS", "ON THE MEND",
+    "ASSESSMENT NEEDED", "SCAN NEEDED", "ANKLE", "KNEE",
+    "CRAMP", "FATIGUE", "LIMITED MINUTES", "MINUTES CAP",
+    "ROTATION RISK", "BENCH RISK",
+    "EXPECTED TO BE BENCHED", "SHORT OF FITNESS",
+    "EASED BACK", "NEAR RETURN", "RETURN IMMINENT",
+    "RESTED", "PROBABLE", "GAME TIME DECISION",
+    "WILL BE ASSESSED", "TO BE ASSESSED", "LATE DECISION",
+    "DECISION ON MATCHDAY", "MATCHDAY CALL",
+    "PRECAUTIONARY", "WITHDRAWN AS A PRECAUTION",
+    "AHEAD OF SCHEDULE", "INJURY NOT SERIOUS",
+    "ONLY JUST RETURNED", "JUST BACK FROM INJURY",
+    "FIRST GAME BACK", "RETURNING TO ACTION"];
+  return doubts.indexOf(st) !== -1 ||
+    statusStarts(st, ["NOT EXPECTED TO FEATURE",
+      "NOT EXPECTED TO PLAY", "NOT EXPECTED TO START",
+      "CAPPED AT", "EXPECTED BACK", "DUE BACK",
+      "DOUBTFUL ", "QUESTIONABLE ", "UNCERTAIN ",
+      "KNOCK ", "UNLIKELY", "MINUTES LIMIT",
+      "PLAYING THROUGH", "BAN APPEAL PENDING",
+      "SUSPENSION APPEAL PENDING", "APPEAL PENDING",
+      "ABSENT FROM TRAINING"]) ||
+    / (STRAIN|KNOCK|PROBLEM|SPASM|ISSUE|TIGHTNESS|SORENESS|STIFFNESS|SWELLING|BRUISING|DISCOMFORT|NIGGLE|TWINGE|PAIN|DOUBT)$/
+      .test(st);
+}
 function injuryBadge(entry) {
   if (!entry) return "";
-  var st = entry.injury_status;
-  if (st === "DOUBT") return " <span class='badge doubt'>DOUBT</span>";
-  if (st === "OUT") return " <span class='badge inj-out'>OUT</span>";
+  if (entryRuledOut(entry)) {
+    return " <span class='badge inj-out'>OUT</span>";
+  }
+  if (entryDoubt(entry)) {
+    return " <span class='badge doubt'>DOUBT</span>";
+  }
   return "";
 }
 function injuryDetail(entry) {
@@ -736,9 +913,7 @@ function showSwap(index) {
       // The pool export excludes OUT/SUSPENDED, but a stale or
       // older export must not offer a ruled-out player as a swap.
       return a.position === slot.position && !seen[altKey(a)] &&
-        a.expected_points != null && a.injury_status !== "OUT" &&
-        a.injury_status !== "SUSPENDED" &&
-        !(a.discipline && a.discipline.suspended);
+        a.expected_points != null && !entryRuledOut(a);
     }).sort(function (a, b) { return b.expected_points - a.expected_points; })
       .slice(0, 15).forEach(function (a) { alts.push(a); });
     alts.sort(function (a, b) { return b.expected_points - a.expected_points; });
@@ -746,8 +921,7 @@ function showSwap(index) {
   }
   alts = alts.filter(function (a) {
     return a.expected_points != null &&
-      (gwIndex !== 0 || (a.injury_status !== "OUT" &&
-        a.injury_status !== "SUSPENDED")) &&
+      (gwIndex !== 0 || !entryRuledOut(a)) &&
       !workingXi.players.some(function (p) { return altKey(p) === altKey(a); });
   });
   var html = "<div class='swap-panel'><h3>Swap " + esc(slot.player) + " (" + esc(slot.team) + ") — " + esc(slot.position) + "</h3>";
@@ -1519,7 +1693,7 @@ function renderFantasy() {
     // flow in xi.py); this button does not claim to be.
     var counts = { G: 0, D: 0, M: 0, F: 0 }, clubs = {}, picked = [], pickedNames = {};
     (DATA.players || []).slice()
-      .filter(function (x) { return !(x.discipline && x.discipline.suspended); })
+      .filter(function (x) { return !entryRuledOut(x); })
       // Exported expected_points already carry the DOUBT
       // discount from rank_players; discounting again here
       // punished the same doubt twice.
@@ -1655,10 +1829,7 @@ function fantasyTransferCost(rec) {
 function fantasyAvailable(name) {
   var entry = POOL[name];
   if (!entry) return true;
-  var status = typeof entry.injury_status === "string"
-    ? entry.injury_status.toUpperCase() : "";
-  return status !== "OUT" && status !== "SUSPENDED" &&
-    !(entry.discipline && entry.discipline.suspended === true);
+  return !entryRuledOut(entry);
 }
 
 function fantasySquadEntries() {
@@ -1915,12 +2086,7 @@ function fantasySuggestions(rec) {
   function xiPointsOf(name) {
     var entry = POOL[name];
     if (!entry) return 0;
-    var st = typeof entry.injury_status === "string"
-      ? entry.injury_status.toUpperCase() : "";
-    if (st === "OUT" || st === "SUSPENDED" ||
-        (entry.discipline && entry.discipline.suspended === true)) {
-      return 0;
-    }
+    if (entryRuledOut(entry)) return 0;
     var pts = fantasyPoolPoints(name);
     return typeof pts === "number" && isFinite(pts) ? pts : 0;
   }
@@ -1939,11 +2105,7 @@ function fantasySuggestions(rec) {
     });
     if (!mine && !squadEntry) return;
     var pos = mine ? mine.position : squadEntry.position;
-    var mineStatus = mine && typeof mine.injury_status === "string"
-      ? mine.injury_status.toUpperCase() : "";
-    var outPoints = mine && mineStatus !== "OUT" &&
-      mineStatus !== "SUSPENDED" &&
-      !(mine.discipline && mine.discipline.suspended === true)
+    var outPoints = mine && !entryRuledOut(mine)
       ? (fantasyPoolPoints(name) || 0) : 0;
     var clubs = {};
     FSTATE.squad.forEach(function (s) {
@@ -1956,15 +2118,11 @@ function fantasySuggestions(rec) {
       if (inSquad[p.player] || p.position !== pos) return;
       if (p.team && p.team !== "?" &&
           (clubs[clubKey(p.team)] || 0) >= F_MAX_PER_CLUB) return;
-      if (p.discipline && p.discipline.suspended === true) return;
       if (typeof p.expected_points !== "number" ||
           !isFinite(p.expected_points)) return;
-      // The Python mirror skips ruled-out players; this copy
-      // only checked discipline, so an OUT player in an older
-      // or hand-built pool could be suggested as the upgrade.
-      var pStatus = typeof p.injury_status === "string"
-        ? p.injury_status.toUpperCase() : "";
-      if (pStatus === "OUT" || pStatus === "SUSPENDED") return;
+      // The Python mirror skips ruled-out players under
+      // every spelling, not just exact OUT/SUSPENDED.
+      if (entryRuledOut(p)) return;
       // A signing who projects no more than the man he
       // replaces cannot raise the re-optimised total.
       if (p.expected_points <= outPoints) return;
@@ -2019,11 +2177,7 @@ function fantasySuggestions(rec) {
       var entry = POOL[s.name];
       if (!entry || !benchCanCover(entry.position)) return;
       // Ruled-out bench cover is not cover.
-      var entryStatus = typeof entry.injury_status === "string"
-        ? entry.injury_status.toUpperCase() : "";
-      if (entryStatus === "OUT" ||
-          entryStatus === "SUSPENDED" ||
-          (entry.discipline && entry.discipline.suspended === true)) return;
+      if (entryRuledOut(entry)) return;
       if (typeof entry.expected_points === "number" &&
           isFinite(entry.expected_points) &&
           entry.expected_points > baseline) {
@@ -2055,8 +2209,7 @@ function fantasySuggestions(rec) {
         out: name, in: best.player, gain: gain,
         inPoints: best.expected_points, outPoints: outPoints,
         inTeam: best.team,
-        inDoubt: typeof best.injury_status === "string" &&
-          best.injury_status.toUpperCase() === "DOUBT",
+        inDoubt: entryDoubt(best),
         baselinePoints: baseline, benchAlternative: benchAlt,
         captainGain: Math.round(
           (after.captain - exactBefore.captain) * 100) / 100
@@ -2348,10 +2501,10 @@ function renderFantasyMatchday() {
     var outPts = out ? (fantasyPoolPoints(out.name) || 0) : 0;
     trIn.innerHTML = cands.slice(0, 30).map(function (p) {
       var gain = p.expected_points - outPts;
-      var flags = (p.injury_status === "DOUBT" ? " · DOUBT" : "") +
-        (p.discipline && p.discipline.suspended ? " · SUSPENDED" :
+      var flags = (entryDoubt(p) ? " · DOUBT" : "") +
+        (entryRuledOut(p) ? " · OUT" :
          banRisk(p.discipline) ? " · BAN RISK" : "");
-      var dis = p.discipline && p.discipline.suspended ? " disabled" : "";
+      var dis = entryRuledOut(p) ? " disabled" : "";
       return "<option value='" + esc(p.player) + "'" + dis + ">" + esc(p.player) +
         " (" + esc(p.team) + ") — " + p.expected_points.toFixed(2) + " pts (" +
         (gain >= 0 ? "+" : "") + gain.toFixed(2) + " vs out) · " + esc(p.fixture) + flags + "</option>";

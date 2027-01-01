@@ -570,7 +570,16 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                               "AT RISK OF", "BAN RISK",
                               "SUSPENSION RISK",
                               "RISK OF A BAN",
-                              "RISK OF SUSPENSION")):
+                              "RISK OF SUSPENSION",
+                              # "Just back from injury" and
+                              # "cleared of injury" were
+                              # vetoed by the INJURY suffix:
+                              # a returning/cleared man is
+                              # available (a doubt below),
+                              # not ruled out.
+                              "JUST BACK", "CLEARED",
+                              "RETURN FROM",
+                              "RETURNED FROM")):
             ruled = False
         else:
             # A setback/tear, a tournament or personal
@@ -644,7 +653,31 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "PERSONAL LEAVE OF ABSENCE",
                 "RETURN DATE UNKNOWN",
                 "BACK NEXT WEEK",
-                "WILL BE MISSING") or status.startswith((
+                "WILL BE MISSING",
+                # No-part/sidelines/absence spellings, a
+                # failed medical, a cancelled contract and
+                # a travelling-squad omission were suggested
+                # as the upgrade beside "will not feature".
+                "WON'T PLAY", "WILL NOT BE AVAILABLE",
+                "NOT GOING TO PLAY", "ON THE SIDELINES",
+                "NO TIMELINE FOR RETURN", "RETURN DATE TBC",
+                "INDEFINITE ABSENCE", "LONG TERM ABSENCE",
+                "EXTENDED ABSENCE", "ABSENCE",
+                "WILL SIT OUT", "SITTING OUT",
+                "NOT IN TRAVELLING SQUAD",
+                "NOT IN TRAVELING SQUAD",
+                "LEFT OUT OF TRAVELLING SQUAD",
+                "DID NOT TRAVEL WITH SQUAD",
+                "NOT PART OF SQUAD", "DEREGISTERED",
+                "CONTRACT CANCELLED", "CONTRACT CANCELED",
+                "WILL PLAY NO PART", "PLAYS NO PART",
+                "NO PART TO PLAY", "TAKES NO PART",
+                "WILL TAKE NO PART", "MEDICALLY RULED OUT",
+                "NOT MEDICALLY CLEARED",
+                "NOT CLEARED TO PLAY",
+                "FAILED MEDICAL",
+                "SUSPENSION STARTS NOW",
+                "BAN BEGINS THIS WEEK") or status.startswith((
                     "DEPARTED ", "PERSONAL LEAVE")) or (
                     status.startswith("JOINED ")
                     and status.endswith(" ON LOAN")) or status.startswith((
@@ -691,7 +724,17 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                     "SURGERY REQUIRED"))) or (
                 status.endswith(" INJURY") and status not in (
                     "MINOR INJURY", "SLIGHT INJURY",
-                    "CARRYING AN INJURY"))
+                    "CARRYING AN INJURY")) or (
+                # Any suspension ("two match suspension",
+                # "yellow card suspension") beside any ban;
+                # a lifted/served/appealed one is not, and
+                # ban-risk spellings never reach here.
+                status.endswith(" SUSPENSION")
+                and not status.startswith((
+                    "SUSPENSION LIFTED", "SUSPENSION OVER",
+                    "SUSPENSION ENDED",
+                    "SUSPENSION COMPLETED",
+                    "SUSPENSION OVERTURNED")))
         if ruled:
             return True
         # A discipline flag under its other names, a
@@ -725,9 +768,15 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         # scare and out-of-favour.
         status = _status_norm(entry)
         # A negated doubt is not a doubt: "no injury
-        # doubt" was flagged by the DOUBT suffix.
+        # doubt" was flagged by the DOUBT suffix. Fit or
+        # available despite a knock is available, not a
+        # doubt, beside its FPL spelling.
         if status.startswith(("NO ", "NOT ")) and \
                 status.endswith("DOUBT"):
+            return False
+        if status.startswith(("FIT DESPITE ",
+                              "AVAILABLE DESPITE ",
+                              "CLEARED DESPITE ")):
             return False
         return status in (
             "DOUBT", "DOUBTFUL", "QUESTIONABLE",
@@ -764,7 +813,19 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             "EXPECTED TO BE BENCHED",
             "SHORT OF FITNESS", "EASED BACK",
             "NEAR RETURN", "RETURN IMMINENT",
-            "RESTED", "PROBABLE") or status.startswith((
+            "RESTED", "PROBABLE",
+            # A matchday decision, an assessment still to
+            # come, a precautionary withdrawal and a first
+            # game back were suggested unflagged beside
+            # DOUBT.
+            "GAME TIME DECISION", "WILL BE ASSESSED",
+            "TO BE ASSESSED", "LATE DECISION",
+            "DECISION ON MATCHDAY", "MATCHDAY CALL",
+            "PRECAUTIONARY", "WITHDRAWN AS A PRECAUTION",
+            "AHEAD OF SCHEDULE", "INJURY NOT SERIOUS",
+            "ONLY JUST RETURNED", "JUST BACK FROM INJURY",
+            "FIRST GAME BACK",
+            "RETURNING TO ACTION") or status.startswith((
                 "NOT EXPECTED TO FEATURE",
                 "NOT EXPECTED TO PLAY",
                 "NOT EXPECTED TO START",
