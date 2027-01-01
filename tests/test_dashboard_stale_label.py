@@ -272,3 +272,11 @@ class PlainEnglishLabelsTest(unittest.TestCase):
         for abbrev in ('"App "', '"Ast "', '"Rec "', '"Yel "',
                        '"GC "'):
             self.assertNotIn(abbrev, html)
+
+
+class TableHeaderLabelsTest(unittest.TestCase):
+    def test_table_abbreviations_are_spelled_out(self):
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("P played, W won, D drawn, L lost", html)
+        self.assertIn('title="Goal difference"', html)
+        self.assertIn('scope="col"', html)

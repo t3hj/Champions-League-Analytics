@@ -2,6 +2,8 @@
 
 An evolving football analytics platform that builds data-driven Champions League squads, analyses player attacking output and evaluates upcoming opponents throughout the competition.
 
+In plain terms: it picks a best projected XI for UCL Fantasy, ranks players by expected points for the next matchday, and shows the league table and fixture difficulty. Projections are estimates to compare players, not guarantees — team news can change them.
+
 **Live dashboard:** https://t3hj.github.io/Champions-League-Analytics/ — no sign-up needed.
 
 **Status:** Live, with honest staleness labels. Data refreshes automatically after matchdays (full refresh Wednesdays and Sundays, injury refresh on other days) when the scheduled run succeeds; if a refresh is missed or a source goes stale, the dashboard shows a stale-data banner with the age of each source instead of presenting old data as current. Premier League injury data comes via FPL; non-Premier-League injury records can be weeks old or missing entirely (FotMob's terms ban automated retrieval, so it is off by default — see "Licence and data") and are labelled stale or missing on the dashboard — check team news before a deadline, and never read a missing injury badge as "fit": it means no source has reported.
