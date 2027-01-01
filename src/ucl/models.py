@@ -290,6 +290,14 @@ _CLUB_ALIASES = {
     "west ham": "west ham united",
     "brighton": "brighton & hove albion",
     "brighton and hove albion": "brighton & hove albion",
+    # The short forms without "Albion" counted apart
+    # from the club, as did the city-suffixed Young Boys
+    # and the Wien spellings beside Vienna.
+    "brighton & hove": "brighton & hove albion",
+    "brighton and hove": "brighton & hove albion",
+    "young boys bern": "young boys",
+    "rapid wien": "rapid vienna",
+    "austria wien": "austria vienna",
     "wolves": "wolverhampton wanderers",
     "wolverhampton": "wolverhampton wanderers",
     "forest": "nottingham forest",
