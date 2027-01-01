@@ -110,6 +110,20 @@ POSITION_ALIASES = {
     "LEFT STRIKER": "F", "RIGHT STRIKER": "F",
     "CENTRE STRIKER": "F", "CENTER STRIKER": "F",
     "TARGET MAN": "F",
+    # One-word sided backs and qualified midfielders:
+    # "Left Fullback", "Right Wingback", "Central
+    # Attacking Midfielder" and "Left Defensive
+    # Midfielder" priced as no position beside their
+    # spaced/unqualified twins.
+    "LEFT FULLBACK": "D", "RIGHT FULLBACK": "D",
+    "LEFT WINGBACK": "D", "RIGHT WINGBACK": "D",
+    "CENTRAL ATTACKING MIDFIELDER": "M",
+    "CENTRAL DEFENSIVE MIDFIELDER": "M",
+    "LEFT ATTACKING MIDFIELDER": "M",
+    "RIGHT ATTACKING MIDFIELDER": "M",
+    "LEFT DEFENSIVE MIDFIELDER": "M",
+    "RIGHT DEFENSIVE MIDFIELDER": "M",
+    "WIDE ATTACKING MIDFIELDER": "M",
 }
 
 
@@ -118,7 +132,7 @@ def _position_key(value):
     # different position: "Centre  Back", "Inside-Forward",
     # "Defensive-Midfielder", "G.K." and "(ST)" priced as no
     # position beside "Centre Back"/"GK"/"ST".
-    text = value.strip().upper().strip("()[]")
+    text = value.strip().upper().strip("()[]:")
     text = re.sub(r"[-_\u2010-\u2014]+", " ", text)
     text = text.replace(".", "")
     return " ".join(text.split())
@@ -134,10 +148,13 @@ def canonical_position(value):
 
     A combined label ("LB/LWB") is that position only when
     every part agrees; "DM/CB" spans two lines and stays
-    unknown rather than guessing the one UEFA picked."""
+    unknown rather than guessing the one UEFA picked. A
+    parenthetical spelling ("GK (Goalkeeper)", "Striker
+    (FWD)") is the same combined label and read as no
+    position beside its bare twin."""
     if not isinstance(value, str):
         return None
-    parts = [part for part in re.split(r"[/,]", value)
+    parts = [part for part in re.split(r"[/,()\[\]]", value)
              if part.strip()]
     if not parts:
         return None
