@@ -354,3 +354,20 @@ class DashboardIdentityMirrorTest(unittest.TestCase):
         self.assertIn(r"/\b([a-z])\.(?=[a-z]{2,})/g", html)
         self.assertIn("hasOwnProperty.call(generic, w)", html)
         self.assertIn("hasOwnProperty.call(words, w)", html)
+
+    def test_pool_and_name_maps_are_folded_and_prototype_safe(self):
+        # Exact-name POOL keying missed a squad "Odegaard"
+        # beside the pool's accented spelling, a duplicate
+        # add under the other spelling built a squad its own
+        # validator rejected, and feed names like
+        # Constructor/__proto__ reached Object's properties.
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("var POOL = Object.create(null);", html)
+        self.assertIn("POOL[nameKey(p.player)] = p", html)
+        self.assertIn("POOL[nameKey(name)]", html)
+        self.assertIn(
+            "nameKey(p.name) === nameKey(name)", html)
+        self.assertIn("var seenNames = Object.create(null);", html)
+        # A negative captain still scores double: initialising
+        # the captain copy at zero overstated the exact total.
+        self.assertIn("var total = 0, captain = -Infinity;", html)
