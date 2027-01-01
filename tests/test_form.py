@@ -97,11 +97,12 @@ class TestHeadToHead(unittest.TestCase):
 
 
     def test_corrupt_rows_and_scores_are_not_results(self):
-        # An extra column crashed Match(**row); a string score
-        # crashed the comparison; True read as a 1-1 draw.
+        # An extra column crashed Match(**row); True read
+        # as a 1-1 draw. A whole string score is ESPN's own
+        # spelling and is a result (see below).
         extra = dict(_match("2026-11-25", "1", "2", 2, 0), venue="X")
         self.assertEqual(last_results([extra], "1"), ["W"])
-        for bad in ("2", True, 1.5, -1, float("inf")):
+        for bad in (True, 1.5, -1, float("inf")):
             row = _match("2026-11-25", "1", "2", bad, 1)
             self.assertEqual(last_results([row], "1"), [], bad)
             self.assertEqual(head_to_head([row], "1", "2"), [], bad)
