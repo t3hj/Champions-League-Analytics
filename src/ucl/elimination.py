@@ -103,26 +103,40 @@ def league_phase_complete(store):
 
 
 _ROUND_ALIASES = {
-    "play-offs": "play-offs",
+    "league stage": "league phase",
+    "play offs": "play-offs",
     "playoffs": "play-offs",
-    "play-off": "play-offs",
-    "knockout play-offs": "play-offs",
+    "play off": "play-offs",
+    "playoff": "play-offs",
+    "knockout play offs": "play-offs",
     "knockout playoffs": "play-offs",
-    "knockout round play-offs": "play-offs",
-    "quarter-finals": "quarter-final",
+    "knockout round play offs": "play-offs",
+    "knockout round playoffs": "play-offs",
+    "quarter finals": "quarter-final",
     "quarterfinals": "quarter-final",
-    "quarter-final": "quarter-final",
-    "semi-finals": "semi-final",
+    "quarter final": "quarter-final",
+    "semi finals": "semi-final",
     "semifinals": "semi-final",
-    "semi-final": "semi-final",
+    "semi final": "semi-final",
+    "last 16": "round of 16",
 }
 
 
 def _round_name(value):
     # The two legs arrive with feed naming per leg: "Knockout
     # play-offs" and "Play-offs" grouped as two one-leg ties,
-    # so the loser was never eliminated.
-    name = " ".join(str(value).split()).casefold()
+    # so the loser was never eliminated. Hyphen-versus-space
+    # ("Quarter Finals" / "Quarter-finals") split a tie the
+    # same way, a "Champions League Final" was read as a
+    # two-legged round so its loser stayed active, and UEFA's
+    # own "League Stage" counted as a knockout round.
+    name = " ".join(
+        str(value).replace("-", " ").split()).casefold()
+    for prefix in ("uefa champions league ",
+                   "champions league ", "uefa "):
+        if name.startswith(prefix):
+            name = name[len(prefix):]
+            break
     return _ROUND_ALIASES.get(name, name)
 
 
@@ -137,7 +151,7 @@ def _knockout_ties(store, team_id):
         # Round names arrive with feed casing/spacing: a
         # lowercase "league phase" counted as a knockout tie
         # and eliminated the loser of a league match.
-        and m["round"].strip().lower() not in ("", "league phase")
+        and _round_name(m["round"]) not in ("", "league phase")
         and isinstance(m.get("state"), str)
         and m["state"].strip().lower() == "post"
         and m.get("home_id") is not None

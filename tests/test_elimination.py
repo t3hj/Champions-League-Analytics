@@ -275,6 +275,32 @@ class TestTableIntegrity(unittest.TestCase):
         self.assertEqual(
             team_status(_FakeStore(rows, legs), 1)[0], "active")
 
+    def test_round_spellings_group_legs_and_name_the_final(self):
+        rows = self._rows()
+        def leg(espn_id, round_name, home, away, hs, as_):
+            return {"espn_id": espn_id, "round": round_name,
+                    "state": "post", "home_id": home,
+                    "away_id": away, "home_score": hs,
+                    "away_score": as_, "date": "2027-04-01"}
+        # Hyphen on one leg, space on the other: one tie.
+        legs = [leg("a", "Quarter Finals", 1, 2, 0, 1),
+                leg("b", "Quarter-finals", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+        # The final is one match however it is prefixed.
+        legs = [leg("a", "UEFA Champions League Final",
+                    1, 2, 0, 1)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+        # UEFA calls the league phase the league stage; two
+        # meetings there eliminate nobody.
+        legs = [leg("a", "League Stage", 1, 2, 0, 1),
+                leg("b", "league phase", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0], "active")
+
 
 if __name__ == "__main__":
     unittest.main()
