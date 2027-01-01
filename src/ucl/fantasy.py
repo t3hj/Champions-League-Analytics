@@ -31,7 +31,7 @@ README for the state shape and the sync plan).
 """
 
 from .models import canonical_id, club_key, name_key
-from .points import POSITION_ALIASES as _POSITION_ALIASES
+from .points import canonical_position as _canonical_position
 from .xi import FORMATIONS
 
 SQUAD_COUNTS = {"G": 2, "D": 5, "M": 5, "F": 3}
@@ -56,7 +56,7 @@ def _norm_position(player):
     position = player.get("position")
     if not isinstance(position, str):
         return ""
-    return _POSITION_ALIASES.get(position.strip().upper(), "")
+    return _canonical_position(position) or ""
 
 
 def _count(value):

@@ -46,6 +46,7 @@ Approximations, documented because they matter:
 """
 
 import math
+import re
 
 GOAL_POINTS = {"F": 4, "M": 5, "D": 6, "G": 6}
 CLEAN_SHEET_POINTS = {"G": 4, "D": 4, "M": 1, "F": 0}
@@ -90,7 +91,59 @@ POSITION_ALIASES = {
     "SECOND STRIKER": "F", "INSIDE FORWARD": "F",
     "LEFT FORWARD": "F", "RIGHT FORWARD": "F",
     "TARGET FORWARD": "F", "FALSE NINE": "F",
+    # The spellings feeds and managers actually write beside
+    # the map above: a Goalie, a Sweeper Keeper, a Centre-Half,
+    # sided wing/full/centre-backs, sided/holding/wide
+    # midfield, a Deep-Lying Forward and a Target Man all
+    # priced as no position.
+    "GOALIE": "G", "SWEEPER KEEPER": "G",
+    "CENTRE HALF": "D", "CENTER HALF": "D",
+    "LEFT WING BACK": "D", "RIGHT WING BACK": "D",
+    "LEFT CENTRE BACK": "D", "RIGHT CENTRE BACK": "D",
+    "LEFT CENTER BACK": "D", "RIGHT CENTER BACK": "D",
+    "LEFT FULL BACK": "D", "RIGHT FULL BACK": "D",
+    "LEFT MIDFIELD": "M", "RIGHT MIDFIELD": "M",
+    "HOLDING MIDFIELD": "M", "WIDE MIDFIELD": "M",
+    "CENTRE MIDFIELD": "M", "CENTER MIDFIELD": "M",
+    "BOX TO BOX": "M",
+    "DEEP LYING FORWARD": "F", "WITHDRAWN STRIKER": "F",
+    "LEFT STRIKER": "F", "RIGHT STRIKER": "F",
+    "CENTRE STRIKER": "F", "CENTER STRIKER": "F",
+    "TARGET MAN": "F",
 }
+
+
+def _position_key(value):
+    # Hyphen/space/double-space/dots are spelling, not a
+    # different position: "Centre  Back", "Inside-Forward",
+    # "Defensive-Midfielder", "G.K." and "(ST)" priced as no
+    # position beside "Centre Back"/"GK"/"ST".
+    text = value.strip().upper().strip("()[]")
+    text = re.sub(r"[-_\u2010-\u2014]+", " ", text)
+    text = text.replace(".", "")
+    return " ".join(text.split())
+
+
+_POSITION_LOOKUP = {
+    _position_key(name): pos
+    for name, pos in POSITION_ALIASES.items()}
+
+
+def canonical_position(value):
+    """A position spelling as G/D/M/F, or None when unknown.
+
+    A combined label ("LB/LWB") is that position only when
+    every part agrees; "DM/CB" spans two lines and stays
+    unknown rather than guessing the one UEFA picked."""
+    if not isinstance(value, str):
+        return None
+    parts = [part for part in re.split(r"[/,]", value)
+             if part.strip()]
+    if not parts:
+        return None
+    found = {_POSITION_LOOKUP.get(_position_key(part))
+             for part in parts}
+    return found.pop() if len(found) == 1 else None
 
 
 def expected_floor_points(mean_count, per_point):
@@ -178,7 +231,6 @@ def fantasy_points(stats, position):
     Returns (total, breakdown) where breakdown maps each scoring
     action to its points, so the numbers can be checked.
     """
-    pos = position.strip().upper() if isinstance(position, str) else ""
     # Full position names are the same position: a
     # "Goalkeeper" scored no clean-sheet or goal points here
     # while the projection and squad rules priced him as a G,
@@ -187,7 +239,7 @@ def fantasy_points(stats, position):
     # "CB" scored no clean-sheet points and a "Striker"
     # no goal points beside their D/F twins. Winger
     # stays unknown (UEFA classifies wingers either way).
-    pos = POSITION_ALIASES.get(pos, pos)
+    pos = canonical_position(position) or ""
     if not isinstance(stats, dict):
         stats = {}
     # A UCL season is at most 17 matches; a corrupt

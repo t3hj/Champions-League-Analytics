@@ -909,6 +909,35 @@ function clubKey(team) {
   return aliases[folded] || folded;
 }
 
+/* Stored squad positions in any spelling are the same
+   position: a hand-edited "GK"/"Left-Back"/"ST" row was
+   dropped on load beside its G/D/F twin. */
+function posKey(value) {
+  if (typeof value !== "string") return "";
+  var key = value.trim().toUpperCase().replace(/[-_]+/g, " ")
+    .replace(/\./g, "").replace(/\s+/g, " ").trim();
+  return {
+    G: "G", GK: "G", GOALKEEPER: "G", "GOAL KEEPER": "G",
+    KEEPER: "G", GOALIE: "G", "SWEEPER KEEPER": "G",
+    D: "D", DEF: "D", DF: "D", DEFENDER: "D", CB: "D",
+    LCB: "D", RCB: "D", LB: "D", RB: "D", LWB: "D", RWB: "D",
+    "CENTRE BACK": "D", "CENTER BACK": "D", FULLBACK: "D",
+    "FULL BACK": "D", "LEFT BACK": "D", "RIGHT BACK": "D",
+    "WING BACK": "D", "LEFT WING BACK": "D",
+    "RIGHT WING BACK": "D", "CENTRE HALF": "D",
+    M: "M", MID: "M", MF: "M", MIDFIELDER: "M",
+    MIDFIELD: "M", CDM: "M", DM: "M", CM: "M", CAM: "M",
+    AM: "M", LM: "M", RM: "M", LDM: "M", RDM: "M",
+    "DEFENSIVE MIDFIELDER": "M", "ATTACKING MIDFIELDER": "M",
+    "CENTRAL MIDFIELDER": "M", "HOLDING MIDFIELDER": "M",
+    "LEFT MIDFIELD": "M", "RIGHT MIDFIELD": "M",
+    F: "F", FWD: "F", FW: "F", FORWARD: "F", ST: "F",
+    CF: "F", SS: "F", STRIKER: "F", "CENTRE FORWARD": "F",
+    "CENTER FORWARD": "F", "SECOND STRIKER": "F",
+    "INSIDE FORWARD": "F", "TARGET MAN": "F"
+  }[key] || "";
+}
+
 var F_EXTRA_COST = 4;
 
 function fantasyDefault() {
@@ -927,6 +956,9 @@ function fantasyLoad() {
     // matchday control. Keep only well-formed entries.
     var seenNames = {};
     parsed.squad = parsed.squad.filter(function (row) {
+      if (row && typeof row === "object") {
+        row.position = posKey(row.position);
+      }
       if (!row || typeof row !== "object" ||
           typeof row.name !== "string" || !row.name ||
           ["G", "D", "M", "F"].indexOf(row.position) === -1 ||

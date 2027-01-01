@@ -271,5 +271,27 @@ class TestSidedPositionSpellings(unittest.TestCase):
                 position)
 
 
+class TestPositionSpellingNormalisation(unittest.TestCase):
+    def test_hyphen_spacing_and_role_spellings_price(self):
+        # "Centre  Back", "Inside-Forward", "Goalie" and
+        # "G.K." priced as no position beside their twins;
+        # a combined label spanning two lines stays unknown.
+        stats = {"appearances": 1, "starts": 1, "goals": 1,
+                 "clean_sheets": 1}
+        for position, total in (
+                ("Centre  Back", 12), ("Left Centre-Back", 12),
+                ("Left Wing Back", 12), ("Centre-Half", 12),
+                ("Goalie", 12), ("Sweeper Keeper", 12),
+                ("G.K.", 12), ("LB/LWB", 12),
+                ("Defensive-Midfielder", 8),
+                ("Left Midfield", 8), ("Holding Midfield", 8),
+                ("Inside-Forward", 6), ("(ST)", 6),
+                ("Deep-Lying Forward", 6), ("Target Man", 6),
+                ("DM/CB", 2), ("Winger", 2)):
+            self.assertEqual(
+                fantasy_points(stats, position)[0], total,
+                position)
+
+
 if __name__ == "__main__":
     unittest.main()

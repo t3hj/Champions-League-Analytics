@@ -44,7 +44,7 @@ import math
 
 from .models import canonical_id, fixture_key, instant
 from .points import (CLEAN_SHEET_POINTS, GOAL_POINTS,
-                     POSITION_ALIASES, expected_floor_points)
+                     canonical_position, expected_floor_points)
 
 # UEFA Fantasy lists three players at a different position from the
 # ESPN pool: Lamine Yamal, Raphinha and Désiré Doué are forwards in
@@ -93,7 +93,6 @@ def uefa_position(player):
     if override:
         return override
     raw = player.get("position")
-    position = raw.strip().upper() if isinstance(raw, str) else ""
     # "GK"/"DEF" priced as no position at all: no clean-sheet
     # or goal value, on a player the feed had labelled fine.
     # ST is a forward in the squad rules; reading it
@@ -102,7 +101,7 @@ def uefa_position(player):
     # same positions the squad rules now read; winger
     # stays unknown, as UEFA classifies wingers either
     # way per player.
-    return POSITION_ALIASES.get(position)
+    return canonical_position(raw)
 
 
 def _clamp(value, low, high):
