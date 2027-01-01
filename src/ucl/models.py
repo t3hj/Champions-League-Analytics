@@ -406,6 +406,16 @@ def instant(value):
     after "2026-11-24T22:00Z", so form read backwards and a
     later kickoff could be priced as the next fixture. Naive
     values are read as UTC, as elsewhere in the app."""
+    parsed = _parse_moment(value)
+    if parsed is None:
+        return None
+    try:
+        return parsed.timestamp()
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _parse_moment(value):
     if not isinstance(value, str) or not value.strip():
         return None
     try:
@@ -418,7 +428,7 @@ def instant(value):
         return None
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.timestamp()
+    return parsed
 
 
 def utc_date(value):
@@ -429,11 +439,18 @@ def utc_date(value):
     read as Wednesday, so the matchday cluster, the
     per-day captain and the dashboard dates all called it
     the second night."""
-    moment = instant(value)
-    if moment is None:
+    parsed = _parse_moment(value)
+    if parsed is None:
         return None
-    return datetime.fromtimestamp(
-        moment, tz=timezone.utc).date().isoformat()
+    try:
+        # An offset that pushes the UTC moment past the
+        # representable calendar ("9999-12-31T23:59-12:00",
+        # "0001-01-01T00:00+14:00") is corrupt data, not a
+        # crash: fromtimestamp raised ValueError and took
+        # form, head-to-head and the export with it.
+        return parsed.astimezone(timezone.utc).date().isoformat()
+    except (OverflowError, OSError, ValueError):
+        return None
 
 
 def fixture_key(match):
