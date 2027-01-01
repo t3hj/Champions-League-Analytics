@@ -149,6 +149,24 @@ class TestCaptainAndTotals(unittest.TestCase):
     def test_captain_doubles(self):
         self.assertEqual(projected_total(85.85, 8.73), 94.58)
 
+    def test_exotic_number_spellings_are_not_points(self):
+        # float() read "1_0" as a 10-point projection (and an
+        # Arabic-digit string as 9); the dashboard reads both
+        # as no number. A plain decimal string still parses.
+        self.assertEqual(projected_total("1_0", 5), 0.0)
+        self.assertEqual(projected_total("80.5", 5), 85.5)
+        squad = [{"name": "A", "position": "F", "team": "X"}]
+        for spelling in ("1_0", "0x9", "٩", "9e0"):
+            pool = [
+                {"player": "A", "position": "F", "team": "X",
+                 "expected_points": 2.0},
+                {"player": "Star", "position": "F", "team": "Y",
+                 "expected_points": spelling},
+            ]
+            self.assertEqual(
+                suggest_transfers(squad, pool, ["A"]), [],
+                spelling)
+
     def test_apply_transfer_like_for_like(self):
         squad = _valid_squad()
         new = apply_transfer(
