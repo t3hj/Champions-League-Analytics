@@ -375,8 +375,14 @@ def chip_allowed(chip, matchday):
     dashboard offered (and burned) them anyway."""
     if _chip(chip) not in CHIPS:
         return False
-    return _whole_matchday(matchday) \
-        not in CHIP_BARRED_MATCHDAYS
+    # An unknown matchday is not a matchday known to be
+    # unbarred: None was "not in (1, 9, 11)", so a corrupt
+    # or missing matchday offered (and could burn) a chip
+    # on a week UEFA may bar it. Fail closed, as the
+    # per-club cap does for an unknown matchday.
+    whole = _whole_matchday(matchday)
+    return whole is not None \
+        and whole not in CHIP_BARRED_MATCHDAYS
 
 
 def free_transfers(prev_record, matchday=None):

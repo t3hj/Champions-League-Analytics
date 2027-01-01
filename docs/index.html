@@ -1103,7 +1103,13 @@ function fFreeAllowance(md) {
 }
 function fChipBarred(md) {
   var matchday = fMatchday(md);
-  return matchday === 1 || matchday === 9 || matchday === 11;
+  /* An unknown matchday is not known to be unbarred: a chip
+     stored under a corrupt matchday key was kept (and the
+     chip burned for the season), and a missing DATA.matchday
+     offered both chips. Fail closed, mirror of
+     fantasy.chip_allowed. */
+  return matchday === null || matchday === 1 ||
+    matchday === 9 || matchday === 11;
 }
 
 /* One club however spelled, mirror of models.club_key:
