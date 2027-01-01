@@ -1194,8 +1194,16 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
         full_legal_xi = (
             len(xi_entries) == 11 and xi_counts in legal_counts)
 
-        def _bench_can_cover(entry):
-            bench_pos = _norm_position(entry)
+        def _bench_can_cover(player, entry):
+            # The bench slot's position, not the pool row's,
+            # as for the starter above: a bench defender
+            # whose pool row says forward was priced as
+            # forward cover, and the 6-point signing for a
+            # 2-point forward read as no gain at all. The
+            # dashboard mirror already reads the squad slot.
+            bench_pos = _norm_position(player)
+            if bench_pos not in SQUAD_COUNTS:
+                bench_pos = _norm_position(entry)
             if bench_pos == pos:
                 return True
             if not full_legal_xi or bench_pos not in SQUAD_COUNTS:
@@ -1216,7 +1224,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
                 # the transfer against his projection hid the
                 # gain from replacing the starter.
                 continue
-            if not _bench_can_cover(entry):
+            if not _bench_can_cover(player, entry):
                 continue
             if (bench_best is None
                     or _points(entry) > _points(bench_best)):
@@ -1239,10 +1247,28 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
             # (same position, club cap already checked), and
             # only the best few per starter can survive the
             # dedupe below.
-            candidates = sorted(
-                (c for c in candidates
-                 if _points(c) > out_points),
-                key=_points, reverse=True)[:20]
+            # One row per signing before the cut: twenty
+            # duplicated pool rows of the star filled the
+            # twenty slots, so when another starter took
+            # him in the dedupe below, this starter's
+            # distinct next-best signing — sliced out
+            # behind the copies — was never considered.
+            seen_candidates = set()
+            unique_candidates = []
+            for candidate in sorted(
+                    (c for c in candidates
+                     if _points(c) > out_points),
+                    key=_points, reverse=True):
+                key = (("id", _pool_id(candidate))
+                       if _pool_id(candidate) is not None
+                       else ("name",
+                             _name_key(candidate.get("player")),
+                             _club_key(candidate.get("team"))))
+                if key in seen_candidates:
+                    continue
+                seen_candidates.add(key)
+                unique_candidates.append(candidate)
+            candidates = unique_candidates[:20]
         for best in candidates:
             captain_gain = (
                 max([_points(best)] + remaining)

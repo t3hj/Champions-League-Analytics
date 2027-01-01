@@ -2386,7 +2386,18 @@ function fantasySuggestions(rec) {
     candidates.sort(function (a, b) {
       return b.expected_points - a.expected_points;
     });
-    candidates = candidates.slice(0, 20);
+    // One row per signing before the cut, mirror of
+    // Python: twenty duplicated pool rows of the star
+    // filled the twenty slots, and this starter's
+    // distinct next-best signing was sliced out behind
+    // the copies.
+    var seenCandidate = Object.create(null);
+    candidates = candidates.filter(function (p) {
+      var key = nameKey(p.player) + "|" + clubKey(p.team);
+      if (seenCandidate[key]) return false;
+      seenCandidate[key] = true;
+      return true;
+    }).slice(0, 20);
     if (!candidates.length) return;
     // Gain over the best option already owned for this XI spot
     // (starter or bench cover): starting the bench man is free,
