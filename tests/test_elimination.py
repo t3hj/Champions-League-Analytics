@@ -376,5 +376,29 @@ class TestLegPrefixRoundNames(unittest.TestCase):
         self.assertEqual(_round_name("Grand Final 2027"), "final")
 
 
+class TestPunctuatedRoundNames(unittest.TestCase):
+    def test_punctuated_and_abbreviated_rounds_group_ties(self):
+        from ucl.elimination import _round_name
+
+        for name, expected in (
+                ("Quarter-final, 1st leg", "quarter-final"),
+                ("Quarter-final (1st leg)", "quarter-final"),
+                ("Quarter-final \u2013 Leg 1", "quarter-final"),
+                ("QF", "quarter-final"),
+                ("SF", "semi-final"),
+                ("Last 8", "quarter-final"),
+                ("Last 4", "semi-final"),
+                ("1/8 finals", "round of 16"),
+                ("Eighth-finals", "round of 16"),
+                ("1/4 finals", "quarter-final"),
+                ("1/2 finals", "semi-final"),
+                ("Playoff Round", "play-offs"),
+                ("Champions League Final 2027", "final"),
+                ("2027 Final", "final"),
+                ("Final (2027)", "final"),
+                ("League Phase, Matchday 1", "league phase")):
+            self.assertEqual(_round_name(name), expected, name)
+
+
 if __name__ == "__main__":
     unittest.main()

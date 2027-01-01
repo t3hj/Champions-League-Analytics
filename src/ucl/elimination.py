@@ -141,6 +141,21 @@ _ROUND_ALIASES = {
     "round of sixteen": "round of 16",
     "regular season": "league phase",
     "league": "league phase",
+    # Abbreviated and fraction spellings split a tie from
+    # its other leg exactly as the long names did.
+    "qf": "quarter-final",
+    "sf": "semi-final",
+    "last 8": "quarter-final",
+    "last 4": "semi-final",
+    "1/8 finals": "round of 16",
+    "1/8 final": "round of 16",
+    "eighth finals": "round of 16",
+    "eighth final": "round of 16",
+    "1/4 finals": "quarter-final",
+    "1/4 final": "quarter-final",
+    "1/2 finals": "semi-final",
+    "1/2 final": "semi-final",
+    "playoff round": "play-offs",
 }
 
 
@@ -152,8 +167,15 @@ def _round_name(value):
     # same way, a "Champions League Final" was read as a
     # two-legged round so its loser stayed active, and UEFA's
     # own "League Stage" counted as a knockout round.
+    # Punctuation is spelling too: "Quarter-final, 1st leg",
+    # "Quarter-final (1st leg)" and an en-dash leg separator
+    # each split the tie from its second leg, and "League
+    # Phase, Matchday 1" counted as a knockout round.
     name = " ".join(
-        str(value).replace("-", " ").split()).casefold()
+        re.sub(r"[,()\[\]:]", " ",
+               str(value).replace("-", " ")
+               .replace("\u2013", " ").replace("\u2014", " "))
+        .split()).casefold()
     # A matchday suffix is not a round: "League Phase
     # Matchday 1" counted as a knockout tie, and two such
     # meetings eliminated the loser of a league game. The
@@ -172,8 +194,6 @@ def _round_name(value):
     name = re.sub(
         r"^(?:(?:1st|2nd|first|second)\s+leg|leg\s*[12])"
         r"\s*[:\-]?\s+", "", name)
-    name = re.sub(r"^(final|grand final|finals)\s+\d{4}$",
-                  "final", name)
     if re.fullmatch(r"(?:matchday|md)\s*\d+", name):
         name = "league phase"
     for prefix in ("uefa champions league ",
@@ -182,6 +202,12 @@ def _round_name(value):
         if name.startswith(prefix):
             name = name[len(prefix):]
             break
+    # The prefix strip must come first: "Champions League
+    # Final 2027" and "2027 Final" read as two-legged
+    # rounds, so the final loser stayed active.
+    name = re.sub(
+        r"^(?:\d{4}\s+)?(?:final|grand final|finals)"
+        r"(?:\s+\d{4})?$", "final", name)
     return _ROUND_ALIASES.get(name, name)
 
 
