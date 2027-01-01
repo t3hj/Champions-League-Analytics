@@ -58,10 +58,10 @@ _MONTHS = {
 # bare day-month form parsed, so the rest showed no date.
 _RETURN_RE = re.compile(
     r"(?:Expected (?:back|return)|Due back|Return date:?)\s+"
-    r"(?:(\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]{3,9})"
-    r"|([A-Za-z]{3,9}) (\d{1,2})(?:st|nd|rd|th)?"
-    r"|(\d{4})-(\d{1,2})-(\d{1,2}))"
-    r"(?:,? (\d{4}))?",
+    r"(?:([0-9]{1,2})(?:st|nd|rd|th)? ([A-Za-z]{3,9})"
+    r"|([A-Za-z]{3,9}) ([0-9]{1,2})(?:st|nd|rd|th)?"
+    r"|([0-9]{4})-([0-9]{1,2})-([0-9]{1,2}))"
+    r"(?:,? ([0-9]{4}))?",
     re.IGNORECASE,
 )
 
