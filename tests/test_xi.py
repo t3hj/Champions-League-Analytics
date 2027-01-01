@@ -1115,6 +1115,14 @@ class TestFormationSpellings(unittest.TestCase):
         self.assertIsNone(_whole_gameweek(10 ** 400))
         self.assertIsNone(_whole_gameweek(-(10 ** 400)))
         self.assertEqual(_whole_gameweek(2.0), 2)
+        # isfinite(10**400) raised OverflowError in the
+        # projection read and the payload number read.
+        from ucl.payload_checks import number
+        from ucl.xi import _points
+
+        self.assertIsNone(_points({"expected_points": 10 ** 400}))
+        self.assertIsNone(number(10 ** 400))
+        self.assertEqual(number(5), 5.0)
 
 
 class TestFixtureShape(unittest.TestCase):
