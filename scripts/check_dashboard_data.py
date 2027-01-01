@@ -23,6 +23,16 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+# Identity is the app's, not a second copy here: this guard
+# keyed clubs, teams and player ids on their raw spelling, so
+# "Arsenal"/"arsenal "/"Arsenal FC" published four from one
+# club, a table listing "Team0" and "team0 " passed as 36
+# distinct teams, and player_id "01" beside 1 was two players
+# in the pool while a ruled-out "01" was not the pool's 1.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ucl.models import canonical_id, club_key, name_key
+
 
 def _parse_time(value):
     if not isinstance(value, str) or not value:
@@ -70,8 +80,8 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     table = _rows(data.get("table"))
     if len(table) != 36:
         problems.append(f"table has {len(table)} teams, expected 36")
-    table_teams = [row.get("team") for row in table
-                   if isinstance(row.get("team"), str) and row.get("team")]
+    table_teams = [name_key(row.get("team")) for row in table
+                   if name_key(row.get("team"))]
     if len(table_teams) != len(set(table_teams)):
         # 36 copies of one club passed the size check.
         problems.append("table lists the same team more than once")
@@ -141,8 +151,7 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
 
     # Player IDs must be present and unique — name-keyed data
     # collides (two Pedrinhos in the live pool).
-    ids = [str(p.get("player_id")) if p.get("player_id") else None
-           for p in players]
+    ids = [canonical_id(p.get("player_id")) for p in players]
     if players and any(not i for i in ids):
         warnings.append("some pool players have no player_id")
     elif len(ids) != len(set(ids)):
@@ -162,23 +171,27 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
             "best XI was built without the 3-per-club cap "
             "(club_cap_relaxed) — it is not a legal Fantasy XI"
         )
-    xi_ids = [str(p.get("player_id")) for p in xi_players
-              if p.get("player_id")]
+    xi_ids = [canonical_id(p.get("player_id")) for p in xi_players
+              if canonical_id(p.get("player_id")) is not None]
     if len(xi_ids) != len(set(xi_ids)):
         problems.append("best XI contains a player twice")
     club_counts = {}
+    club_labels = {}
     for slot in xi_players:
-        if slot.get("team") and slot["team"] != "?":
-            club_counts[slot["team"]] = club_counts.get(slot["team"], 0) + 1
+        key = club_key(slot.get("team"))
+        if key:
+            club_counts[key] = club_counts.get(key, 0) + 1
+            club_labels.setdefault(key, slot.get("team"))
         elif xi_players:
             # An unknown club was skipped, so eleven unknowns
             # passed the 3-per-club cap by being uncountable.
             problems.append("best XI has a player with no club")
             break
-    for team, count in sorted(club_counts.items()):
+    for key, count in sorted(club_counts.items()):
         if count > 3:
             problems.append(
-                f"best XI has {count} players from {team} (max 3 per club)"
+                f"best XI has {count} players from "
+                f"{club_labels[key]} (max 3 per club)"
             )
     formation = str(xi.get("formation") or "")
     parts = formation.split("-")
@@ -317,13 +330,15 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     # Match ruled-out players by ID where the export carries one:
     # names collide (two Pedrinhos), so a name match can fail a
     # good export or pass a bad one.
-    pool_ids = {str(p.get("player_id")) for p in players if p.get("player_id")}
-    in_pool = {p.get("player") for p in players}
+    pool_ids = {canonical_id(p.get("player_id")) for p in players
+                if canonical_id(p.get("player_id")) is not None}
+    in_pool = {name_key(p.get("player")) for p in players
+               if name_key(p.get("player"))}
     for ruled in _rows(data.get("ruled_out")):
-        ruled_id = ruled.get("player_id")
+        ruled_id = canonical_id(ruled.get("player_id"))
         still_in = (
-            str(ruled_id) in pool_ids if ruled_id
-            else ruled.get("player") in in_pool
+            ruled_id in pool_ids if ruled_id is not None
+            else name_key(ruled.get("player")) in in_pool
         )
         if still_in:
             problems.append(
