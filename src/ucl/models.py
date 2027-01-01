@@ -95,6 +95,15 @@ def name_key(value):
     # not "Vf L".
     value = re.sub(r"([a-z\u00e0-\u00ff]{2,})([A-Z\u00c0-\u00de])",
                    r"\1 \2", value)
+    # A capitalised particle has only one lowercase letter:
+    # "DeBruyne", "DiMaria", "DeLigt" and "McTominay" kept
+    # the eaten space the two-lowercase guard above requires,
+    # so each keyed apart from "De Bruyne" and filled a
+    # second squad slot. Named particles only, so VfL (a
+    # club prefix) is never split into "Vf L".
+    value = re.sub(
+        r"\b(De|Di|Da|Do|Dos|Das|Van|Von|Der|Den|Ten|Le|La|"
+        r"El|Al|Bin|Ibn|Mc|St)([A-Z][a-z])", r"\1 \2", value)
     folded = "".join(
         _NAME_FOLDS.get(char, char)
         for char in value.lower().replace("\u00b4", ""))
@@ -145,7 +154,7 @@ _CLUB_GENERIC = {"fc", "cf", "sc", "sk", "bc", "afc", "ssc",
                  "kv", "de", "club", "fk", "bsc", "gnk",
                  "vfl", "tsg", "pfc", "nk", "hnk", "ofk",
                  "fsv", "sv", "ss", "us", "rc", "ogc", "acf",
-                 "rsc", "krc", "tc"}
+                 "rsc", "krc", "tc", "osc", "calcio"}
 _CLUB_ALIASES = {
     "man city": "manchester city",
     "psg": "paris saint germain",
@@ -257,6 +266,15 @@ def club_key(value):
         return None
     words = [word for word in key.split()
              if word not in _CLUB_GENERIC]
+    # A founding year is not part of the name a feed
+    # compares: "Como 1907" counted apart from "Como" (the
+    # Bologna 1909 / Basel 1893 aliases were this same case
+    # patched one club at a time), so a fourth Como player
+    # passed the cap. "Lille OSC" and "Udinese Calcio" are
+    # the generic-suffix twins above.
+    if len(words) > 1 and re.fullmatch(r"(?:18|19|20)\d{2}",
+                                       words[-1]):
+        words = words[:-1]
     folded = " ".join(words) or key
     return _CLUB_ALIASES.get(folded, folded)
 

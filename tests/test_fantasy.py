@@ -935,3 +935,23 @@ class TestShortClubSpellings(unittest.TestCase):
                 ("Leeds", "Leeds United")):
             keys = {club_key(name) for name in spellings}
             self.assertEqual(len(keys), 1, spellings)
+
+
+class TestParticleAndYearSpellings(unittest.TestCase):
+    def test_particle_camel_and_year_clubs_are_one_identity(self):
+        from ucl.models import club_key, name_key
+
+        for spellings in (("DeBruyne, Kevin", "Kevin De Bruyne"),
+                          ("DiMaria", "Di Maria"),
+                          ("DeLigt", "De Ligt"),
+                          ("McTominay", "Mc Tominay")):
+            self.assertEqual(name_key(spellings[0]),
+                             name_key(spellings[1]), spellings)
+        # VfL is a club prefix, never "Vf L".
+        self.assertEqual(club_key("VfL Wolfsburg"),
+                         club_key("Wolfsburg"))
+        for spellings in (("Lille OSC", "Lille"),
+                          ("Udinese Calcio", "Udinese"),
+                          ("Como 1907", "Como")):
+            self.assertEqual(club_key(spellings[0]),
+                             club_key(spellings[1]), spellings)
