@@ -578,6 +578,68 @@ class TestPunctuatedRoundNames(unittest.TestCase):
                 team_status(_FakeStore(rows, legs), 1)[0],
                 expected, legs)
 
+    def test_round_stage_and_fixture_spellings(self):
+        from ucl.elimination import _round_name
+
+        # A trailing round/stage word split the tie
+        # ("Quarter-final round"), read the final as
+        # two-legged ("Final round") and counted league
+        # and group games as knockout rounds ("League
+        # phase round"); the home/away legs, fixture
+        # spellings and numbered ties split it too.
+        for name, expected in (
+                ("Quarter-final round", "quarter-final"),
+                ("Quarter-final stage", "quarter-final"),
+                ("Round of 16 round", "round of 16"),
+                ("Final round", "final"),
+                ("League phase round", "league phase"),
+                ("Group stage round", "group stage"),
+                ("Group", "group stage"),
+                ("Group tie", "group stage"),
+                ("Quarter-final home leg",
+                 "quarter-final"),
+                ("Quarter-final away leg",
+                 "quarter-final"),
+                ("Quarter-final second fixture",
+                 "quarter-final"),
+                ("Quarter-final fixture 2",
+                 "quarter-final"),
+                ("Quarter-final tie 1", "quarter-final"),
+                ("Tie 2 Quarter-final", "quarter-final"),
+                ("Knockout round", "knockout"),
+                ("Knockout stage", "knockout")):
+            self.assertEqual(_round_name(name), expected, name)
+        rows = [{"espn_id": i, "rank": i, "played": 8,
+                 "points": 10} for i in range(1, 37)]
+
+        def leg(espn_id, round_name, home, away, hs, as_):
+            return {"espn_id": espn_id, "round": round_name,
+                    "state": "post", "home_id": home,
+                    "away_id": away, "home_score": hs,
+                    "away_score": as_, "date": "2027-04-01"}
+
+        for legs, expected in (
+                ([leg("a", "Quarter-final round",
+                      1, 2, 0, 1),
+                  leg("b", "Quarter-final stage",
+                      2, 1, 1, 0)], "eliminated"),
+                ([leg("a", "Quarter-final home leg",
+                      1, 2, 0, 1),
+                  leg("b", "Quarter-final away leg",
+                      2, 1, 1, 0)], "eliminated"),
+                ([leg("a", "League phase round",
+                      1, 2, 0, 1),
+                  leg("b", "League phase round",
+                      2, 1, 1, 0)], "active"),
+                ([leg("a", "Group", 1, 2, 0, 1),
+                  leg("b", "Group tie", 2, 1, 1, 0)],
+                 "active"),
+                ([leg("a", "Final round", 1, 2, 0, 1)],
+                 "eliminated")):
+            self.assertEqual(
+                team_status(_FakeStore(rows, legs), 1)[0],
+                expected, legs)
+
 
 if __name__ == "__main__":
     unittest.main()
