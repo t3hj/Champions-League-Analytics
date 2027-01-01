@@ -339,3 +339,18 @@ class BadgeExplanationTest(unittest.TestCase):
         self.assertIn("one more yellow card triggers a one-match ban",
                       html)
         self.assertIn("sr-only'> (", html)
+
+
+class DashboardIdentityMirrorTest(unittest.TestCase):
+    def test_identity_fold_mirrors_python(self):
+        # The dashboard fold missed the lookalikes, invisible
+        # characters and dotted initials Python folds, so a
+        # Cyrillic-o Pedrinho loaded as a second squad player
+        # and F.C. Koebenhavn counted apart from Copenhagen
+        # in the stored-squad cap.
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("function foldIdentity(text)", html)
+        self.assertIn('normalize("NFKD")', html)
+        self.assertIn(r"/\b([a-z])\.(?=[a-z]{2,})/g", html)
+        self.assertIn("hasOwnProperty.call(generic, w)", html)
+        self.assertIn("hasOwnProperty.call(words, w)", html)
