@@ -70,8 +70,10 @@ def xi_problems(xi):
             or not 1 <= matchday <= 17 \
             or not float(matchday).is_integer():
         matchday = None
+    # [0-9], not \d: Python's \d matches Arabic digits, so
+    # a "Matchday ٥" label borrowed matchday 5's club cap.
     label_match = re.match(
-        r"Matchday (\d+)\b", str(xi.get("label") or ""))
+        r"Matchday ([0-9]+)\b", str(xi.get("label") or ""))
     # A 5000-digit label crashed int() on its conversion
     # limit; no real matchday label is that long.
     label_matchday = int(label_match.group(1)) \
@@ -122,9 +124,9 @@ def xi_problems(xi):
     formation = str(xi.get("formation") or "").strip()
     parts = formation.split("-")
     if xi_players and not (len(parts) >= 3
-                           and all(p.isdigit() for p in parts)):
+                           and all(p.isascii() and p.isdigit() for p in parts)):
         problems.append(f"best XI formation {formation!r} is unreadable")
-    if xi_players and len(parts) >= 3 and all(p.isdigit() for p in parts):
+    if xi_players and len(parts) >= 3 and all(p.isascii() and p.isdigit() for p in parts):
         # 4-2-3-1 is 4-5-1 in squad counts: sum the middle lines.
         wanted = {"G": 1, "D": int(parts[0]),
                   "M": sum(int(p) for p in parts[1:-1]),
