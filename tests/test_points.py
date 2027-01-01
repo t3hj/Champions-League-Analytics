@@ -296,6 +296,7 @@ class TestPositionSpellingNormalisation(unittest.TestCase):
                 ("Striker (FWD)", 6),
                 ("Defensive Mid", 8), ("Attacking Mid", 8),
                 ("Left Mid", 8), ("Holding Mid", 8),
+                ("GKP", 12), ("WB", 12),
                 ("GK (ST)", 2)):
             self.assertEqual(
                 fantasy_points(stats, position)[0], total,

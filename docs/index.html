@@ -950,7 +950,9 @@ function clubKey(team) {
     "stuttgart": "vfb stuttgart",
     "marseille": "olympique marseille",
     "olympique de marseille": "olympique marseille",
+    "om": "olympique marseille",
     "lille": "losc lille", "athletic bilbao": "athletic",
+    "bilbao": "athletic",
     "kairat almaty": "kairat",
     "union sg": "union saint gilloise",
     "royale union saint gilloise": "union saint gilloise",
@@ -1001,10 +1003,12 @@ function nameKey(name) {
 function posKey(value) {
   if (typeof value !== "string") return "";
   var aliases = {
-    G: "G", GK: "G", GOALKEEPER: "G", "GOAL KEEPER": "G",
+    G: "G", GK: "G", GKP: "G", GOALKEEPER: "G",
+    "GOAL KEEPER": "G",
     KEEPER: "G", GOALIE: "G", "SWEEPER KEEPER": "G",
     D: "D", DEF: "D", DF: "D", DEFENDER: "D", CB: "D",
     LCB: "D", RCB: "D", LB: "D", RB: "D", LWB: "D", RWB: "D",
+    WB: "D",
     "CENTRE BACK": "D", "CENTER BACK": "D", FULLBACK: "D",
     "FULL BACK": "D", "LEFT BACK": "D", "RIGHT BACK": "D",
     "WING BACK": "D", "LEFT WING BACK": "D",

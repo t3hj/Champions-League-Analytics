@@ -131,6 +131,10 @@ POSITION_ALIASES = {
     "CENTRAL MID": "M", "CENTRE MID": "M",
     "CENTER MID": "M", "LEFT MID": "M", "RIGHT MID": "M",
     "HOLDING MID": "M", "WIDE MID": "M",
+    # The short codes feeds use beside GK/LWB/RWB: a
+    # "GKP" keeper and a "WB" wing-back priced as no
+    # position beside their long twins.
+    "GKP": "G", "WB": "D",
 }
 
 

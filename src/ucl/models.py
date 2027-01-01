@@ -187,8 +187,13 @@ _CLUB_ALIASES = {
     "stuttgart": "vfb stuttgart",
     "marseille": "olympique marseille",
     "olympique de marseille": "olympique marseille",
+    # "OM" and a bare "Bilbao" counted apart from their
+    # clubs in the three-per-club cap beside "Marseille"
+    # and "Athletic Bilbao".
+    "om": "olympique marseille",
     "lille": "losc lille",
     "athletic bilbao": "athletic",
+    "bilbao": "athletic",
     "kairat almaty": "kairat",
     "union sg": "union saint gilloise",
     "royale union saint gilloise": "union saint gilloise",
