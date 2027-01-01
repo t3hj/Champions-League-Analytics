@@ -396,7 +396,16 @@ class TestPunctuatedRoundNames(unittest.TestCase):
                 ("Champions League Final 2027", "final"),
                 ("2027 Final", "final"),
                 ("Final (2027)", "final"),
-                ("League Phase, Matchday 1", "league phase")):
+                ("League Phase, Matchday 1", "league phase"),
+                # Singular beside plural, RO16 beside the
+                # long name, and a year before the
+                # competition name each split a tie (or
+                # hid the final) from its other leg.
+                ("Knockout play-off", "play-offs"),
+                ("Knockout playoff", "play-offs"),
+                ("Knockout play-offs", "play-offs"),
+                ("RO16", "round of 16"),
+                ("2027 UEFA Champions League Final", "final")):
             self.assertEqual(_round_name(name), expected, name)
 
 
