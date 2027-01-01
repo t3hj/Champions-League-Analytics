@@ -3026,8 +3026,17 @@ fetch("data.json?v=" + Date.now())
   .then(function (data) {
     DATA = data;
     var gen = document.getElementById("generated");
+    // An unreadable timestamp is an Invalid Date, which is
+    // truthy: the header read "Data as of Invalid Date"
+    // beside the banner saying the age was unknown.
+    function dateLabel(value, dateOnly) {
+      var at = value ? new Date(value) : null;
+      if (!at || isNaN(at)) { return "an unknown time"; }
+      return dateOnly ? at.toLocaleDateString()
+        : at.toLocaleString();
+    }
     gen.textContent = data.generated_at
-      ? "Data as of " + new Date(data.generated_at).toLocaleString()
+      ? "Data as of " + dateLabel(data.generated_at)
       : "No data yet.";
     if (data.injuries_updated) {
       var coverageAll = data.injury_coverage || {};
@@ -3047,7 +3056,7 @@ fetch("data.json?v=" + Date.now())
         })
         .sort(function (a, b) { return b - a; })[0];
       gen.textContent += " · Premier League injury data as of " +
-        (plUpdated || new Date(data.injuries_updated)).toLocaleString();
+        dateLabel(plUpdated || data.injuries_updated);
       if (!leagueCov || !leagueCov.updated) {
         gen.textContent += " · Non-PL injury data: no coverage";
       } else {
@@ -3056,7 +3065,8 @@ fetch("data.json?v=" + Date.now())
           leagueAt.getTime() - Date.now() > 60 * 60 * 1000 ||
           Date.now() - leagueAt.getTime() >= 3 * 24 * 60 * 60 * 1000;
         gen.textContent += " · Non-PL injury data as of " +
-          leagueAt.toLocaleDateString() + (leagueStale ? " (stale)" : "");
+          dateLabel(leagueCov.updated, true) +
+          (leagueStale ? " (stale)" : "");
       }
     }
     // Honest staleness: the full refresh runs Wednesdays and
