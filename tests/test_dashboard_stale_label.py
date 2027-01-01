@@ -179,7 +179,7 @@ class DashboardControlsLabelTest(unittest.TestCase):
         # Corrupt localStorage rows crashed the render and a
         # wrong-shaped chipsUsed broke matchday controls.
         html = INDEX.read_text(encoding="utf-8")
-        self.assertIn("seenNames[row.name]", html)
+        self.assertIn("seenNames[nameKey(row.name)]", html)
         self.assertIn("rec.freeAvailable = F_FREE_TRANSFERS", html)
         self.assertIn("suspended === true", html)
 
