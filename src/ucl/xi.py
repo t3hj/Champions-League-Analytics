@@ -34,7 +34,7 @@ import re
 from .espn import UCL
 from .models import (
     canonical_id, club_key, fixture_key, instant, name_key,
-    utc_date)
+    plain_number, utc_date)
 from .project import expected_points, rank_players
 
 MAX_PER_CLUB = 3
@@ -348,16 +348,8 @@ def _pick_reason(store, entry):
     parts = []
 
     def _count(key):
-        import math
-
-        raw = stats.get(key)
-        if isinstance(raw, bool):
-            return 0
-        try:
-            value = float(raw or 0)
-        except (TypeError, ValueError, OverflowError):
-            return 0
-        return (int(value) if math.isfinite(value) and value > 0
+        value = plain_number(stats.get(key))
+        return (int(value) if value is not None and value > 0
                 and value.is_integer() else 0)
 
     goals = _count("goals")
