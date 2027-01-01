@@ -132,6 +132,15 @@ _ROUND_ALIASES = {
     "round of 16 play offs": "play-offs",
     "finals": "final",
     "grand final": "final",
+    # One-word and short spellings split a tie the same
+    # way, and a league meeting under ESPN's own
+    # "Regular Season" name eliminated the loser.
+    "quarterfinal": "quarter-final",
+    "semifinal": "semi-final",
+    "r16": "round of 16",
+    "round of sixteen": "round of 16",
+    "regular season": "league phase",
+    "league": "league phase",
 }
 
 
@@ -150,6 +159,14 @@ def _round_name(value):
     # meetings eliminated the loser of a league game. The
     # old group stage is not a knockout round either.
     name = re.sub(r"\s+(?:matchday|md)\s*\d+$", "", name)
+    # A leg suffix is not a round either: "Semi-final
+    # 1st Leg" and "Semi-final Second Leg" grouped as
+    # two one-leg ties, so the loser stayed active.
+    name = re.sub(
+        r"\s+(?:(?:1st|2nd|first|second)\s+leg|leg\s*[12])$",
+        "", name)
+    if re.fullmatch(r"(?:matchday|md)\s*\d+", name):
+        name = "league phase"
     for prefix in ("uefa champions league ",
                    "champions league ", "european cup ",
                    "ucl ", "uefa "):

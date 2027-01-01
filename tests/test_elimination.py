@@ -326,6 +326,38 @@ class TestTableIntegrity(unittest.TestCase):
                 team_status(_FakeStore(rows, legs), 1)[0],
                 "active", name)
 
+    def test_leg_suffixes_and_short_round_names_group_ties(self):
+        rows = self._rows()
+        def leg(espn_id, round_name, home, away, hs, as_):
+            return {"espn_id": espn_id, "round": round_name,
+                    "state": "post", "home_id": home,
+                    "away_id": away, "home_score": hs,
+                    "away_score": as_, "date": "2027-04-01"}
+        # Leg suffixes split one tie into two one-leg ties.
+        legs = [leg("a", "Semi-final 1st Leg", 1, 2, 0, 1),
+                leg("b", "Semi-final Second Leg", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+        legs = [leg("a", "Quarterfinal", 1, 2, 0, 1),
+                leg("b", "Quarter-final Leg 2", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+        legs = [leg("a", "R16", 1, 2, 0, 1),
+                leg("b", "Round of Sixteen", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+        # League meetings under ESPN's season name, or a
+        # bare matchday, eliminate nobody.
+        for name in ("Regular Season", "Matchday 3", "MD3"):
+            legs = [leg("a", name, 1, 2, 0, 1),
+                    leg("b", name, 2, 1, 1, 0)]
+            self.assertEqual(
+                team_status(_FakeStore(rows, legs), 1)[0],
+                "active", name)
+
 
 if __name__ == "__main__":
     unittest.main()
