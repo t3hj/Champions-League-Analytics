@@ -14,7 +14,7 @@ import math
 import requests
 
 from .http_retry import fetch_json
-from .models import canonical_id
+from .models import canonical_id, plain_number
 
 SITE_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
 # Standings only work on the /apis/v2/ path, not /apis/site/v2/.
@@ -78,13 +78,10 @@ def _whole_number(value):
     """A finite whole number from a feed value, or None. Booleans,
     fractions and infinities are corrupt data, not scores to
     truncate into plausible ones."""
-    if isinstance(value, bool) or value is None:
-        return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    if not math.isfinite(number) or number != int(number):
+    # Plain decimals only: float() read a "1_0" score as a
+    # 10-0 result and an Arabic-digit score as a win.
+    number = plain_number(value)
+    if number is None or number != int(number):
         return None
     return int(number)
 
@@ -246,14 +243,8 @@ def parse_athlete_season_stats(raw):
             # First value wins: a later split category repeating
             # the stat at 0 wiped the season total it followed.
             if key is not None and key not in out:
-                value = stat.get("value")
-                if isinstance(value, bool):
-                    continue
-                try:
-                    number = float(value)
-                except (TypeError, ValueError, OverflowError):
-                    continue
-                if math.isfinite(number) and number >= 0:
+                number = plain_number(stat.get("value"))
+                if number is not None and number >= 0:
                     out[key] = number
     return out
 
