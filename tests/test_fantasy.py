@@ -1094,7 +1094,23 @@ class TestParticleAndYearSpellings(unittest.TestCase):
                           ("La Real", "Real Sociedad"),
                           ("The Celtic Football Club", "Celtic"),
                           ("Stade Brestois", "Brest"),
-                          ("Stade Brestois 29", "Brest")):
+                          ("Stade Brestois 29", "Brest"),
+                          # English/local-city and short
+                          # spellings counted apart from
+                          # their clubs in the cap.
+                          ("Club Bruges", "Club Brugge"),
+                          ("Legia Warszawa", "Legia Warsaw"),
+                          ("Partizan Belgrade", "FK Partizan"),
+                          ("Hamburg", "Hamburger SV"),
+                          ("HSV", "Hamburger SV"),
+                          ("Werder", "Werder Bremen"),
+                          ("Cologne", "1. FC Köln"),
+                          ("Düsseldorf", "Fortuna Düsseldorf"),
+                          ("1860 Munich", "TSV 1860 München"),
+                          ("BMG", "Borussia Mönchengladbach"),
+                          ("S04", "FC Schalke 04"),
+                          ("Hearts", "Heart of Midlothian"),
+                          ("Celtic Glasgow", "Celtic")):
             self.assertEqual(club_key(spellings[0]),
                              club_key(spellings[1]), spellings)
 
