@@ -209,9 +209,41 @@ def _round_name(value):
     # Phase, Matchday 1" counted as a knockout round.
     # Sentence punctuation is spelling too: "Final." read
     # as a two-legged round and its loser stayed active.
+    # A venue suffix is not a second leg either: "Final -
+    # Wembley", "Final (Budapest)", "Final: Wembley
+    # Stadium", "Final 2027 - Budapest" and "Grand Final
+    # at Wembley" all read as two-legged rounds, so the
+    # final loser stayed active. The separator (or the
+    # at/in) is what marks the venue, so it is read before
+    # punctuation is stripped below; a replay/leg/match
+    # tail is not a venue and keeps its own name, and a
+    # quarter/semi-final venue is left alone.
+    raw = str(value).strip()
+    venue = re.search(
+        r"(?i)(?<!quarter[ -])(?<!semi[ -])"
+        r"\b(?:grand\s+)?finals?\b"
+        r"(?:\s+match)?(?:\s+\d{4})?"
+        r"\s*(?:[-–—:,(\[]|\bat\b|\bin\b)\s*"
+        r"(?!\s*(?:replay|leg|match|game|tie|round|stage|"
+        r"group|league|play)\b)"
+        r"[^)\]]*[A-Za-zÀ-ÿ][^)\]]*[)\]]?\s*$", raw)
+    if not venue:
+        # The bare stadium spelling is the same suffix
+        # with no separator: "Final Wembley Stadium" and
+        # "Champions League Final Puskas Arena" read as
+        # two-legged rounds beside the separated forms.
+        venue = re.search(
+            r"(?i)(?<!quarter[ -])(?<!semi[ -])"
+            r"\b(?:grand\s+)?finals?\b"
+            r"(?:\s+match)?(?:\s+\d{4})?"
+            r"\s+(?:[A-Za-zÀ-ÿ'’.-]+\s+){0,3}"
+            r"(?:stadium|arena|park|dome|ground|centre|"
+            r"center)\s*$", raw)
+    if venue:
+        raw = raw[:venue.start()] + "Final"
     name = " ".join(
         re.sub(r"[,()\[\]:.!?]", " ",
-               str(value).replace("-", " ")
+               raw.replace("-", " ")
                .replace("\u2013", " ").replace("\u2014", " "))
         .split()).casefold()
     # The article is not part of the round: "The Final"
