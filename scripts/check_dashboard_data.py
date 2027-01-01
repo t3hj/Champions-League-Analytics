@@ -60,7 +60,8 @@ def _number(value):
     return float(value) if math.isfinite(value) else None
 
 
-def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
+def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72,
+          _current=True):
     """Return (problems, warnings) for an exported payload."""
     now = now or datetime.now(timezone.utc)
     problems = []
@@ -161,7 +162,8 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     xi_players = _rows(xi.get("players"))
     if xi and len(xi_players) != 11:
         problems.append(f"best XI has {len(xi_players)} players, expected 11")
-    if xi_players and xi.get("captain") not in {p.get("player") for p in xi_players}:
+    if xi_players and name_key(xi.get("captain")) not in {
+            name_key(p.get("player")) for p in xi_players}:
         problems.append("best XI captain is not in the XI")
     # The XI must be a legal Fantasy XI, not just eleven names:
     # the builder's no-cap fallback used to publish four players
@@ -193,7 +195,7 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
                 f"best XI has {count} players from "
                 f"{club_labels[key]} (max 3 per club)"
             )
-    formation = str(xi.get("formation") or "")
+    formation = str(xi.get("formation") or "").strip()
     parts = formation.split("-")
     if xi_players and not (len(parts) >= 3
                            and all(p.isdigit() for p in parts)):
@@ -203,6 +205,16 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
         wanted = {"G": 1, "D": int(parts[0]),
                   "M": sum(int(p) for p in parts[1:-1]),
                   "F": int(parts[-1])}
+        # Matching the shape is not being a legal shape:
+        # 2-3-5 and 3-6-1 matched their own counts and
+        # published, though no squad (5D/5M/3F, at least
+        # 3 defenders and 2 midfielders) can field them.
+        if not (3 <= wanted["D"] <= 5 and 2 <= wanted["M"] <= 5
+                and 1 <= wanted["F"] <= 3
+                and wanted["D"] + wanted["M"] + wanted["F"] == 10):
+            problems.append(
+                f"best XI formation {formation} is not a legal "
+                "UCL Fantasy formation")
         got = {}
         for slot in xi_players:
             if slot.get("position"):
@@ -211,30 +223,61 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
             problems.append(
                 f"best XI positions {got} do not match formation {formation}"
             )
+    # The pitch marks the captain from the per-slot flag and
+    # the total line names xi["captain"]: two flagged slots
+    # showed two (C)s for one doubled score, and none showed
+    # a captain the pitch never marked. Only judged when the
+    # export carries flags at all.
+    if xi_players and any("captain" in slot for slot in xi_players):
+        flagged = [slot for slot in xi_players
+                   if slot.get("captain") is True]
+        if len(flagged) != 1 or (
+                xi.get("captain") and flagged and
+                name_key(flagged[0].get("player"))
+                != name_key(xi.get("captain"))):
+            problems.append(
+                "best XI captain flag does not mark exactly "
+                "the named captain")
     # The headline total must be the XI sum plus the captain's
     # extra copy — the comment above always claimed this check.
-    if xi_players and xi.get("total_points") is not None:
+    # Its no-captain twin is displayed beside it and was never
+    # checked: 999 published next to a correct headline total.
+    if xi_players and (xi.get("total_points") is not None
+                       or xi.get("total_points_no_captain") is not None):
         total = _number(xi.get("total_points"))
+        no_captain = _number(xi.get("total_points_no_captain"))
         slot_points = [_number(p.get("expected_points"))
                        for p in xi_players]
         captain_slots = [
             _number(p.get("expected_points")) for p in xi_players
-            if p.get("player") == xi.get("captain")]
-        if total is None or any(v is None for v in slot_points):
+            if name_key(p.get("player"))
+            and name_key(p.get("player")) == name_key(xi.get("captain"))]
+        if (xi.get("total_points") is not None and total is None) \
+                or (xi.get("total_points_no_captain") is not None
+                    and no_captain is None) \
+                or any(v is None for v in slot_points):
             problems.append(
                 "best XI total or expected_points is not a number")
-        elif captain_slots and len(set(captain_slots)) > 1:
-            # Captain is a name in the export; two same-name
-            # slots make the doubled score ambiguous.
-            problems.append(
-                "best XI captain name matches two different scores")
-        elif captain_slots and abs(
-                total - (sum(slot_points) + captain_slots[0])) > 0.05:
-            problems.append(
-                f"best XI total {xi['total_points']} does not match "
-                f"XI sum {round(sum(slot_points), 2)} + captain "
-                f"{captain_slots[0]}"
-            )
+        else:
+            if no_captain is not None and abs(
+                    no_captain - sum(slot_points)) > 0.05:
+                problems.append(
+                    f"best XI total_points_no_captain "
+                    f"{xi['total_points_no_captain']} does not match "
+                    f"XI sum {round(sum(slot_points), 2)}")
+            if total is not None and captain_slots \
+                    and len(set(captain_slots)) > 1:
+                # Captain is a name in the export; two same-name
+                # slots make the doubled score ambiguous.
+                problems.append(
+                    "best XI captain name matches two different scores")
+            elif total is not None and captain_slots and abs(
+                    total - (sum(slot_points) + captain_slots[0])) > 0.05:
+                problems.append(
+                    f"best XI total {xi['total_points']} does not match "
+                    f"XI sum {round(sum(slot_points), 2)} + captain "
+                    f"{captain_slots[0]}"
+                )
     # Every other XI the dashboard can show gets the same
     # legality checks, not just the headline one: a relaxed or
     # over-cap formation XI was publishable while the default
@@ -242,17 +285,17 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
     # the headline and keep only the XI problems.
     by_formation = data.get("xi_by_formation")
     other_xis = [
-        (formation, xi)
+        (formation, xi, True)
         for formation, xi in
         (by_formation.items() if isinstance(by_formation, dict) else [])
     ] + [
-        (f"{upcoming.get('label', 'upcoming')} {formation}", xi)
+        (f"{upcoming.get('label', 'upcoming')} {formation}", xi, False)
         for upcoming in _rows(data.get("upcoming_xi"))
         for formation, xi in (
             upcoming.get("formations").items()
             if isinstance(upcoming.get("formations"), dict) else [])
     ]
-    for label, other in other_xis:
+    for label, other, is_current in other_xis:
         if not other:
             problems.append(f"{label} XI is missing")
             continue
@@ -260,7 +303,8 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
                     upcoming_xi=[], matchday_dates={})
         sub_problems, _ = check(
             copy, now=now, max_age_hours=max_age_hours,
-            injuries_max_age_hours=injuries_max_age_hours)
+            injuries_max_age_hours=injuries_max_age_hours,
+            _current=is_current)
         for problem in sub_problems:
             if "XI" in problem:
                 problems.append(f"{label}: {problem}")
@@ -334,6 +378,26 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
                 if canonical_id(p.get("player_id")) is not None}
     in_pool = {name_key(p.get("player")) for p in players
                if name_key(p.get("player"))}
+    # The pool was the only surface checked: a ruled-out
+    # player could still start in the headline XI or sit in
+    # the swap alternates, one tap from the pitch. A later
+    # matchday's XI is exempt (_current False): today's
+    # ruling-out is flagged there, not applied.
+    alternates = data.get("alternates")
+    alternate_rows = [
+        row for rows in
+        (alternates.values() if isinstance(alternates, dict) else [])
+        for row in _rows(rows)]
+
+    def _ruled_matches(ruled, rows):
+        ruled_id = canonical_id(ruled.get("player_id"))
+        if ruled_id is not None:
+            return any(canonical_id(row.get("player_id")) == ruled_id
+                       for row in rows)
+        return any(name_key(row.get("player"))
+                   and name_key(row.get("player"))
+                   == name_key(ruled.get("player")) for row in rows)
+
     for ruled in _rows(data.get("ruled_out")):
         ruled_id = canonical_id(ruled.get("player_id"))
         still_in = (
@@ -345,6 +409,14 @@ def check(data, now=None, max_age_hours=48, injuries_max_age_hours=72):
                 f"{ruled.get('player')} is ruled out but still "
                 "in the pool"
             )
+        if _current and _ruled_matches(ruled, xi_players):
+            problems.append(
+                f"{ruled.get('player')} is ruled out but still "
+                "in the best XI")
+        if _current and _ruled_matches(ruled, alternate_rows):
+            problems.append(
+                f"{ruled.get('player')} is ruled out but still "
+                "offered as a swap alternate")
 
     injuries_at = _parse_time(data.get("injuries_updated"))
     if injuries_at is None:
