@@ -40,7 +40,7 @@ README for the state shape and the sync plan).
 
 import re
 
-from .models import canonical_id, club_key, name_key
+from .models import canonical_id, club_key, name_key, plain_number
 from .points import canonical_position as _canonical_position
 from .xi import (
     FORMATIONS, canonical_formation,
@@ -84,7 +84,10 @@ def _count(value):
         # 5000-digit string crashes int() on the conversion
         # limit: a corrupt count is None, never a traceback
         # out of transfer_cost/free_transfers/suggest.
-        if text.isdecimal() and len(text) <= 18:
+        # ASCII only: an Arabic-digit "١٠" spent ten
+        # transfers for a 32-point hit no manager took.
+        if text.isascii() and text.isdecimal() \
+                and len(text) <= 18:
             return int(text)
         return None
     return value if isinstance(value, int) and value >= 0 else None
@@ -92,27 +95,9 @@ def _count(value):
 
 def _plain_number(value):
     """A finite float from a number or a plain decimal
-    string, or None. float() alone read "1_0" as a
-    10-point projection and an Arabic-digit string as 9,
-    spellings no feed writes and the dashboard reads as
-    no number at all."""
-    import math
-
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, str):
-        text = value.strip()
-        if not re.fullmatch(
-                r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", text):
-            return None
-        value = float(text)
-    if not isinstance(value, (int, float)):
-        return None
-    try:
-        number = float(value)
-    except OverflowError:
-        return None
-    return number if math.isfinite(number) else None
+    string, or None (models.plain_number, the one reader:
+    float() alone read "1_0" as a 10-point projection)."""
+    return plain_number(value)
 
 
 def _chip(value):
@@ -995,7 +980,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
                     "APPEAL PENDING",
                     "ABSENT FROM TRAINING")) or (
                     re.match(
-                        r"[1-9]\d?\s*(?:%|PERCENT) CHANCE",
+                        r"[1-9][0-9]?\s*(?:%|PERCENT) CHANCE",
                         status) is not None)
 
     def _pool_entry_for(squad_player):
