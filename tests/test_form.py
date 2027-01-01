@@ -208,3 +208,16 @@ class TestCanonicalIdentityRound32(unittest.TestCase):
         self.assertEqual(len(head_to_head(matches, "01", 2.0)), 2)
         self.assertEqual(head_to_head(matches, 1, "01"), [])
         self.assertEqual(last_results(matches, "1", count="9" * 5000), [])
+
+
+class TestExtremeOffsetDates(unittest.TestCase):
+    def test_offset_past_calendar_end_is_unreadable_not_a_crash(self):
+        from ucl.models import utc_date
+        self.assertIsNone(utc_date("9999-12-31T23:59:59-12:00"))
+        self.assertIsNone(utc_date("0001-01-01T00:00+14:00"))
+        matches = [
+            dict(_match("9999-12-31T23:59:59-12:00",
+                        "1", "2", 2, 0), espn_id=None),
+        ]
+        self.assertEqual(form_string(matches, "1"), "W")
+        self.assertEqual(len(head_to_head(matches, "1", "2")), 1)
