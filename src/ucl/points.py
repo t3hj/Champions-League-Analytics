@@ -50,6 +50,49 @@ import math
 GOAL_POINTS = {"F": 4, "M": 5, "D": 6, "G": 6}
 CLEAN_SHEET_POINTS = {"G": 4, "D": 4, "M": 1, "F": 0}
 
+# One alias map for every surface that prices or picks a
+# player. Three hand-copied maps drifted: sided and full
+# spellings (LCB, Left-Back, Holding Midfielder, Inside
+# Forward) priced as no position everywhere, and each
+# round's fix had to land three times. Winger/LW/RW stay
+# unknown: UEFA classifies wingers either way per player.
+POSITION_ALIASES = {
+    "G": "G", "GK": "G", "GOALKEEPER": "G",
+    "GOAL KEEPER": "G", "GOAL-KEEPER": "G", "KEEPER": "G",
+    "D": "D", "DEF": "D", "DF": "D", "DEFENDER": "D",
+    "CB": "D", "LCB": "D", "RCB": "D", "LB": "D", "RB": "D",
+    "LWB": "D", "RWB": "D", "CENTRE-BACK": "D",
+    "CENTRE BACK": "D", "CENTER-BACK": "D",
+    "CENTER BACK": "D", "CENTREBACK": "D",
+    "CENTERBACK": "D", "FULL-BACK": "D", "FULL BACK": "D",
+    "FULLBACK": "D", "WING-BACK": "D", "WING BACK": "D",
+    "WINGBACK": "D", "LEFT-BACK": "D", "LEFT BACK": "D",
+    "RIGHT-BACK": "D", "RIGHT BACK": "D",
+    "LEFT WING-BACK": "D", "RIGHT WING-BACK": "D",
+    "SWEEPER": "D", "LIBERO": "D",
+    "M": "M", "MID": "M", "MF": "M", "MIDFIELDER": "M",
+    "MIDFIELD": "M", "CDM": "M", "DM": "M", "DMF": "M",
+    "CM": "M", "CMF": "M", "CAM": "M", "AM": "M",
+    "AMF": "M", "LM": "M", "RM": "M", "LDM": "M",
+    "RDM": "M", "LCM": "M", "RCM": "M", "LAM": "M",
+    "RAM": "M", "DEFENSIVE MIDFIELDER": "M",
+    "DEFENSIVE MIDFIELD": "M", "ATTACKING MIDFIELDER": "M",
+    "ATTACKING MIDFIELD": "M", "CENTRAL MIDFIELDER": "M",
+    "CENTRAL MIDFIELD": "M", "CENTRE MIDFIELDER": "M",
+    "CENTER MIDFIELDER": "M", "LEFT MIDFIELDER": "M",
+    "RIGHT MIDFIELDER": "M", "WIDE MIDFIELDER": "M",
+    "HOLDING MIDFIELDER": "M",
+    "BOX-TO-BOX MIDFIELDER": "M",
+    "F": "F", "FWD": "F", "FW": "F", "FORWARD": "F",
+    "ST": "F", "CF": "F", "SS": "F", "LST": "F", "RST": "F",
+    "STRIKER": "F", "CENTRE FORWARD": "F",
+    "CENTRE-FORWARD": "F", "CENTER FORWARD": "F",
+    "SECOND STRIKER": "F", "INSIDE FORWARD": "F",
+    "LEFT FORWARD": "F", "RIGHT FORWARD": "F",
+    "TARGET FORWARD": "F", "FALSE NINE": "F",
+}
+
+
 def expected_floor_points(mean_count, per_point):
     """E[floor(X / per_point)] for X ~ Poisson(mean_count).
 
@@ -144,23 +187,7 @@ def fantasy_points(stats, position):
     # "CB" scored no clean-sheet points and a "Striker"
     # no goal points beside their D/F twins. Winger
     # stays unknown (UEFA classifies wingers either way).
-    pos = {"GK": "G", "GOALKEEPER": "G", "GOAL KEEPER": "G",
-           "DEF": "D", "DEFENDER": "D", "CB": "D", "LB": "D",
-           "RB": "D", "LWB": "D", "RWB": "D",
-           "CENTRE-BACK": "D", "CENTRE BACK": "D",
-           "CENTER-BACK": "D", "CENTER BACK": "D",
-           "FULL-BACK": "D", "FULL BACK": "D",
-           "WING-BACK": "D", "WING BACK": "D",
-           "MID": "M", "MIDFIELDER": "M", "CDM": "M",
-           "DM": "M", "CM": "M", "CAM": "M", "AM": "M",
-           "LM": "M", "RM": "M",
-           "DEFENSIVE MIDFIELDER": "M",
-           "ATTACKING MIDFIELDER": "M",
-           "CENTRAL MIDFIELDER": "M",
-           "FWD": "F", "FORWARD": "F", "ST": "F", "CF": "F",
-           "SS": "F", "STRIKER": "F", "CENTRE FORWARD": "F",
-           "CENTRE-FORWARD": "F", "CENTER FORWARD": "F",
-           "SECOND STRIKER": "F"}.get(pos, pos)
+    pos = POSITION_ALIASES.get(pos, pos)
     if not isinstance(stats, dict):
         stats = {}
     # A UCL season is at most 17 matches; a corrupt

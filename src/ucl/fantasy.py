@@ -31,6 +31,7 @@ README for the state shape and the sync plan).
 """
 
 from .models import canonical_id, name_key
+from .points import POSITION_ALIASES as _POSITION_ALIASES
 from .xi import FORMATIONS
 
 SQUAD_COUNTS = {"G": 2, "D": 5, "M": 5, "F": 3}
@@ -43,24 +44,6 @@ CHIPS = ("wildcard", "limitless")
 CHIP_LABELS = {
     "wildcard": "Wildcard",
     "limitless": "Limitless",
-}
-
-
-_POSITION_ALIASES = {
-    "G": "G", "GK": "G", "GOALKEEPER": "G", "GOAL KEEPER": "G",
-    "D": "D", "DEF": "D", "DEFENDER": "D", "CB": "D", "LB": "D",
-    "RB": "D", "LWB": "D", "RWB": "D", "CENTRE-BACK": "D",
-    "CENTRE BACK": "D", "CENTER-BACK": "D", "CENTER BACK": "D",
-    "FULL-BACK": "D", "FULL BACK": "D", "WING-BACK": "D",
-    "WING BACK": "D",
-    "M": "M", "MID": "M", "MIDFIELDER": "M", "CDM": "M",
-    "DM": "M", "CM": "M", "CAM": "M", "AM": "M", "LM": "M",
-    "RM": "M", "DEFENSIVE MIDFIELDER": "M",
-    "ATTACKING MIDFIELDER": "M", "CENTRAL MIDFIELDER": "M",
-    "F": "F", "FWD": "F", "FORWARD": "F", "ST": "F", "CF": "F",
-    "SS": "F", "STRIKER": "F", "CENTRE FORWARD": "F",
-    "CENTRE-FORWARD": "F", "CENTER FORWARD": "F",
-    "SECOND STRIKER": "F",
 }
 
 

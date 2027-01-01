@@ -254,6 +254,22 @@ class TestCorruptCounts(unittest.TestCase):
         self.assertEqual(breakdown["appearances"], 25)
         self.assertLess(total, 1000)
 
+class TestSidedPositionSpellings(unittest.TestCase):
+    def test_sided_and_full_positions_price(self):
+        # LCB/Left-Back/Holding Midfielder/Inside Forward
+        # priced as no position beside their D/M/F twins.
+        stats = {"appearances": 1, "starts": 1, "goals": 1,
+                 "clean_sheets": 1}
+        for position, total in (
+                ("Keeper", 12), ("Left-Back", 12),
+                ("LCB", 12), ("Fullback", 12),
+                ("Holding Midfielder", 8), ("LDM", 8),
+                ("Inside Forward", 6), ("FW", 6),
+                ("Winger", 2)):
+            self.assertEqual(
+                fantasy_points(stats, position)[0], total,
+                position)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -43,7 +43,8 @@ numbers can be argued with.
 import math
 
 from .models import canonical_id, fixture_key, instant
-from .points import CLEAN_SHEET_POINTS, GOAL_POINTS, expected_floor_points
+from .points import (CLEAN_SHEET_POINTS, GOAL_POINTS,
+                     POSITION_ALIASES, expected_floor_points)
 
 # UEFA Fantasy lists three players at a different position from the
 # ESPN pool: Lamine Yamal, Raphinha and Désiré Doué are forwards in
@@ -101,25 +102,7 @@ def uefa_position(player):
     # same positions the squad rules now read; winger
     # stays unknown, as UEFA classifies wingers either
     # way per player.
-    return {"G": "G", "GK": "G", "GOALKEEPER": "G",
-            "GOAL KEEPER": "G",
-            "D": "D", "DEF": "D", "DEFENDER": "D", "CB": "D",
-            "LB": "D", "RB": "D", "LWB": "D", "RWB": "D",
-            "CENTRE-BACK": "D", "CENTRE BACK": "D",
-            "CENTER-BACK": "D", "CENTER BACK": "D",
-            "FULL-BACK": "D", "FULL BACK": "D",
-            "WING-BACK": "D", "WING BACK": "D",
-            "M": "M", "MID": "M", "MIDFIELDER": "M",
-            "CDM": "M", "DM": "M", "CM": "M", "CAM": "M",
-            "AM": "M", "LM": "M", "RM": "M",
-            "DEFENSIVE MIDFIELDER": "M",
-            "ATTACKING MIDFIELDER": "M",
-            "CENTRAL MIDFIELDER": "M",
-            "F": "F", "FWD": "F", "FORWARD": "F",
-            "ST": "F", "CF": "F", "SS": "F", "STRIKER": "F",
-            "CENTRE FORWARD": "F", "CENTRE-FORWARD": "F",
-            "CENTER FORWARD": "F",
-            "SECOND STRIKER": "F"}.get(position)
+    return POSITION_ALIASES.get(position)
 
 
 def _clamp(value, low, high):
