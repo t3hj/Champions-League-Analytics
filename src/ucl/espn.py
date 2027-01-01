@@ -392,6 +392,12 @@ def parse_key_events(summary):
         if event.get("scoringPlay") is True:
             if "own-goal" in str(etype) or "own_goal" in str(etype):
                 continue
+            # A shootout conversion is not a match goal (and
+            # the next taker is not an assister): it credited
+            # goal involvement, and an assist, for a penalty
+            # that scores no fantasy points.
+            if "shootout" in str(etype):
+                continue
             scorer = athlete_at(participants, 0)
             add(scorer, "goal")
             assister = athlete_at(participants, 1)

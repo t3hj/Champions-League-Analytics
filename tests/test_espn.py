@@ -456,3 +456,13 @@ class TestCorruptFeedValues(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestShootoutGoals(unittest.TestCase):
+    def test_shootout_conversion_is_not_goal_involvement(self):
+        event = {"type": {"type": "penalty-shootout-goal"},
+                 "scoringPlay": True,
+                 "participants": [
+                     {"athlete": {"id": 1, "displayName": "A"}},
+                     {"athlete": {"id": 2, "displayName": "B"}}]}
+        self.assertEqual(parse_key_events({"keyEvents": [event]}), [])
