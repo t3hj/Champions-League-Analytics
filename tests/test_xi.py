@@ -1104,6 +1104,18 @@ class TestFormationSpellings(unittest.TestCase):
             formation_counts("451"),
             {"G": 1, "D": 4, "M": 5, "F": 1})
 
+    def test_unknown_formation_and_huge_counts_do_not_crash(self):
+        # formation_counts raised KeyError(None) beside
+        # formation_slots' ValueError, and a huge gameweek
+        # or per-position count crashed float() conversion.
+        from ucl.xi import _whole_gameweek
+
+        with self.assertRaises(ValueError):
+            formation_counts("9-9-9")
+        self.assertIsNone(_whole_gameweek(10 ** 400))
+        self.assertIsNone(_whole_gameweek(-(10 ** 400)))
+        self.assertEqual(_whole_gameweek(2.0), 2)
+
 
 class TestFixtureShape(unittest.TestCase):
     def test_text_fixture_is_no_fixture(self):
