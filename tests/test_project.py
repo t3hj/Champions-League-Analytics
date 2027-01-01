@@ -867,7 +867,7 @@ class TestRound21FlooredMixture(unittest.TestCase):
 
 class TestRound21FutureBan(unittest.TestCase):
     def test_one_yellow_from_a_ban_discounts_later_matchdays(self):
-        # Two yellows: one more next matchday and he misses
+        # Three yellows: one more next matchday and he misses
         # the one after. The future XI priced him as certain.
         import tempfile
 
@@ -877,7 +877,7 @@ class TestRound21FutureBan(unittest.TestCase):
             store = Store(str(Path(tmp) / "t.db"))
             _seed(store)
             stats = dict(store.player_stats("231388"))
-            stats["yellow_cards"] = 2
+            stats["yellow_cards"] = 3
             store.upsert_player_stats("231388", stats)
 
             def mbappe(**kwargs):

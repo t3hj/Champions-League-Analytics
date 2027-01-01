@@ -162,9 +162,13 @@ class TestScout(unittest.TestCase):
         self.assertEqual(label, "HIGH")
 
     def test_discipline_two_yellows(self):
+        # 2026/27: the ban lands at four yellows, so two is
+        # two away — the old three-yellow rule flagged him
+        # one away (and banned him a yellow early).
         disc = discipline(self.store, "555")
         self.assertEqual(disc["yellow_cards"], 2)
-        self.assertIn("one away from a one-match ban", disc["risk"])
+        self.assertIn("2 away from a ban", disc["risk"])
+        self.assertFalse(disc["ban_risk"])
         self.assertTrue(disc["suspended"])  # red in the latest match
 
     def test_discipline_red_date_only_still_suspends(self):
@@ -194,12 +198,13 @@ class TestScout(unittest.TestCase):
              "clean_sheets": 0, "yellow_cards": 1, "red_cards": 0},
         )
         disc = discipline(self.store, "999")
-        self.assertEqual(disc["risk"], "1 yellow — 2 away from a ban")
+        self.assertEqual(disc["risk"], "1 yellow — 3 away from a ban")
 
     def test_discipline_ban_risk_only_one_away(self):
-        # 2 yellows is one away from a ban; 3 means the ban was
-        # triggered (and, once a match has passed, served) and
-        # the next is two away — the dashboard flagged both.
+        # 2026/27 thresholds are 4, 6, 8, ...: 3 yellows is
+        # one away from a ban; 4 means the ban was triggered
+        # (and, once a match has passed, served) and the next
+        # is two away — the old 3/5/7 rule inverted both.
         def set_yellows(n):
             self.store.upsert_player_stats(
                 "999",
@@ -207,33 +212,76 @@ class TestScout(unittest.TestCase):
                  "minutes": 60, "starts": 0, "recoveries": 1,
                  "clean_sheets": 0, "yellow_cards": n,
                  "red_cards": 0})
-        set_yellows(2)
-        self.assertTrue(discipline(self.store, "999")["ban_risk"])
         set_yellows(3)
         disc = discipline(self.store, "999")
-        self.assertFalse(disc["ban_risk"])
+        self.assertTrue(disc["ban_risk"])
+        self.assertIn("one away from a one-match ban", disc["risk"])
         set_yellows(4)
+        disc = discipline(self.store, "999")
+        self.assertFalse(disc["ban_risk"])
+        self.assertIn("a one-match ban was due at 4", disc["risk"])
+        set_yellows(5)
         self.assertTrue(discipline(self.store, "999")["ban_risk"])
-        # The thresholds do not stop at 11: 12 is one away from
-        # the 13th-yellow ban, and 13 is a ban due, not two away.
-        set_yellows(12)
+        # The thresholds do not stop at 10: 11 is one away
+        # from the 12th-yellow ban, and 12 is a ban due.
+        set_yellows(11)
         disc = discipline(self.store, "999")
         self.assertTrue(disc["ban_risk"])
         self.assertIn("1 away", disc["risk"])
-        set_yellows(13)
+        set_yellows(12)
         disc = discipline(self.store, "999")
         self.assertFalse(disc["ban_risk"])
-        self.assertIn("a one-match ban was due at 13", disc["risk"])
+        self.assertIn("a one-match ban was due at 12", disc["risk"])
+
+    def test_discipline_yellows_expire_after_quarter_finals(self):
+        # All yellows expire on completion of the
+        # quarter-finals: 3 yellows is no longer one away
+        # from a ban in the semi-finals, but a threshold
+        # reached in the last quarter-final still suspends
+        # for the semi-final first leg.
+        self.store.upsert_matches([
+            {"espn_id": f"qf{i}", "league": "uefa.champions",
+             "date": "2027-04-14T20:00Z", "home_id": "86",
+             "home_name": "Real Madrid", "home_score": 1,
+             "away_id": "148", "away_name": "PSV Eindhoven",
+             "away_score": 0, "state": "post",
+             "round": "Quarter-finals"} for i in range(8)])
+        self.store.upsert_player_stats(
+            "999",
+            {"goals": 0, "assists": 0, "appearances": 12,
+             "minutes": 900, "starts": 10, "recoveries": 1,
+             "clean_sheets": 0, "yellow_cards": 3,
+             "red_cards": 0})
+        disc = discipline(self.store, "999")
+        self.assertFalse(disc["ban_risk"])
+        self.assertFalse(disc["suspended"])
+        self.assertIn("expired after the quarter-finals",
+                      disc["risk"])
+        # Fourth yellow in the team's latest match (the
+        # quarter-final): the pending ban carries forward.
+        self.store.upsert_player_stats(
+            "999",
+            {"goals": 0, "assists": 0, "appearances": 12,
+             "minutes": 900, "starts": 10, "recoveries": 1,
+             "clean_sheets": 0, "yellow_cards": 4,
+             "red_cards": 0})
+        for i in range(4):
+            self.store.record_player_event(
+                "999", f"qf{i}", "2027-04-14T20:00Z", "yellow")
+        self.store.commit()
+        disc = discipline(self.store, "999")
+        self.assertTrue(disc["suspended"])
+        self.assertIn("suspended for the next match", disc["risk"])
 
     def test_discipline_unconfirmed_ban_is_flagged(self):
-        # Three yellows and a red, but no event records to
+        # Four yellows and a red, but no event records to
         # date them: neither ban can be called served, and
         # the red must not hide behind "no yellows yet".
         self.store.upsert_player_stats(
             "999",
             {"goals": 0, "assists": 0, "appearances": 4,
              "minutes": 60, "starts": 0, "recoveries": 1,
-             "clean_sheets": 0, "yellow_cards": 3,
+             "clean_sheets": 0, "yellow_cards": 4,
              "red_cards": 1})
         disc = discipline(self.store, "999")
         self.assertFalse(disc["suspended"])
@@ -272,19 +320,19 @@ class TestScout(unittest.TestCase):
         self.assertIn("sent off", detail)
 
     def test_yellow_ban_is_not_reported_as_a_sending_off(self):
-        # 3 yellows, the third in the team's latest match: a
+        # 4 yellows, the fourth in the team's latest match: a
         # yellow-card ban. Availability called it a sending-off.
         self.store.upsert_player_stats(
             "231388",
             {"goals": 0, "assists": 0, "appearances": 4,
              "minutes": 300, "starts": 4, "recoveries": 5,
-             "clean_sheets": 1, "yellow_cards": 3, "red_cards": 0})
+             "clean_sheets": 1, "yellow_cards": 4, "red_cards": 0})
         self.store.record_player_event(
             "231388", "m3", "2026-11-24T20:00Z", "yellow")
         self.store.commit()
         status, detail = availability(self.store, "231388")
         self.assertEqual(status, "SUSPENDED")
-        self.assertIn("3 yellows", detail)
+        self.assertIn("4 yellows", detail)
         self.assertNotIn("sent off", detail)
 
     def test_corrupt_card_counts_do_not_crash(self):

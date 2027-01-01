@@ -11,19 +11,44 @@ instead of guessing.
 from .espn import ALL_COMPETITIONS, UCL
 from .models import canonical_id
 
-# UEFA rule: a player is suspended for one match after 3 yellow
-# cards in the competition, then after every 2nd yellow after that
-# (5th, 7th, ...). The thresholds do not stop at 11: a fixed tuple
-# read 12 yellows as two away from a ban (the 13th triggers one)
-# and 13 as no ban due at all.
+# UEFA rule from 2026/27 (Regulations Article 63.02): as from
+# the league phase a player is suspended for one match after
+# four yellow cards that did not result in a red, then after
+# every subsequent even-numbered yellow (6th, 8th, ...). This
+# replaced the old three-then-odd thresholds, which suspended
+# every player on 3, 5 or 7 yellows a match early and read a
+# player on 3 as already banned instead of one away. All
+# yellow cards expire on completion of the quarter-finals
+# (63.04) — a pending suspension from a threshold reached in
+# the quarter-finals still applies, but no new accumulation
+# ban can follow: at most three matches (semi-final legs and
+# final) remain, short of the four-yellow threshold.
 def _is_ban_threshold(yellows):
-    return yellows >= 3 and yellows % 2 == 1
+    return yellows >= 4 and yellows % 2 == 0
 
 
 def _next_ban(yellows):
-    if yellows < 3:
-        return 3
-    return yellows + 2 if yellows % 2 == 1 else yellows + 1
+    if yellows < 4:
+        return 4
+    return yellows + 2 if yellows % 2 == 0 else yellows + 1
+
+
+def _quarter_finals_complete(store):
+    """Whether the quarter-finals are finished, so accumulated
+    yellows have expired. Eight finished quarter-final matches
+    (four two-legged ties), or any finished semi-final/final,
+    prove it; anything less proves nothing."""
+    from .elimination import _round_name
+
+    try:
+        rows = store.conn.execute(
+            "SELECT round FROM matches WHERE league = ? "
+            "AND state = 'post'", (UCL,)).fetchall()
+    except Exception:  # noqa: BLE001 - no matches table, no expiry
+        return False
+    rounds = [_round_name(row[0]) for row in rows]
+    return (rounds.count("quarter-final") >= 8
+            or "semi-final" in rounds or "final" in rounds)
 
 COMBINED_KEYS = (
     "appearances",
@@ -170,8 +195,8 @@ def discipline(store, espn_id):
             f"{yellows} yellows — a one-match ban was due at {yellows}; "
             "check the team sheet for whether it has been served"
         )
-    elif yellows == 2:
-        risk = "2 yellows — one away from a one-match ban"
+    elif yellows == 3:
+        risk = "3 yellows — one away from a one-match ban"
     elif yellows > 0:
         next_ban = _next_ban(yellows)
         noun = "yellow" if yellows == 1 else "yellows"
@@ -244,6 +269,22 @@ def discipline(store, espn_id):
                 # how close the player is to the next ban.
                 risk = ("sent off in the last UCL match — suspended "
                         f"for the next match; {risk}")
+    # Yellows expire on completion of the quarter-finals: a
+    # player on 3 (or 5) yellows was flagged one away from a
+    # ban through the semi-finals and final, when no
+    # accumulation ban can follow — at most three matches
+    # remain, short of the four-yellow threshold. A pending
+    # suspension from a threshold reached in the
+    # quarter-finals still applies, so a suspended player
+    # keeps that line, and an undated threshold tally stays
+    # unconfirmed below rather than expiring on a guess.
+    yellows_expired = _quarter_finals_complete(store)
+    if yellows_expired and not suspended and yellows and not (
+            _is_ban_threshold(yellows)
+            and not yellow_ban_determined):
+        risk = (
+            f"{yellows} yellows — expired after the "
+            "quarter-finals; no yellow-card ban can follow")
     # A threshold tally (or a red) with no event record to
     # date it is not a clean bill: the ban may be due next
     # match or already served, and the data cannot say. The
@@ -265,11 +306,15 @@ def discipline(store, espn_id):
         "red_cards": reds,
         "risk": risk,
         "suspended": suspended,
-        # One yellow from the next threshold. The dashboard used
-        # yellows >= 2, which flagged a player on 3 or 5 yellows
-        # (ban just served, two away from the next) as BAN RISK.
+        # One yellow from the next threshold, and the
+        # quarter-finals not yet complete (after them the
+        # tally has expired and no accumulation ban can
+        # follow). The dashboard used yellows >= 2, which
+        # flagged a player on 4 or 6 yellows (ban just
+        # served, two away from the next) as BAN RISK.
         "ban_risk": bool(
-            not suspended and _is_ban_threshold(yellows + 1)),
+            not suspended and not yellows_expired
+            and _is_ban_threshold(yellows + 1)),
         "ban_unconfirmed": ban_unconfirmed,
     }
 
