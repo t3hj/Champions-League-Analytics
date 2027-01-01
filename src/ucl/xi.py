@@ -322,7 +322,12 @@ def _pick_reason(store, entry):
     player = entry.get("player") if isinstance(
         entry.get("player"), dict) else {}
     stats = entry["stats"] if isinstance(entry.get("stats"), dict) else {}
+    # A fixture spelled as text ("Tue vs B") in a handed-in
+    # ranked list crashed the reason on fixture.get; it is
+    # no fixture, as picks.watch_list already reads it.
     fixture = entry.get("fixture")
+    if not isinstance(fixture, dict):
+        fixture = None
     parts = []
 
     def _count(key):
@@ -414,7 +419,7 @@ def _captains_by_day(cluster, chosen):
     best = {"tue": None, "wed": None}
     for choice in chosen:
         fixture = choice["entry"].get("fixture")
-        if fixture is None:
+        if not isinstance(fixture, dict):
             continue
         # The actual weekday, not the cluster's first date: a
         # Wednesday-only (or opening Thursday) matchday labelled

@@ -169,8 +169,14 @@ def build_payload(store):
         score, the expected-points breakdown, discipline flags and,
         for goalkeepers and defenders, the clean-sheet
         probability."""
-        fixture = entry.get("fixture") or {}
-        breakdown = entry.get("breakdown") or {}
+        # A fixture/breakdown spelled as text crashed the
+        # export on .get; neither is usable data.
+        fixture = entry.get("fixture")
+        if not isinstance(fixture, dict):
+            fixture = {}
+        breakdown = entry.get("breakdown")
+        if not isinstance(breakdown, dict):
+            breakdown = {}
         pos = (entry["player"].get("position") or "").upper()
         next_fx = (fixtures_map.get(entry["team_name"]) or [None])[0]
         cs_prob = None
