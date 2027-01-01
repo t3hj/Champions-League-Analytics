@@ -1358,9 +1358,19 @@ class TestStageRulesRound61(unittest.TestCase):
         # None was "not in (1, 9, 11)", so a corrupt or
         # missing matchday offered a chip UEFA may bar.
         for matchday in (None, "x", 0, 18, 2.5, True,
-                         float("nan")):
+                         float("nan"), 10 ** 400):
             self.assertFalse(chip_allowed("wildcard", matchday))
             self.assertFalse(chip_allowed("limitless", matchday))
+
+    def test_huge_matchday_reads_unknown_not_a_crash(self):
+        # float(10**400) raised OverflowError in the chip,
+        # cap and publish-guard matchday checks.
+        from ucl.fantasy import chip_allowed
+        from ucl.xi import max_per_club_for_matchday
+
+        self.assertFalse(chip_allowed("wildcard", 10 ** 400))
+        self.assertEqual(max_per_club_for_matchday(10 ** 400), 3)
+        self.assertEqual(free_transfers(None, matchday=10 ** 400), 2)
 
 
 class DottedInitialIdentityTest(unittest.TestCase):
