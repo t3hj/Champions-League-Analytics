@@ -184,6 +184,14 @@ _ROUND_ALIASES = {
     "group": "group stage",
     "final match": "final",
     "grand final match": "final",
+    # UEFA's own name for the round is the knockout
+    # phase play-offs: one leg under that name and the
+    # other as plain play-offs split the tie, so the
+    # loser stayed active.
+    "knockout phase play offs": "play-offs",
+    "knockout phase play off": "play-offs",
+    "knockout phase playoffs": "play-offs",
+    "knockout phase playoff": "play-offs",
 }
 
 
