@@ -1078,7 +1078,19 @@ function posKey(value) {
     "FALSE NINE": "F", "DEEP LYING FORWARD": "F",
     "WITHDRAWN STRIKER": "F", "LEFT STRIKER": "F",
     "RIGHT STRIKER": "F", "CENTRE STRIKER": "F",
-    "CENTER STRIKER": "F"
+    "CENTER STRIKER": "F",
+    "SHOT STOPPER": "G", "CENTRAL DEFENDER": "D", "CENTRE DEFENDER": "D",
+    "CENTER DEFENDER": "D", "LEFT DEFENDER": "D", "RIGHT DEFENDER": "D",
+    "WIDE DEFENDER": "D", "CENTRAL BACK": "D", "CCB": "D",
+    "INVERTED FULL BACK": "D", "INVERTED FULLBACK": "D", "ATTACKING FULL BACK": "D",
+    "ATTACKING FULLBACK": "D", "DEEP LYING PLAYMAKER": "M", "ADVANCED PLAYMAKER": "M",
+    "BALL WINNING MIDFIELDER": "M", "BOX TO BOX MIDFIELD": "M", "LEFT CENTRAL MIDFIELDER": "M",
+    "RIGHT CENTRAL MIDFIELDER": "M", "LEFT DEFENSIVE MIDFIELD": "M", "RIGHT DEFENSIVE MIDFIELD": "M",
+    "LEFT ATTACKING MIDFIELD": "M", "RIGHT ATTACKING MIDFIELD": "M", "SHADOW STRIKER": "F",
+    "FALSE 9": "F", "WIDE FORWARD": "F", "WIDE STRIKER": "F",
+    "SECOND FORWARD": "F", "SUPPORT STRIKER": "F", "WITHDRAWN FORWARD": "F",
+    "DEEP FORWARD": "F", "ADVANCED FORWARD": "F", "COMPLETE FORWARD": "F",
+    "PRESSING FORWARD": "F", "TARGET STRIKER": "F", "LONE STRIKER": "F"
   };
   /* Combined and parenthetical labels ("LB/LWB",
      "GK (Goalkeeper)") are that position only when
@@ -1090,7 +1102,10 @@ function posKey(value) {
   var found = parts.map(function (part) {
     var key = part.trim().toUpperCase().replace(/[-_]+/g, " ")
       .replace(/\./g, "").replace(/\s+/g, " ")
-      .replace(/^[:\s]+|[:\s]+$/g, "");
+      .replace(/^[:\s]+|[:\s]+$/g, "")
+      .split(" ").filter(function (word) {
+        return word !== "SIDED";
+      }).join(" ");
     return aliases[key] || "";
   });
   return found.every(function (pos) {

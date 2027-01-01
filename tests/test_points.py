@@ -297,6 +297,15 @@ class TestPositionSpellingNormalisation(unittest.TestCase):
                 ("Defensive Mid", 8), ("Attacking Mid", 8),
                 ("Left Mid", 8), ("Holding Mid", 8),
                 ("GKP", 12), ("WB", 12),
+                ("Central Defender", 12), ("Wide Defender", 12),
+                ("Inverted Full Back", 12), ("CCB", 12),
+                ("Right-sided Centre Back", 12),
+                ("Left-sided Midfielder", 8),
+                ("Deep-Lying Playmaker", 8),
+                ("Ball-Winning Midfielder", 8),
+                ("Box-to-Box Midfield", 8),
+                ("Shadow Striker", 6), ("False 9", 6),
+                ("Wide Forward", 6), ("Shot Stopper", 12),
                 ("GK (ST)", 2)):
             self.assertEqual(
                 fantasy_points(stats, position)[0], total,

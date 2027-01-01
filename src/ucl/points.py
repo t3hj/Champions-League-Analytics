@@ -135,6 +135,24 @@ POSITION_ALIASES = {
     # "GKP" keeper and a "WB" wing-back priced as no
     # position beside their long twins.
     "GKP": "G", "WB": "D",
+    # Role spellings beside those: a Central Defender, an
+    # Inverted Full Back, a Deep-Lying Playmaker, a
+    # Ball-Winning Midfielder, a Shadow Striker and a
+    # Wide Forward all priced as no position beside their
+    # Centre-Back/Full-Back/Holding-Midfielder/Striker
+    # twins. Winger stays unknown, as above.
+    "SHOT STOPPER": "G", "CENTRAL DEFENDER": "D", "CENTRE DEFENDER": "D",
+    "CENTER DEFENDER": "D", "LEFT DEFENDER": "D", "RIGHT DEFENDER": "D",
+    "WIDE DEFENDER": "D", "CENTRAL BACK": "D", "CCB": "D",
+    "INVERTED FULL BACK": "D", "INVERTED FULLBACK": "D", "ATTACKING FULL BACK": "D",
+    "ATTACKING FULLBACK": "D", "DEEP LYING PLAYMAKER": "M", "ADVANCED PLAYMAKER": "M",
+    "BALL WINNING MIDFIELDER": "M", "BOX TO BOX MIDFIELD": "M", "LEFT CENTRAL MIDFIELDER": "M",
+    "RIGHT CENTRAL MIDFIELDER": "M", "LEFT DEFENSIVE MIDFIELD": "M", "RIGHT DEFENSIVE MIDFIELD": "M",
+    "LEFT ATTACKING MIDFIELD": "M", "RIGHT ATTACKING MIDFIELD": "M", "SHADOW STRIKER": "F",
+    "FALSE 9": "F", "WIDE FORWARD": "F", "WIDE STRIKER": "F",
+    "SECOND FORWARD": "F", "SUPPORT STRIKER": "F", "WITHDRAWN FORWARD": "F",
+    "DEEP FORWARD": "F", "ADVANCED FORWARD": "F", "COMPLETE FORWARD": "F",
+    "PRESSING FORWARD": "F", "TARGET STRIKER": "F", "LONE STRIKER": "F",
 }
 
 
@@ -146,7 +164,10 @@ def _position_key(value):
     text = value.strip().upper().strip("()[]:")
     text = re.sub(r"[-_\u2010-\u2014]+", " ", text)
     text = text.replace(".", "")
-    return " ".join(text.split())
+    # "Right-sided Centre Back" is a Right Centre Back:
+    # sided is spelling, not a different position.
+    return " ".join(word for word in text.split()
+                    if word != "SIDED")
 
 
 _POSITION_LOOKUP = {
