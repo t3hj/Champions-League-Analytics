@@ -35,8 +35,11 @@ def _number(value, low=0, high=None):
         value = value.strip()
         # Same corrupt-count shapes as fantasy._count:
         # "²" isdigit() but not int()-able, and a huge
-        # digit string crashes int() on its limit.
-        if not value.lstrip("-").isdecimal() or len(value) > 19:
+        # digit string crashes int() on its limit. ASCII
+        # only: an Arabic-digit rank read as first place.
+        if not value.isascii() \
+                or not value.lstrip("-").isdecimal() \
+                or len(value) > 19:
             return None
         value = int(value)
     if isinstance(value, float):
