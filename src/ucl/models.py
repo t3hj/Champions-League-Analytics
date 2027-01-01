@@ -104,6 +104,12 @@ def name_key(value):
     value = re.sub(
         r"\b(De|Di|Da|Do|Dos|Das|Van|Von|Der|Den|Ten|Le|La|"
         r"El|Al|Bin|Ibn|Mc|St)([A-Z][a-z])", r"\1 \2", value)
+    # An acronym glued to the word after it is the same
+    # eaten space: "FCPorto", "SLBenfica" and "RBLeipzig"
+    # counted apart from "FC Porto" and the rest, so a
+    # fourth player from the club passed the cap. Two
+    # capitals at least, so "VfL" is never split.
+    value = re.sub(r"\b([A-Z]{2,})([A-Z][a-z])", r"\1 \2", value)
     folded = "".join(
         _NAME_FOLDS.get(char, char)
         for char in value.lower().replace("\u00b4", ""))
