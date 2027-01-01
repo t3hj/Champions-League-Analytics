@@ -156,6 +156,14 @@ _ROUND_ALIASES = {
     "1/2 finals": "semi-final",
     "1/2 final": "semi-final",
     "playoff round": "play-offs",
+    # The singular knockout spelling split a tie from its
+    # plural other leg ("Knockout play-offs" / "Knockout
+    # play-off"), and RO16 from "Round of 16".
+    "knockout play off": "play-offs",
+    "knockout playoff": "play-offs",
+    "knockout playoff round": "play-offs",
+    "round of 16 play off": "play-offs",
+    "ro16": "round of 16",
 }
 
 
@@ -196,6 +204,13 @@ def _round_name(value):
         r"\s*[:\-]?\s+", "", name)
     if re.fullmatch(r"(?:matchday|md)\s*\d+", name):
         name = "league phase"
+    # A year before the competition name ("2027 UEFA
+    # Champions League Final") hid the prefix below, so the
+    # final read as a two-legged round and its loser stayed
+    # active beside "UEFA Champions League Final 2027".
+    name = re.sub(
+        r"^\d{4}\s+(?=(?:uefa|champions|european|ucl)\b)",
+        "", name)
     for prefix in ("uefa champions league ",
                    "champions league ", "european cup ",
                    "ucl ", "uefa "):
