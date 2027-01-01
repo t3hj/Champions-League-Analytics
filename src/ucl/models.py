@@ -264,6 +264,25 @@ _CLUB_ALIASES = {
     "leeds": "leeds united",
     # "Stade Brestois" counted apart from "Brest".
     "stade brestois": "brest", "stade brestois 29": "brest",
+    # The English/local-city and short spellings beside
+    # those: "Club Bruges", "Legia Warszawa", "Partizan
+    # Belgrade", "Hamburg"/"HSV", a bare "Werder",
+    # "Cologne", a bare "Düsseldorf", "1860 Munich"
+    # beside "TSV 1860 München", "BMG", "S04", "Hearts"
+    # and "Celtic Glasgow" each counted apart from the
+    # club, so a fourth player from it passed the cap.
+    "bruges": "brugge",
+    "legia warszawa": "legia warsaw",
+    "partizan belgrade": "partizan",
+    "hamburg": "hamburger", "hsv": "hamburger",
+    "werder": "werder bremen",
+    "cologne": "koln",
+    "dusseldorf": "fortuna dusseldorf",
+    "munchen": "munich",
+    "bmg": "borussia monchengladbach",
+    "s04": "schalke",
+    "hearts": "heart of midlothian",
+    "celtic glasgow": "celtic",
     "sassuolo": "sassuolo",
     "lens": "lens",
     "nice": "nice",
