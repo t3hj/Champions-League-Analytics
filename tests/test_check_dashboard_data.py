@@ -244,5 +244,64 @@ class TestCorruptSeededExport(unittest.TestCase):
         self.assertTrue(any("still in the pool" in p
                             for p in problems))
 
+    def test_illegal_formation_shape_fails(self):
+        # 2-3-5 and 3-6-1 match their own position counts, so
+        # the counts check waved them through, though no
+        # 5D/5M/3F squad can field either.
+        for formation, positions in (
+                ("2-3-5", ["G"] + ["D"] * 2 + ["M"] * 3 + ["F"] * 5),
+                ("3-6-1", ["G"] + ["D"] * 3 + ["M"] * 6 + ["F"])):
+            players = _xi_players()
+            for slot, pos in zip(players, positions):
+                slot["position"] = pos
+            xi = {"formation": formation, "captain": "Fit Player",
+                  "players": players}
+            problems, _ = check(_payload(xi=xi), now=NOW)
+            self.assertTrue(any("not a legal" in p
+                                for p in problems), formation)
+
+    def test_captain_flag_and_no_captain_total_are_checked(self):
+        players = _xi_players()
+        for slot in players:
+            slot["captain"] = slot["player"] == "Fit Player"
+        players[0]["captain"] = True
+        xi = {"formation": "4-3-3", "captain": "Fit Player",
+              "players": players, "total_points": 16.0,
+              "total_points_no_captain": 999.0}
+        problems, _ = check(_payload(xi=xi), now=NOW)
+        self.assertTrue(any("captain flag" in p for p in problems))
+        self.assertTrue(any("total_points_no_captain" in p
+                            for p in problems))
+
+    def test_ruled_out_player_in_xi_or_alternates_fails(self):
+        # The pool was the only surface checked: a ruled-out
+        # starter, or one offered as a swap alternate, passed.
+        payload = _payload(
+            players=[{"player": "Other", "player_id": "9",
+                      "expected_points": 5.0}],
+            ruled_out=[{"player": "Fit Player", "player_id": "110"}],
+            alternates={"F": [{"player": "Fit Player",
+                               "player_id": "110",
+                               "expected_points": 9.0}]})
+        problems, _ = check(payload, now=NOW)
+        self.assertTrue(any("in the best XI" in p for p in problems))
+        self.assertTrue(any("swap alternate" in p for p in problems))
+        # A later matchday's XI may still carry him, flagged
+        # as currently out rather than applied to that week.
+        upcoming = {"label": "Matchday 9", "formations": {
+            "4-3-3": {"formation": "4-3-3", "captain": "Fit Player",
+                      "players": _xi_players()}}}
+        payload = _payload(
+            players=[{"player": "Other", "player_id": "9",
+                      "expected_points": 5.0}],
+            ruled_out=[{"player": "Fit Player", "player_id": "110"}],
+            upcoming_xi=[upcoming])
+        problems, _ = check(payload, now=NOW)
+        # Once, for the headline XI; the upcoming copy of the
+        # same XI must not add a second ruling-out problem.
+        self.assertEqual(
+            sum("ruled out" in p and "best XI" in p
+                for p in problems), 1)
+
 if __name__ == "__main__":
     unittest.main()
