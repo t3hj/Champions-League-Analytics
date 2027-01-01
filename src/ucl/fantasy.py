@@ -524,18 +524,63 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         return not (squad_team and entry_team
                     and squad_team != entry_team)
 
+    def _status_norm(entry):
+        status = entry.get("injury_status")
+        if not isinstance(status, str):
+            return ""
+        return " ".join(status.strip().upper()
+                        .replace("-", " ").replace("_", " ")
+                        .strip("().[]:").split())
+
     def _ruled_out(entry):
         disc = entry.get("discipline")
-        status = entry.get("injury_status")
+        status = _status_norm(entry)
         # Lowercase "out" was suggested as the upgrade, and a
         # suspended flag of "false" (text) ruled a fit player
-        # out by truthiness.
-        return (
-            (isinstance(status, str)
-             and status.strip().upper() in ("OUT", "SUSPENDED"))
-            or (isinstance(disc, dict)
-                and disc.get("suspended") is True)
-        )
+        # out by truthiness. The spelled-out forms were
+        # suggested too: "injured", "Out injured",
+        # "Suspended (1 match)", "banned", "unavailable" and
+        # "not in squad" are the same ruling-out as OUT /
+        # SUSPENDED, while a recovered/not-injured spelling
+        # is the opposite and stays suggestible.
+        if status.startswith(("NOT INJURED", "NOT SUSPENDED",
+                              "RECOVERED", "BACK FROM",
+                              "AVAILABLE", "FIT", "NO INJURY",
+                              "INJURY FREE")):
+            ruled = False
+        else:
+            ruled = status in (
+                "OUT", "SUSPENDED", "SUSPENSION", "BANNED",
+                "BAN", "INJURED", "INJURY", "RULED OUT",
+                "SIDELINED", "UNAVAILABLE", "NOT AVAILABLE",
+                "NOT IN SQUAD", "NOT IN THE SQUAD",
+                "INELIGIBLE", "NOT ELIGIBLE", "CUP TIED",
+                "ON LOAN", "LEFT CLUB", "LEFT THE CLUB",
+                "RELEASED", "RED CARD", "ILL", "SICK",
+                "ABSENT", "MISSING", "NOT REGISTERED",
+                "UNREGISTERED") or status.startswith((
+                    "OUT ", "SUSPENDED ", "BANNED ",
+                    "RULED OUT ", "INJURED "))
+        if ruled:
+            return True
+        if isinstance(disc, dict):
+            for key in ("suspended", "banned", "suspension"):
+                flag = disc.get(key)
+                if flag is True or flag == 1 or (
+                        isinstance(flag, str)
+                        and flag.strip().lower()
+                        in ("true", "yes")):
+                    return True
+        return False
+
+    def _is_doubt(entry):
+        # "questionable" and a "fitness test" were suggested
+        # unflagged beside DOUBT/DOUBTFUL.
+        return _status_norm(entry) in (
+            "DOUBT", "DOUBTFUL", "QUESTIONABLE",
+            "FITNESS TEST", "LATE FITNESS TEST", "KNOCK",
+            "UNCERTAIN", "50/50", "50 50",
+            "SELECTION DOUBT", "INJURY DOUBT")
 
     def _pool_entry_for(squad_player):
         # Best row per player, not the first: a duplicated
@@ -843,10 +888,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                 "in_team": best.get("team"),
                 # Lowercase "doubt" was suggested unflagged,
                 # while the ruled-out check above normalises.
-                "in_doubt": (
-                    isinstance(best.get("injury_status"), str)
-                    and best["injury_status"].strip().upper()
-                    in ("DOUBT", "DOUBTFUL")),
+                "in_doubt": _is_doubt(best),
                 "baseline_points": baseline,
                 "bench_alternative": bench_name,
                 "captain_gain": round(captain_gain, 2),

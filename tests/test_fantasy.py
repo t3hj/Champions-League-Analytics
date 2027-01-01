@@ -209,6 +209,48 @@ class TestSuggestions(unittest.TestCase):
         self.assertEqual(out[0]["in"], "FW Star")
         self.assertTrue(out[0]["in_doubt"])
 
+    def test_ruled_out_spellings_never_suggested(self):
+        # "injured"/"banned"/"unavailable" and friends were
+        # suggested as the upgrade beside OUT/SUSPENDED;
+        # recovered spellings stay suggestible and a
+        # questionable signing is flagged as a doubt.
+        squad = [{"name": "FW One", "position": "F",
+                  "team": "Arsenal"}]
+        base = [{"player": "FW One", "position": "F",
+                 "team": "Arsenal", "expected_points": 2.0}]
+        for status in ("injured", "Out injured",
+                       "Suspended (1 match)", "banned",
+                       "unavailable", "not in squad",
+                       "ruled out", "OUT - hamstring",
+                       "suspension", "red card",
+                       "ineligible", "on loan"):
+            pool = base + [{"player": "Star", "position": "F",
+                            "team": "Chelsea",
+                            "expected_points": 9.0,
+                            "injury_status": status}]
+            self.assertEqual(
+                suggest_transfers(squad, pool, ["FW One"]),
+                [], status)
+        for disc in ({"suspended": "true"}, {"banned": True}):
+            pool = base + [{"player": "Star", "position": "F",
+                            "team": "Chelsea",
+                            "expected_points": 9.0,
+                            "discipline": disc}]
+            self.assertEqual(
+                suggest_transfers(squad, pool, ["FW One"]),
+                [], disc)
+        for status, doubt in (("recovered from injury", False),
+                              ("not injured", False),
+                              ("questionable", True),
+                              ("fitness test", True)):
+            pool = base + [{"player": "Star", "position": "F",
+                            "team": "Chelsea",
+                            "expected_points": 9.0,
+                            "injury_status": status}]
+            out = suggest_transfers(squad, pool, ["FW One"])
+            self.assertEqual(len(out), 1, status)
+            self.assertEqual(out[0]["in_doubt"], doubt, status)
+
     def test_no_suggestion_when_nothing_better(self):
         squad = _valid_squad()
         pool = [
