@@ -406,7 +406,10 @@ class TestCorruptFeedValues(unittest.TestCase):
             parse_event(raw, "uefa.champions")
 
     def test_corrupt_scores_are_missing_not_truncated(self):
-        for score in (True, float("inf"), "2.9", "-3", "x"):
+        # "1_0" was a 10-0 result and an Arabic-digit score
+        # a win, spellings no feed writes.
+        for score in (True, float("inf"), "2.9", "-3", "x",
+                      "1_0", "٢", "2e0"):
             raw = {"id": "1", "competitions": [{"competitors": [
                 {"homeAway": "home", "score": score, "team": {"id": "5"}},
                 {"homeAway": "away", "score": "0", "team": {"id": "6"}}],
