@@ -124,6 +124,13 @@ POSITION_ALIASES = {
     "LEFT DEFENSIVE MIDFIELDER": "M",
     "RIGHT DEFENSIVE MIDFIELDER": "M",
     "WIDE ATTACKING MIDFIELDER": "M",
+    # The short "mid" forms beside the midfielder twins:
+    # "Defensive Mid", "Attacking Mid" and "Left Mid"
+    # priced as no position beside "Defensive Midfielder".
+    "DEFENSIVE MID": "M", "ATTACKING MID": "M",
+    "CENTRAL MID": "M", "CENTRE MID": "M",
+    "CENTER MID": "M", "LEFT MID": "M", "RIGHT MID": "M",
+    "HOLDING MID": "M", "WIDE MID": "M",
 }
 
 

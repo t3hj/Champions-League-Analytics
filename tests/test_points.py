@@ -294,10 +294,29 @@ class TestPositionSpellingNormalisation(unittest.TestCase):
                 ("Central Attacking Midfielder", 8),
                 ("Left Defensive Midfielder", 8),
                 ("Striker (FWD)", 6),
+                ("Defensive Mid", 8), ("Attacking Mid", 8),
+                ("Left Mid", 8), ("Holding Mid", 8),
                 ("GK (ST)", 2)):
             self.assertEqual(
                 fantasy_points(stats, position)[0], total,
                 position)
+
+
+class TestDashboardPositionParity(unittest.TestCase):
+    def test_dashboard_poskey_carries_every_python_alias(self):
+        # The dashboard mirror had drifted 44 aliases behind
+        # points.py: a stored "Sweeper"/"False Nine"/"DMF"
+        # row was dropped on load beside its Python twin.
+        from ucl.points import POSITION_ALIASES, _position_key
+        html = (Path(__file__).resolve().parents[1]
+                / "docs" / "index.html").read_text()
+        block = html[html.index("function posKey"):
+                     html.index("var F_EXTRA_COST")]
+        for name, pos in POSITION_ALIASES.items():
+            key = _position_key(name)
+            self.assertTrue(
+                f'"{key}": "{pos}"' in block
+                or f'{key}: "{pos}"' in block, name)
 
 
 if __name__ == "__main__":
