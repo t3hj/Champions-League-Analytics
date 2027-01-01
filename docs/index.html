@@ -573,15 +573,15 @@ function breakdownLine(p) {
   var bd = p.breakdown;
   if (!bd) return "";
   var parts = [];
-  if (bd.appearance != null) parts.push("App " + bd.appearance);
+  if (bd.appearance != null) parts.push("Appearance " + bd.appearance);
   if (bd.goals != null) parts.push("Goals " + bd.goals);
-  if (bd.assists != null) parts.push("Ast " + bd.assists);
-  if (bd["clean sheet"] != null) parts.push("CS " + bd["clean sheet"]);
+  if (bd.assists != null) parts.push("Assists " + bd.assists);
+  if (bd["clean sheet"] != null) parts.push("Clean sheet " + bd["clean sheet"]);
   if (bd.saves != null) parts.push("Saves " + bd.saves);
-  if (bd.recoveries != null) parts.push("Rec " + bd.recoveries);
-  if (bd["yellow cards"] != null) parts.push("Yel " + bd["yellow cards"]);
-  if (bd["red cards"] != null) parts.push("Red " + bd["red cards"]);
-  if (bd["goals conceded"] != null) parts.push("GC " + bd["goals conceded"]);
+  if (bd.recoveries != null) parts.push("Recoveries " + bd.recoveries);
+  if (bd["yellow cards"] != null) parts.push("Yellow cards " + bd["yellow cards"]);
+  if (bd["red cards"] != null) parts.push("Red cards " + bd["red cards"]);
+  if (bd["goals conceded"] != null) parts.push("Goals conceded " + bd["goals conceded"]);
   var line = parts.length ?
     "<br><span class='psub'>Expected points: " + esc(parts.join(" · ")) + "</span>" : "";
   var part = p.participation;
@@ -613,7 +613,7 @@ function disciplineFlag(p) {
 }
 function csChip(p) {
   if (p.clean_sheet_prob == null) return "";
-  return " · CS " + Math.round(p.clean_sheet_prob * 100) + "%";
+  return " · clean sheet " + Math.round(p.clean_sheet_prob * 100) + "%";
 }
 function fixtureStrip(p) {
   var fx = DATA.fixtures && DATA.fixtures[p.team];
@@ -2444,8 +2444,8 @@ fetch("data.json?v=" + Date.now())
       document.getElementById("stat-xi").textContent = bestXi.total_points.toFixed(2) + " pts";
       document.getElementById("stat-xi-sub").textContent = bestXi.formation + " · C: " + bestXi.captain;
       document.getElementById("md-pill").textContent = data.matchday_label || bestXi.label;
-      document.getElementById("watch-hint").textContent = (data.matchday_label || "") + ", by expected points.";
-      document.getElementById("proj-hint").textContent = (data.matchday_label || "") + ", top 20.";
+      document.getElementById("watch-hint").textContent = (data.matchday_label || "") + " — best projected players outside the headline top 10, by expected points. Projections are estimates, not guarantees.";
+      document.getElementById("proj-hint").textContent = (data.matchday_label || "") + " — top 20 by expected points. Each line breaks the estimate down (appearance, goals, assists, clean sheet and so on).";
     }
     if (data.projections && data.projections.length) {
       var top = data.projections[0];

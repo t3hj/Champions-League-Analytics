@@ -250,3 +250,25 @@ class TableEscapingTest(unittest.TestCase):
             self.assertIn(needle, html)
         self.assertNotIn("row.status.toLowerCase()", html)
         self.assertNotIn('"<td>" + row.rank', html)
+
+
+class PlainEnglishLabelsTest(unittest.TestCase):
+    def test_section_hints_keep_their_explanation_after_load(self):
+        # The load handler used to overwrite both hints with a
+        # bare matchday label, dropping what the lists mean.
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("outside the headline top 10", html)
+        self.assertIn("Projections are estimates, not guarantees", html)
+        self.assertIn("top 20 by expected points", html)
+        self.assertNotIn('", by expected points."', html)
+
+    def test_projection_breakdown_spells_out_its_terms(self):
+        html = INDEX.read_text(encoding="utf-8")
+        for needle in ('"Appearance "', '"Assists "',
+                       '"Clean sheet "', '"Recoveries "',
+                       '"Yellow cards "', '"Goals conceded "',
+                       '" · clean sheet "'):
+            self.assertIn(needle, html)
+        for abbrev in ('"App "', '"Ast "', '"Rec "', '"Yel "',
+                       '"GC "'):
+            self.assertNotIn(abbrev, html)
