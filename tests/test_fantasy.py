@@ -974,6 +974,9 @@ class TestParticleAndYearSpellings(unittest.TestCase):
                           ("RasenBallsport Leipzig", "RB Leipzig"),
                           ("OM", "Olympique Marseille"),
                           ("Bilbao", "Athletic Club"),
-                          ("La Real", "Real Sociedad")):
+                          ("La Real", "Real Sociedad"),
+                          ("The Celtic Football Club", "Celtic"),
+                          ("Stade Brestois", "Brest"),
+                          ("Stade Brestois 29", "Brest")):
             self.assertEqual(club_key(spellings[0]),
                              club_key(spellings[1]), spellings)

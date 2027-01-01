@@ -154,7 +154,11 @@ _CLUB_GENERIC = {"fc", "cf", "sc", "sk", "bc", "afc", "ssc",
                  "kv", "de", "club", "fk", "bsc", "gnk",
                  "vfl", "tsg", "pfc", "nk", "hnk", "ofk",
                  "fsv", "sv", "ss", "us", "rc", "ogc", "acf",
-                 "rsc", "krc", "tc", "osc", "calcio"}
+                 "rsc", "krc", "tc", "osc", "calcio",
+                 # "The Celtic Football Club" counted apart
+                 # from "Celtic" in the cap: the article and
+                 # the word football are not the name.
+                 "football", "the"}
 _CLUB_ALIASES = {
     "man city": "manchester city",
     "psg": "paris saint germain",
@@ -258,6 +262,8 @@ _CLUB_ALIASES = {
     "forest": "nottingham forest",
     "palace": "crystal palace",
     "leeds": "leeds united",
+    # "Stade Brestois" counted apart from "Brest".
+    "stade brestois": "brest", "stade brestois 29": "brest",
     "sassuolo": "sassuolo",
     "lens": "lens",
     "nice": "nice",

@@ -889,7 +889,8 @@ function clubKey(team) {
     kv: 1, de: 1, club: 1, fk: 1, bsc: 1, gnk: 1, vfl: 1,
     tsg: 1, pfc: 1, nk: 1, hnk: 1, ofk: 1, fsv: 1, sv: 1,
     ss: 1, us: 1, rc: 1, ogc: 1, acf: 1,
-    rsc: 1, krc: 1, tc: 1, osc: 1, calcio: 1 };
+    rsc: 1, krc: 1, tc: 1, osc: 1, calcio: 1,
+    football: 1, the: 1 };
   var words = key.split(" ").map(function (w) {
     return w === "st" ? "saint" : w;
   }).filter(function (w) {
@@ -967,6 +968,7 @@ function clubKey(team) {
     "brighton and hove albion": "brighton & hove albion",
     "wolves": "wolverhampton wanderers",
     "wolverhampton": "wolverhampton wanderers",
+    "stade brestois": "brest", "stade brestois 29": "brest",
     "forest": "nottingham forest",
     "palace": "crystal palace", "leeds": "leeds united"
   };
