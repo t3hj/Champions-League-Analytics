@@ -295,3 +295,16 @@ class LoadFailureTest(unittest.TestCase):
                        "No projections — data failed",
                        "nothing \" +\n      \"below is current"):
             self.assertIn(needle, html)
+
+
+class BadgeExplanationTest(unittest.TestCase):
+    def test_form_and_discipline_badges_explain_themselves(self):
+        # Form pills read as bare "W D L" letters and the ban
+        # reason lived in a hover title touch users never see.
+        html = INDEX.read_text(encoding="utf-8")
+        self.assertIn("Recent form, ", html)
+        self.assertIn("oldest first: ", html)
+        self.assertIn("aria-hidden='true'", html)
+        self.assertIn("one more yellow card triggers a one-match ban",
+                      html)
+        self.assertIn("sr-only'> (", html)

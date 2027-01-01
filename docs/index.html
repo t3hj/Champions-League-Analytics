@@ -338,6 +338,7 @@
   tr.zone-out td:first-child, tr.zone-zone td:first-child { border-left: 3px solid var(--red); }
   td .team-name { font-weight: 600; }
   .form-pills { display: inline-flex; gap: 3px; }
+  .form-pills > span { display: inline-flex; gap: 3px; }
   .form-pills i {
     font-style: normal; font-size: 0.66rem; font-weight: 800; width: 19px; height: 19px;
     display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: #fff;
@@ -610,8 +611,14 @@ function disciplineFlag(p) {
   var d = p.discipline;
   if (!d || (!d.suspended && !banRisk(d))) return "";
   var label = d.suspended ? "SUSPENDED" : "BAN RISK";
-  var title = d.risk || "";
-  return " <span class='badge disc' title='" + esc(title) + "'>" + label + "</span>";
+  // The reason was hover-title only: touch and screen-reader
+  // users got the badge with no explanation. Keep the title,
+  // and carry the same words in screen-reader text.
+  var title = d.risk || (d.suspended
+    ? "suspended for the next match"
+    : "one more yellow card triggers a one-match ban");
+  return " <span class='badge disc' title='" + esc(title) + "'>" + label +
+    "<span class='sr-only'> (" + esc(title) + ")</span></span>";
 }
 function csChip(p) {
   if (p.clean_sheet_prob == null) return "";
@@ -838,12 +845,20 @@ function renderFormations() {
 }
 
 function formPills(form) {
-  var out = "<span class='form-pills'>";
-  String(form || "").split("").forEach(function (c) {
-    var cls = c === "W" ? "w" : c === "D" ? "d" : c === "L" ? "l" : "";
-    if (cls) out += "<i class='" + cls + "'>" + c + "</i>";
+  // Letters alone read as "W D L" with no meaning or order;
+  // name the sequence and hide the pills from screen readers.
+  var words = { W: "won", D: "drawn", L: "lost" };
+  var seq = String(form || "").split("").filter(function (c) {
+    return words[c];
   });
-  return out + "</span>";
+  if (!seq.length) return "";
+  var out = "<span class='form-pills' role='img' aria-label='Recent form, " +
+    "oldest first: " + seq.map(function (c) { return words[c]; }).join(", ") +
+    "'><span aria-hidden='true'>";
+  seq.forEach(function (c) {
+    out += "<i class='" + c.toLowerCase() + "'>" + c + "</i>";
+  });
+  return out + "</span></span>";
 }
 
 /* ---------- My UCL Fantasy team ----------
