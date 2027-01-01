@@ -1544,14 +1544,20 @@ function validateFantasyState(parsed) {
       parsed.chipsUsed = { wildcard: null, limitless: null };
     }
     ["wildcard", "limitless"].forEach(function (chip) {
-      // A matchday is a whole number: 2.5 or -1 read as a
-      // chip spent in a matchday that does not exist.
+      // A matchday is a whole number 1-17: 2.5, -1 or
+      // 25 read as a chip spent in a matchday that does
+      // not exist, and a chip "used" on MD1/9/11 could
+      // never have been played there. Either burned
+      // the chip for the season with no matchday record
+      // to clear it (the record-side clear below only
+      // fires when a record names the chip).
       if (typeof parsed.chipsUsed[chip] !== "number" ||
           !isFinite(parsed.chipsUsed[chip]) ||
           Math.floor(parsed.chipsUsed[chip]) !==
             parsed.chipsUsed[chip] ||
           parsed.chipsUsed[chip] < 1 ||
-          parsed.chipsUsed[chip] > 30) {
+          parsed.chipsUsed[chip] > 17 ||
+          fChipBarred(parsed.chipsUsed[chip])) {
         parsed.chipsUsed[chip] = null;
       }
     });
@@ -1573,8 +1579,13 @@ function validateFantasyState(parsed) {
       });
       if (!Array.isArray(rec.transfers)) rec.transfers = [];
       rec.transfers = rec.transfers.filter(function (t) {
+        // A blank or self transfer is not a transfer:
+        // "" -> "" and Salah -> Salah each counted
+        // towards the -4 cost of a week nobody moved.
         return t && typeof t.out === "string" &&
-          typeof t.in === "string";
+          typeof t.in === "string" &&
+          t.out.trim() && t.in.trim() &&
+          nameKey(t.out) !== nameKey(t.in);
       });
       // A hand-edited "Wildcard chip"/"wild-card" is the
       // chip, as in fantasy.py; dropping it charged the
