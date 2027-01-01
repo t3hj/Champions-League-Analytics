@@ -573,8 +573,12 @@ function statusNorm(entry) {
     .replace(/\s+/g, " ").trim();
 }
 function statusStarts(st, prefixes) {
+  /* A prefix written with its trailing space ("BROKEN ")
+     needs the qualifier after it, mirror of the Python
+     startswith tuples: the bare word alone read as ruled
+     out here beside Python's unknown. */
   return prefixes.some(function (p) {
-    return st === p.trim() || st.indexOf(p) === 0;
+    return st.indexOf(p) === 0;
   });
 }
 function entryRuledOut(entry) {
@@ -639,7 +643,25 @@ function entryRuledOut(entry) {
       "TAKES NO PART", "WILL TAKE NO PART",
       "MEDICALLY RULED OUT", "NOT MEDICALLY CLEARED",
       "NOT CLEARED TO PLAY", "FAILED MEDICAL",
-      "SUSPENSION STARTS NOW", "BAN BEGINS THIS WEEK"];
+      "SUSPENSION STARTS NOW", "BAN BEGINS THIS WEEK",
+      /* The rest of the Python list: awaiting a visa or
+         registration, clubless, compassionate/paternity/
+         extended leave, a failed drug test, hospitalised,
+         in a boot/cast, on crutches, pending registration
+         and remains-sidelined were suggested here as the
+         upgrade beside the Python veto. */
+      "CLUBLESS", "COMPASSIONATE LEAVE",
+      "CONTINUES TO MISS OUT", "EXTENDED LEAVE",
+      "FAILED DRUG TEST", "FAILED DRUGS TEST",
+      "FAILED TO RECOVER", "HOSPITALISED", "HOSPITALIZED",
+      "IN A BOOT", "IN A CAST", "IN REHABILITATION",
+      "LONG TERM ABSENTEE", "NOT YET ELIGIBLE",
+      "ON CRUTCHES", "PATERNITY LEAVE",
+      "PENDING REGISTRATION", "REGISTRATION INCOMPLETE",
+      "REGISTRATION PENDING", "REMAINS SIDELINED",
+      "SUBBED OFF INJURED", "UNDERGOING REHAB",
+      "VISA ISSUE", "WITHDRAWN INJURED",
+      "YET TO BE REGISTERED"];
     if (ruled.indexOf(st) !== -1 ||
         statusStarts(st, ["OUT ", "SUSPENDED ", "BANNED ",
           "RULED OUT ", "INJURED ", "TORN ", "RUPTURED ",
@@ -650,10 +672,19 @@ function entryRuledOut(entry) {
           "CUP TIED ", "ON LOAN ", "LOANED ",
           "TRANSFERRED ", "RETIRED ", "RELEASED ",
           "SACKED ", "SET TO MISS", "EXPECTED TO MISS",
-          "DEPARTED ", "PERSONAL LEAVE"]) ||
+          "DEPARTED ", "PERSONAL LEAVE",
+          "NOT FIT", "UNFIT", "NO CHANCE", "ZERO CHANCE",
+          "AWAITING VISA", "AWAITING A WORK PERMIT",
+          "AWAITING WORK PERMIT", "AWAITING CLEARANCE",
+          "AWAITING REGISTRATION", "AWAITING HIS VISA",
+          "AWAITING HER VISA",
+          "AWAITING INTERNATIONAL CLEARANCE",
+          "VISA PENDING", "WORK PERMIT PENDING"]) ||
         (st.indexOf("JOINED ") === 0 &&
           / ON LOAN$/.test(st)) ||
+        /^0\s*(?:%|PERCENT) CHANCE/.test(st) ||
         / (TEAR|BAN|SUSPENSION)$/.test(st) ||
+        /(OPERATION REQUIRED|SURGERY REQUIRED)$/.test(st) ||
         (/ INJURY$/.test(st) &&
           ["MINOR INJURY", "SLIGHT INJURY",
             "CARRYING AN INJURY"].indexOf(st) === -1)) {
@@ -679,8 +710,15 @@ function entryRuledOut(entry) {
     var counts = ["suspended_matches", "matches_banned",
       "ban_matches", "suspension_matches"];
     for (var k = 0; k < counts.length; k++) {
-      if (typeof source[counts[k]] === "number" &&
-          source[counts[k]] > 0) return true;
+      /* Whole counts only, mirror of fantasy._count: a
+         fractional 0.5-match ban ruled him out here, and
+         a "2" string count never did. */
+      var count = source[counts[k]];
+      if ((typeof count === "number" &&
+            Math.floor(count) === count && count > 0) ||
+          (typeof count === "string" &&
+            /^[0-9]{1,18}$/.test(count.trim()) &&
+            Number(count.trim()) > 0)) return true;
     }
   }
   return false;
