@@ -155,6 +155,10 @@ class TestCaptainAndTotals(unittest.TestCase):
         # as no number. A plain decimal string still parses.
         self.assertEqual(projected_total("1_0", 5), 0.0)
         self.assertEqual(projected_total("80.5", 5), 85.5)
+        # An Arabic-digit transfer count spent ten transfers
+        # for a 32-point hit; a plain count still costs.
+        self.assertEqual(transfer_cost("١٠", 2), 0)
+        self.assertEqual(transfer_cost("10", 2), 32)
         squad = [{"name": "A", "position": "F", "team": "X"}]
         for spelling in ("1_0", "0x9", "٩", "9e0"):
             pool = [
