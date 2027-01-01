@@ -25,7 +25,7 @@ from .espn import (
     parse_team,
 )
 from .form import form_string
-from .models import canonical_id
+from .models import canonical_id, plain_number
 from .store import Store
 
 UCL = espn_mod.UCL
@@ -77,15 +77,8 @@ def _whole(value):
     int() truncated 2.9 goals to 2 and crashed on inf/None;
     a fractional or corrupt count is unknown, not a smaller
     plausible one."""
-    if isinstance(value, bool):
-        return "?"
-    try:
-        number = float(value)
-    except (TypeError, ValueError, OverflowError):
-        return "?"
-    import math
-
-    if not math.isfinite(number) or number < 0 \
+    number = plain_number(value)
+    if number is None or number < 0 \
             or not number.is_integer():
         return "?"
     return int(number)
