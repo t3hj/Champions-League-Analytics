@@ -90,6 +90,31 @@ def _count(value):
     return value if isinstance(value, int) and value >= 0 else None
 
 
+def _plain_number(value):
+    """A finite float from a number or a plain decimal
+    string, or None. float() alone read "1_0" as a
+    10-point projection and an Arabic-digit string as 9,
+    spellings no feed writes and the dashboard reads as
+    no number at all."""
+    import math
+
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not re.fullmatch(
+                r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", text):
+            return None
+        value = float(text)
+    if not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
+
+
 def _chip(value):
     # "wild-card" and "wild card" are the Wildcard: exact
     # matching charged four points a transfer for a chip
@@ -459,15 +484,11 @@ def projected_total(xi_points, captain_points):
     plus the captain's points again (the captain scores double).
     `xi_points` is the sum of the XI's expected points and
     `captain_points` the captain's expected points."""
-    import math
-
-    if isinstance(xi_points, bool) or isinstance(captain_points, bool):
+    xi = _plain_number(xi_points)
+    captain = _plain_number(captain_points)
+    if xi is None or captain is None:
         return 0.0
-    try:
-        total = float(xi_points) + float(captain_points)
-    except (TypeError, ValueError, OverflowError):
-        return 0.0
-    return round(total, 2) if math.isfinite(total) else 0.0
+    return round(xi + captain, 2)
 
 
 def apply_transfer(squad, out_name, in_player, matchday=None):
@@ -574,23 +595,15 @@ def suggest_transfers(squad, pool, xi_names, limit=5,
     and the bench man (dropping a 3-point midfielder) gains
     a point. A partial squad or XI keeps the bench-cover
     formula, which is all the handed-in data can price."""
-    import math
-
     club_cap = max_per_club_for_matchday(matchday)
 
     def _points(entry):
         if not isinstance(entry, dict):
             return None
-        raw = entry.get("expected_points")
-        if isinstance(raw, bool):
-            return None
-        try:
-            value = float(raw)
-        except (TypeError, ValueError, OverflowError):
-            return None
+        value = _plain_number(entry.get("expected_points"))
         # Past any real projection is corrupt, and 1e308
         # priced a transfer gain of infinity.
-        return value if math.isfinite(value) and abs(value) <= 100 \
+        return value if value is not None and abs(value) <= 100 \
             else None
 
     squad = _players(squad)
