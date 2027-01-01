@@ -679,6 +679,32 @@ class TestClubSpellings(unittest.TestCase):
             errors)
 
 
+class TestMoreClubSpellings(unittest.TestCase):
+    def test_feed_spellings_are_one_club(self):
+        # Inter Milan/Man Utd/Barca/Sporting Lisbon and the
+        # generic-prefix forms counted apart from the full
+        # name, so a fourth player from the club passed.
+        from ucl.models import club_key
+
+        for spellings in (
+                ("Inter Milan", "Inter", "Internazionale"),
+                ("Man Utd", "Manchester United"),
+                ("Barca", "FC Barcelona"),
+                ("Sporting Lisbon", "Sporting CP"),
+                ("Ajax Amsterdam", "Ajax"),
+                ("BSC Young Boys", "Young Boys"),
+                ("FK Bodo/Glimt", "Bodo/Glimt"),
+                ("Qarabag FK", "Qarabag"),
+                ("GNK Dinamo Zagreb", "Dinamo Zagreb"),
+                ("Red Star Belgrade", "Crvena Zvezda"),
+                ("VfL Wolfsburg", "Wolfsburg"),
+                ("1. FC Union Berlin", "Union Berlin"),
+                ("SS Lazio", "Lazio"),
+                ("OGC Nice", "Nice")):
+            keys = {club_key(name) for name in spellings}
+            self.assertEqual(len(keys), 1, spellings)
+
+
 if __name__ == "__main__":
     unittest.main()
 

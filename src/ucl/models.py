@@ -120,7 +120,9 @@ def name_key(value):
 # "Real" stays itself: Madrid and Sociedad share it.
 _CLUB_GENERIC = {"fc", "cf", "sc", "sk", "bc", "afc", "ssc",
                  "as", "cd", "ac", "sl", "cp", "ff", "jk",
-                 "kv", "de", "club"}
+                 "kv", "de", "club", "fk", "bsc", "gnk",
+                 "vfl", "tsg", "pfc", "nk", "hnk", "ofk",
+                 "fsv", "sv", "ss", "us", "rc", "ogc"}
 _CLUB_ALIASES = {
     "man city": "manchester city",
     "psg": "paris saint germain",
@@ -161,6 +163,45 @@ _CLUB_ALIASES = {
     "kobenhavn": "copenhagen",
     "malmo": "malmo",
     "olympiakos": "olympiacos",
+    # The next spellings feeds use for the same clubs:
+    # "Inter Milan", "Man Utd", "Barca", "Sporting Lisbon"
+    # and "Ajax Amsterdam" each counted apart from the full
+    # name, so a fourth player from the club passed the cap.
+    "inter milan": "internazionale",
+    "man utd": "manchester united",
+    "man united": "manchester united",
+    "manchester utd": "manchester united",
+    "barca": "barcelona",
+    "sporting lisbon": "sporting",
+    "sporting lisboa": "sporting",
+    "ajax amsterdam": "ajax",
+    "feyenoord rotterdam": "feyenoord",
+    "az alkmaar": "az",
+    "alkmaar": "az",
+    "basel 1893": "basel",
+    "red star belgrade": "crvena zvezda",
+    "red star": "crvena zvezda",
+    "shakhtar": "shakhtar donetsk",
+    "dynamo kiev": "dynamo kyiv",
+    "dinamo kiev": "dynamo kyiv",
+    "olympiacos piraeus": "olympiacos",
+    "paok thessaloniki": "paok",
+    "atletico": "atletico madrid",
+    "betis": "real betis",
+    "olympique lyon": "lyon",
+    "olympique lyonnais": "lyon",
+    "bologna 1909": "bologna",
+    "1 union berlin": "union berlin",
+    "1899 hoffenheim": "hoffenheim",
+    "mainz 05": "mainz",
+    "schalke 04": "schalke",
+    "gladbach": "borussia monchengladbach",
+    "monchengladbach": "borussia monchengladbach",
+    "stade rennais": "rennes",
+    "lazio": "lazio",
+    "sassuolo": "sassuolo",
+    "lens": "lens",
+    "nice": "nice",
 }
 
 
