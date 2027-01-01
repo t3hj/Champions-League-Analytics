@@ -38,17 +38,56 @@ def _quarter_finals_complete(store):
     yellows have expired. Eight finished quarter-final matches
     (four two-legged ties), or any finished semi-final/final,
     prove it; anything less proves nothing."""
+    return _expiry_boundary(store)[0]
+
+
+def _expiry_boundary(store):
+    """(quarter-finals complete, first post-expiry day or None).
+
+    A yellow dated on or after the second value was shown
+    after the tally expired, so it cannot complete an
+    accumulation ban however the season total reads: three
+    yellows before the quarter-finals plus one in the
+    semi-final first leg is one post-expiry yellow, not the
+    four-yellow threshold. With eight finished
+    quarter-finals the boundary is the day after the last
+    one; a finished semi-final/final alone proves expiry
+    before that match, so its own day is post-expiry."""
+    from datetime import date, timedelta
+
     from .elimination import _round_name
 
     try:
         rows = store.conn.execute(
-            "SELECT round FROM matches WHERE league = ? "
+            "SELECT round, date FROM matches WHERE league = ? "
             "AND state = 'post'", (UCL,)).fetchall()
     except Exception:  # noqa: BLE001 - no matches table, no expiry
-        return False
-    rounds = [_round_name(row[0]) for row in rows]
-    return (rounds.count("quarter-final") >= 8
-            or "semi-final" in rounds or "final" in rounds)
+        return False, None
+    quarter_days = []
+    later_days = []
+    for round_name, match_date in rows:
+        day = match_date[:10] if isinstance(match_date, str) \
+            and len(match_date) >= 10 else None
+        name = _round_name(round_name)
+        if name == "quarter-final":
+            quarter_days.append(day)
+        elif name in ("semi-final", "final"):
+            later_days.append(day)
+    if len(quarter_days) < 8 and not later_days:
+        return False, None
+    boundaries = []
+    known_quarter = [day for day in quarter_days if day]
+    if len(quarter_days) >= 8 and known_quarter:
+        try:
+            boundaries.append(
+                (date.fromisoformat(max(known_quarter))
+                 + timedelta(days=1)).isoformat())
+        except ValueError:
+            pass
+    known_later = [day for day in later_days if day]
+    if known_later:
+        boundaries.append(min(known_later))
+    return True, min(boundaries) if boundaries else None
 
 COMBINED_KEYS = (
     "appearances",
@@ -207,6 +246,7 @@ def discipline(store, espn_id):
     suspended = False
     yellow_ban_determined = False
     red_ban_determined = False
+    yellows_expired, post_expiry_from = _expiry_boundary(store)
     # Yellow-card ban: threshold reached in the team's latest
     # finished UCL match means the ban is due next match. If a
     # match has been played since, the ban was served.
@@ -226,7 +266,22 @@ def discipline(store, espn_id):
                 last_yellow = max(e["date"] or "" for e in yellow_events)
                 if last_yellow and len(yellow_events) >= yellows:
                     yellow_ban_determined = True
-                if last_yellow and last_yellow[:10] >= latest[:10]:
+                if last_yellow and post_expiry_from and \
+                        last_yellow[:10] >= post_expiry_from:
+                    # The threshold yellow itself came after
+                    # the tally expired (three before the
+                    # quarter-finals, the fourth in the
+                    # semi-final): no accumulation ban can
+                    # follow, however the season total reads.
+                    # Suspending him for the second leg was
+                    # the expiry rule applied to the risk
+                    # line but not to the suspension.
+                    yellow_ban_determined = True
+                    risk = (
+                        f"{yellows} yellows — expired after the "
+                        "quarter-finals; no yellow-card ban "
+                        "can follow")
+                elif last_yellow and last_yellow[:10] >= latest[:10]:
                     suspended = True
                     risk = f"{yellows} yellows — suspended for the next match"
                 elif last_yellow:
@@ -277,8 +332,29 @@ def discipline(store, espn_id):
     # suspension from a threshold reached in the
     # quarter-finals still applies, so a suspended player
     # keeps that line, and an undated threshold tally stays
-    # unconfirmed below rather than expiring on a guess.
-    yellows_expired = _quarter_finals_complete(store)
+    # unconfirmed below rather than expiring on a guess —
+    # until his team has played a semi-final: a pending
+    # quarter-final ban was served in that leg, and a
+    # threshold reached after expiry is no ban at all, so
+    # either way nothing is due for the next match. Leaving
+    # it unconfirmed discounted him through the final.
+    if yellows_expired and _is_ban_threshold(yellows) \
+            and not yellow_ban_determined and not suspended:
+        from .elimination import _round_name
+
+        player_row = store.conn.execute(
+            "SELECT team_id FROM players WHERE espn_id = ?",
+            (str(espn_id),),
+        ).fetchone()
+        if player_row and player_row["team_id"]:
+            team_matches = store.matches_for_team(
+                player_row["team_id"], league=UCL,
+                finished_only=True,
+                since=store.season_start(UCL))
+            if any(_round_name(m.get("round")) in
+                   ("semi-final", "final")
+                   for m in team_matches):
+                yellow_ban_determined = True
     if yellows_expired and not suspended and yellows and not (
             _is_ban_threshold(yellows)
             and not yellow_ban_determined):
