@@ -451,6 +451,43 @@ class TestPunctuatedRoundNames(unittest.TestCase):
                 ("Knockout Stage Play-offs", "play-offs")):
             self.assertEqual(_round_name(name), expected, name)
 
+    def test_spelled_legs_article_and_sentence_punctuation(self):
+        from ucl.elimination import _round_name
+
+        # A leg number spelled out split the tie from its
+        # other leg, "The Final"/"Final." read as two-legged
+        # rounds, and "Round 16" split from "Round of 16":
+        # every loser stayed active.
+        for name, expected in (
+                ("Leg one Quarter-final", "quarter-final"),
+                ("Quarter-final leg two", "quarter-final"),
+                ("Leg two Semi-final", "semi-final"),
+                ("Semi-final leg one", "semi-final"),
+                ("The Final", "final"),
+                ("Final.", "final"),
+                ("The Champions League Final", "final"),
+                ("Round 16", "round of 16")):
+            self.assertEqual(_round_name(name), expected, name)
+        rows = [{"espn_id": i, "rank": i, "played": 8,
+                 "points": 10} for i in range(1, 37)]
+
+        def leg(espn_id, round_name, home, away, hs, as_):
+            return {"espn_id": espn_id, "round": round_name,
+                    "state": "post", "home_id": home,
+                    "away_id": away, "home_score": hs,
+                    "away_score": as_, "date": "2027-04-01"}
+
+        legs = [leg("a", "Leg one Quarter-final", 1, 2, 0, 1),
+                leg("b", "Quarter-final leg two", 2, 1, 1, 0)]
+        self.assertEqual(
+            team_status(_FakeStore(rows, legs), 1)[0],
+            "eliminated")
+        for name in ("The Final", "Final."):
+            legs = [leg("a", name, 1, 2, 0, 1)]
+            self.assertEqual(
+                team_status(_FakeStore(rows, legs), 1)[0],
+                "eliminated", name)
+
 
 if __name__ == "__main__":
     unittest.main()
