@@ -218,7 +218,15 @@ def formation_slots(formation):
 
 def formation_counts(formation):
     """How many players per position a formation needs."""
-    spec = FORMATIONS[canonical_formation(formation)]
+    canonical = canonical_formation(formation)
+    if canonical is None:
+        # KeyError(None) named no formation and no choices,
+        # beside formation_slots' plain ValueError.
+        raise ValueError(
+            f"Unknown formation '{formation}'. "
+            f"Choose from: {', '.join(FORMATIONS)}"
+        )
+    spec = FORMATIONS[canonical]
     return {pos: spec[pos] for pos in ("G", "D", "M", "F")}
 
 
@@ -795,8 +803,13 @@ def _fixture_by_team(cluster):
     return fixture_by_team
 
 def _whole_gameweek(gameweek):
+    # Range before float(): a huge int gameweek crashed
+    # float() with OverflowError instead of reading unknown,
+    # as a huge matchday did in fantasy._whole_matchday.
     if isinstance(gameweek, bool) or not isinstance(
-            gameweek, (int, float)) or not float(gameweek).is_integer():
+            gameweek, (int, float)) \
+            or not -100 <= gameweek <= 100 \
+            or not float(gameweek).is_integer():
         return None
     return int(gameweek)
 
@@ -972,9 +985,18 @@ def alternates(store, formation="4-3-3", gameweek=0, per_position=15,
     gameweek = _whole_gameweek(gameweek)
     if gameweek is None or gameweek < 0:
         return {}
+    # A huge count is capped like a merely large one, not
+    # crashed on float() conversion before the cap.
     if isinstance(per_position, bool) or not isinstance(
             per_position, (int, float)) \
-            or not float(per_position).is_integer():
+            or per_position != per_position \
+            or per_position in (float("inf"), float("-inf")):
+        per_position = 0
+    elif per_position > 10000:
+        per_position = 10000
+    elif per_position < 0:
+        per_position = 0
+    elif not float(per_position).is_integer():
         per_position = 0
     per_position = max(0, int(per_position))
     clusters = gameweek_clusters(store, count=max(3, gameweek + 1))
