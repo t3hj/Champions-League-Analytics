@@ -1,26 +1,34 @@
 """UCL Fantasy team rules — the source of truth for the dashboard's
 "My UCL Fantasy team" feature.
 
-Rules verified against UEFA's official Fantasy pages (uefa.com) and
-Fantasy Football Scout's 2025/26 guide, for the league phase:
+Rules verified against UEFA's official Fantasy rules page
+(gaming.uefa.com, 2026/27):
 
 - Squad: 15 players — 2 goalkeepers, 5 defenders, 5 midfielders,
   3 forwards. Budget €100m (rising to €105m from Matchday 9).
-- At most 3 players from any one club (league phase).
+- Players per club by stage: 3 in the league phase (MD1-8),
+  4 in the play-offs and round of 16 (MD9-12), 5 in the
+  quarter-finals (MD13-14), 6 in the semi-finals (MD15-16)
+  and 8 in the final (MD17).
 - Starting XI: 11 players in a valid formation — 1 goalkeeper, at
   least 3 defenders, at least 2 midfielders, at least 1 forward.
-- 2 free transfers per matchday; at most 1 unused free transfer
-  rolls over to the next matchday; each extra transfer costs 4 points.
+- Free transfers by matchday: unlimited before MD1, MD9 and
+  MD11; 2 per league-phase matchday with at most 1 unused
+  rolling over; then 2 (MD10), 3 (MD12), 5 (MD13), 3 (MD14),
+  5 (MD15), 3 (MD16) and 5 (MD17), with no rollover once
+  the knockout stage starts. Each extra transfer costs 4.
 - The captain's points are doubled. The captain can be switched
   between the Tuesday and Wednesday games of a matchday — only the
   player holding the armband at the end of the matchday scores double.
-- Chips, each usable once per season: Wildcard (unlimited transfers
-  for one matchday, budget still applies) and Limitless (unlimited
-  transfers for one matchday, no budget limit).
+- Chips, each usable once per season and never on MD1, MD9
+  or MD11 (the unlimited-transfer matchdays): Wildcard
+  (unlimited transfers for one matchday, budget still
+  applies) and Limitless (unlimited transfers for one
+  matchday, no budget limit).
 
 Budget is NOT enforced here: UEFA publishes no Fantasy prices
 through any API, and this project never invents prices, so the
-squad builder checks positions and the 3-per-club rule only. The
+squad builder checks positions and the per-club cap only. The
 Limitless chip's "no budget" benefit is therefore moot in this tool
 and is noted as such wherever chips are shown.
 
@@ -34,7 +42,9 @@ import re
 
 from .models import canonical_id, club_key, name_key
 from .points import canonical_position as _canonical_position
-from .xi import FORMATIONS, canonical_formation
+from .xi import (
+    FORMATIONS, canonical_formation,
+    max_per_club_for_matchday)
 
 SQUAD_COUNTS = {"G": 2, "D": 5, "M": 5, "F": 3}
 SQUAD_SIZE = 15
@@ -188,11 +198,14 @@ def _same_player(a, b):
     return True
 
 
-def validate_squad(squad):
-    """Check a 15-player squad against the league-phase rules.
+def validate_squad(squad, matchday=None):
+    """Check a 15-player squad against the rules for a
+    matchday (the per-club cap rises by stage; unknown
+    keeps the league-phase cap).
     `squad` is a list of dicts with "name", "position" and "team".
     Returns a list of error strings (empty when the squad is valid).
     Budget is deliberately not checked — there are no real prices."""
+    club_cap = max_per_club_for_matchday(matchday)
     errors = []
     if not isinstance(squad, (list, tuple)):
         return ["The squad is not a list of players."]
@@ -237,10 +250,10 @@ def validate_squad(squad):
             labels.setdefault(key, _known_club(player.get("team")))
     for key, count in sorted(clubs.items()):
         team = labels[key]
-        if count > MAX_PER_CLUB:
+        if count > club_cap:
             errors.append(
                 f"{team} has {count} players in the squad "
-                f"(maximum {MAX_PER_CLUB} per club)."
+                f"(maximum {club_cap} per club)."
             )
     return errors
 
@@ -335,18 +348,61 @@ def validate_xi(xi_names, squad, formation):
     return errors
 
 
-def free_transfers(prev_record):
+# Free-transfer allowance by matchday (UEFA's table).
+# None is unlimited: before MD1, MD9 and MD11 everyone
+# rebuilds free. Knockout allowances do not roll over.
+FREE_TRANSFERS_BY_MATCHDAY = {
+    1: None, 9: None, 10: 2, 11: None, 12: 3, 13: 5,
+    14: 3, 15: 5, 16: 3, 17: 5,
+}
+# Chips cannot be played on the unlimited matchdays.
+CHIP_BARRED_MATCHDAYS = (1, 9, 11)
+
+
+def _whole_matchday(matchday):
+    if isinstance(matchday, bool) \
+            or not isinstance(matchday, (int, float)) \
+            or not float(matchday).is_integer() \
+            or not 1 <= matchday <= 17:
+        return None
+    return int(matchday)
+
+
+def chip_allowed(chip, matchday):
+    """Whether a chip may be played on a matchday. MD1,
+    MD9 and MD11 already give everyone unlimited
+    transfers, so UEFA bars both chips there; the
+    dashboard offered (and burned) them anyway."""
+    if _chip(chip) not in CHIPS:
+        return False
+    return _whole_matchday(matchday) \
+        not in CHIP_BARRED_MATCHDAYS
+
+
+def free_transfers(prev_record, matchday=None):
     """Free transfers available for a matchday, from the previous
     matchday's record (or None for the first recorded matchday).
+    None means unlimited (before MD1, MD9 and MD11).
 
     `prev_record` is a dict with "transfers_used" (free transfers
     consumed that matchday — the number of transfers made, capped
     at the free allowance), "free_available" and "chip" (None,
-    "wildcard" or "limitless"). Base is 2; one unused free transfer
-    rolls over, so a matchday where fewer free transfers were used
-    than were available banks one extra for the next matchday.
-    A chip matchday banks nothing — every transfer there was free
-    already, so there is no unused free transfer to roll over."""
+    "wildcard" or "limitless"). In the league phase base is 2
+    and one unused free transfer rolls over, so a matchday
+    where fewer free transfers were used than were available
+    banks one extra for the next matchday. A chip matchday
+    banks nothing — every transfer there was free already,
+    so there is no unused free transfer to roll over.
+    Knockout matchdays have their own allowance (up to 5)
+    and no rollover: pricing MD13 at the league 2+1
+    charged -8 for five transfers UEFA gives free."""
+    matchday = _whole_matchday(matchday)
+    if matchday in FREE_TRANSFERS_BY_MATCHDAY:
+        return FREE_TRANSFERS_BY_MATCHDAY[matchday]
+    if matchday == 2:
+        # MD1 was unlimited, not a 2-transfer allowance
+        # with one unused to roll into MD2.
+        return FREE_TRANSFERS
     if not isinstance(prev_record, dict) or not prev_record:
         return FREE_TRANSFERS
     if _chip(prev_record.get("chip")) in CHIPS:
@@ -368,8 +424,9 @@ def free_transfers(prev_record):
 def transfer_cost(n_transfers, free_available, chip=None):
     """Points a matchday's transfers cost: each transfer beyond the
     free allowance costs 4 points. A Wildcard or Limitless chip
-    makes every transfer that matchday free."""
-    if _chip(chip) in CHIPS:
+    makes every transfer that matchday free, as does an
+    unlimited allowance (free_available None, MD1/9/11)."""
+    if _chip(chip) in CHIPS or free_available is None:
         return 0
     transfers = _count(n_transfers)
     free = _count(free_available)
@@ -378,10 +435,14 @@ def transfer_cost(n_transfers, free_available, chip=None):
         # but they no longer truncate into a plausible cost:
         # 2.9 transfers used to cost as 2.
         return 0
-    # More free transfers than base plus the one rollover is
-    # corrupt state, not a free matchday: free_available=99
-    # priced five transfers at nothing.
-    free = min(free, FREE_TRANSFERS + MAX_ROLLED)
+    # More free transfers than the largest allowance (5,
+    # the quarter/semi/final first legs) is corrupt state,
+    # not a free matchday: free_available=99 priced five
+    # transfers at nothing, and capping at the league
+    # 2+1 charged for knockout transfers given free.
+    free = min(free, max(
+        value for value in FREE_TRANSFERS_BY_MATCHDAY.values()
+        if value is not None))
     return max(0, transfers - free) * EXTRA_TRANSFER_COST
 
 
@@ -401,7 +462,7 @@ def projected_total(xi_points, captain_points):
     return round(total, 2) if math.isfinite(total) else 0.0
 
 
-def apply_transfer(squad, out_name, in_player):
+def apply_transfer(squad, out_name, in_player, matchday=None):
     """Return a new squad list with `out_name` replaced by
     `in_player` (a dict with "name", "position", "team"). The
     incoming player must play the same position as the outgoing
@@ -450,15 +511,17 @@ def apply_transfer(squad, out_name, in_player):
             1 for p in squad
             if p is not out
             and _club_key(p.get("team")) == _club_key(in_club))
-        if club_count >= MAX_PER_CLUB:
+        club_cap = max_per_club_for_matchday(matchday)
+        if club_count >= club_cap:
             raise ValueError(
                 f"That would be {club_count + 1} players from "
-                f"{in_club} (maximum {MAX_PER_CLUB} per club).")
+                f"{in_club} (maximum {club_cap} per club).")
     return [in_player if player is out else player
             for player in squad]
 
 
-def suggest_transfers(squad, pool, xi_names, limit=5):
+def suggest_transfers(squad, pool, xi_names, limit=5,
+                      matchday=None):
     """Transfer suggestions measured against the user's own squad:
     for each starting-XI player, the best same-position player in
     `pool` who is not in the squad and projects higher. Returns a
@@ -474,9 +537,9 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     all. His baseline is the bench cover, or zero). DOUBT
     players are suggested only if they still project higher, and
     are flagged so the dashboard can show the doubt. A suggestion
-    never breaks the 3-per-club rule: a candidate whose club would
-    reach 4 players in the squad (after the outgoing player leaves)
-    is skipped.
+    never breaks the stage per-club cap: a candidate whose club
+    would pass it in the squad (after the outgoing player
+    leaves) is skipped.
 
     Gain is measured against the best option already owned for
     that XI spot — the starter or the best bench cover who can
@@ -504,6 +567,8 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
     a point. A partial squad or XI keeps the bench-cover
     formula, which is all the handed-in data can price."""
     import math
+
+    club_cap = max_per_club_for_matchday(matchday)
 
     def _points(entry):
         if not isinstance(entry, dict):
@@ -977,7 +1042,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
         and squad_counts == SQUAD_COUNTS
         and len(xi_entries) == 11
         and xi_counts_all in legal_xi_counts
-        and all(count <= MAX_PER_CLUB
+        and all(count <= club_cap
                 for count in squad_clubs.values()))
 
     def _squad_entry(player):
@@ -1028,7 +1093,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
                     if e["club"]:
                         clubs[e["club"]] = \
                             clubs.get(e["club"], 0) + 1
-                if clubs and max(clubs.values()) > MAX_PER_CLUB:
+                if clubs and max(clubs.values()) > club_cap:
                     continue
                 total = sum(e["points"] for e in flat)
                 captain = max(e["points"] for e in flat)
@@ -1094,7 +1159,7 @@ def suggest_transfers(squad, pool, xi_names, limit=5):
             if _norm_position(entry) != pos:
                 continue
             entry_club = _club_key(entry.get("team"))
-            if entry_club and clubs.get(entry_club, 0) >= MAX_PER_CLUB:
+            if entry_club and clubs.get(entry_club, 0) >= club_cap:
                 continue
             if _ruled_out(entry):
                 # The export pool excludes them; a pool handed in
