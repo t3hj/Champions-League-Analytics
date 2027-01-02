@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-30T14:55:53.485298+00:00",
-  "exported_at": "2027-01-01T15:32:06.611978+00:00",
+  "exported_at": "2027-01-02T14:14:14.123075+00:00",
   "matchday": 7,
   "matchday_label": "Matchday 7 (Tue 19 Jan 2027)",
   "table": [
@@ -6570,6 +6570,43 @@
       }
     },
     {
+      "player": "Bradley Barcola",
+      "player_id": "328238",
+      "position": "F",
+      "team": "Liverpool",
+      "expected_points": 2.85,
+      "fixture": "at Internazionale (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.7,
+      "breakdown": {
+        "appearance": 1.52,
+        "goals": 1.03,
+        "assists": 0.3,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 6,
+        "starts": 5,
+        "minutes": 398,
+        "recent_starts": 3,
+        "recent_games": 3,
+        "start_probability": 0.811,
+        "appearance_probability": 0.843,
+        "expected_minutes": 60.6,
+        "prob_60": 0.673
+      }
+    },
+    {
       "player": "Manuel Akanji",
       "player_id": "214562",
       "position": "D",
@@ -10940,43 +10977,6 @@
       }
     },
     {
-      "player": "Bradley Barcola",
-      "player_id": "328238",
-      "position": "F",
-      "team": "Liverpool",
-      "expected_points": 2.28,
-      "fixture": "at Internazionale (A)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Leg injury - 75% chance of playing",
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 2.7,
-      "breakdown": {
-        "appearance": 1.22,
-        "goals": 0.82,
-        "assists": 0.24,
-        "clean sheet": 0.0
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 6,
-        "starts": 5,
-        "minutes": 398,
-        "recent_starts": 3,
-        "recent_games": 3,
-        "start_probability": 0.811,
-        "appearance_probability": 0.843,
-        "expected_minutes": 60.6,
-        "prob_60": 0.673
-      }
-    },
-    {
       "player": "Mario Lemina",
       "player_id": "181729",
       "position": "M",
@@ -13573,6 +13573,43 @@
       }
     },
     {
+      "player": "Lisandro Martínez",
+      "player_id": "233937",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 1.94,
+      "fixture": "vs Bayern Munich (H)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 1.8,
+      "breakdown": {
+        "appearance": 0.91,
+        "goals": 0.6,
+        "assists": 0.09,
+        "clean sheet": 0.34
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.09,
+      "participation": {
+        "team_games": 6,
+        "appearances": 4,
+        "starts": 3,
+        "minutes": 285,
+        "recent_starts": 1,
+        "recent_games": 3,
+        "start_probability": 0.431,
+        "appearance_probability": 0.526,
+        "expected_minutes": 40.8,
+        "prob_60": 0.384
+      }
+    },
+    {
       "player": "Hugo Vetlesen",
       "player_id": "255261",
       "position": "M",
@@ -14755,43 +14792,6 @@
         "appearance_probability": 0.605,
         "expected_minutes": 44.5,
         "prob_60": 0.475
-      }
-    },
-    {
-      "player": "Ayden Heaven",
-      "player_id": "356044",
-      "position": "D",
-      "team": "Manchester United",
-      "expected_points": 1.77,
-      "fixture": "vs Bayern Munich (H)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.8,
-      "breakdown": {
-        "appearance": 1.05,
-        "goals": 0.16,
-        "assists": 0.1,
-        "clean sheet": 0.46
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.12,
-      "participation": {
-        "team_games": 6,
-        "appearances": 3,
-        "starts": 3,
-        "minutes": 245,
-        "recent_starts": 2,
-        "recent_games": 3,
-        "start_probability": 0.526,
-        "appearance_probability": 0.526,
-        "expected_minutes": 41.9,
-        "prob_60": 0.526
       }
     },
     {
@@ -16797,43 +16797,6 @@
       }
     },
     {
-      "player": "Lisandro Martínez",
-      "player_id": "233937",
-      "position": "D",
-      "team": "Manchester United",
-      "expected_points": 1.55,
-      "fixture": "vs Bayern Munich (H)",
-      "injury_status": "DOUBT",
-      "injury_detail": "Unspecified injury - 75% chance of playing",
-      "fixture_date": "2027-01-20",
-      "fixture_rating": 1.8,
-      "breakdown": {
-        "appearance": 0.73,
-        "goals": 0.48,
-        "assists": 0.07,
-        "clean sheet": 0.27
-      },
-      "discipline": {
-        "yellows": 0,
-        "reds": 0,
-        "risk": "no yellows yet",
-        "suspended": false
-      },
-      "clean_sheet_prob": 0.07,
-      "participation": {
-        "team_games": 6,
-        "appearances": 4,
-        "starts": 3,
-        "minutes": 285,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.431,
-        "appearance_probability": 0.526,
-        "expected_minutes": 40.8,
-        "prob_60": 0.384
-      }
-    },
-    {
       "player": "Gerard Moreno",
       "player_id": "156172",
       "position": "F",
@@ -18575,6 +18538,43 @@
       }
     },
     {
+      "player": "Ayden Heaven",
+      "player_id": "356044",
+      "position": "D",
+      "team": "Manchester United",
+      "expected_points": 1.42,
+      "fixture": "vs Bayern Munich (H)",
+      "injury_status": "DOUBT",
+      "injury_detail": "Illness - 75% chance of playing",
+      "fixture_date": "2027-01-20",
+      "fixture_rating": 1.8,
+      "breakdown": {
+        "appearance": 0.84,
+        "goals": 0.13,
+        "assists": 0.08,
+        "clean sheet": 0.37
+      },
+      "discipline": {
+        "yellows": 1,
+        "reds": 0,
+        "risk": "1 yellows — 2 away from a ban",
+        "suspended": false
+      },
+      "clean_sheet_prob": 0.09,
+      "participation": {
+        "team_games": 6,
+        "appearances": 3,
+        "starts": 3,
+        "minutes": 245,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.526,
+        "appearance_probability": 0.526,
+        "expected_minutes": 41.9,
+        "prob_60": 0.526
+      }
+    },
+    {
       "player": "Andrija Bulatovic",
       "player_id": "387061",
       "position": "M",
@@ -19464,6 +19464,43 @@
       }
     },
     {
+      "player": "Víctor Muñoz",
+      "player_id": "397545",
+      "position": "F",
+      "team": "Liverpool",
+      "expected_points": 1.3,
+      "fixture": "at Internazionale (A)",
+      "injury_status": null,
+      "injury_detail": null,
+      "fixture_date": "2027-01-19",
+      "fixture_rating": 2.7,
+      "breakdown": {
+        "appearance": 0.96,
+        "goals": 0.25,
+        "assists": 0.09,
+        "clean sheet": 0.0
+      },
+      "discipline": {
+        "yellows": 0,
+        "reds": 0,
+        "risk": "no yellows yet",
+        "suspended": false
+      },
+      "clean_sheet_prob": null,
+      "participation": {
+        "team_games": 6,
+        "appearances": 5,
+        "starts": 2,
+        "minutes": 180,
+        "recent_starts": 2,
+        "recent_games": 3,
+        "start_probability": 0.43,
+        "appearance_probability": 0.715,
+        "expected_minutes": 29.7,
+        "prob_60": 0.242
+      }
+    },
+    {
       "player": "Miguel Freckleton",
       "player_id": "354730",
       "position": "D",
@@ -19869,43 +19906,6 @@
         "appearance_probability": 0.573,
         "expected_minutes": 14.9,
         "prob_60": 0.082
-      }
-    },
-    {
-      "player": "David Moses",
-      "player_id": "256751",
-      "position": "M",
-      "team": "Slavia Prague",
-      "expected_points": 1.23,
-      "fixture": "at FC Porto (A)",
-      "injury_status": null,
-      "injury_detail": null,
-      "fixture_date": "2027-01-19",
-      "fixture_rating": 2.6,
-      "breakdown": {
-        "appearance": 0.86,
-        "goals": 0.19,
-        "assists": 0.11,
-        "clean sheet": 0.07
-      },
-      "discipline": {
-        "yellows": 1,
-        "reds": 0,
-        "risk": "1 yellows — 2 away from a ban",
-        "suspended": false
-      },
-      "clean_sheet_prob": null,
-      "participation": {
-        "team_games": 6,
-        "appearances": 3,
-        "starts": 3,
-        "minutes": 261,
-        "recent_starts": 1,
-        "recent_games": 3,
-        "start_probability": 0.431,
-        "appearance_probability": 0.431,
-        "expected_minutes": 40.1,
-        "prob_60": 0.431
       }
     }
   ],
@@ -23101,6 +23101,15 @@
             "injury_detail": null
           },
           {
+            "player": "Bradley Barcola",
+            "player_id": "328238",
+            "team": "Liverpool",
+            "expected_points": 4.28,
+            "reason": "3 goals in 6 UCL games; 9 shots on target; home to Lens; fixture Hard",
+            "injury_status": null,
+            "injury_detail": null
+          },
+          {
             "player": "Florian Thauvin",
             "player_id": "156898",
             "team": "Lens",
@@ -23160,15 +23169,6 @@
             "team": "Arsenal",
             "expected_points": 3.82,
             "reason": "1 goals in 6 games; 2 assists; 3 shots on target; home to Sabah FK; fixture Hard",
-            "injury_status": null,
-            "injury_detail": null
-          },
-          {
-            "player": "Matteo Politano",
-            "player_id": "188306",
-            "team": "Napoli",
-            "expected_points": 3.7,
-            "reason": "1 goals in 6 games; 5 shots on target; home to Viking FK; fixture Easy",
             "injury_status": null,
             "injury_detail": null
           }
@@ -23726,7 +23726,7 @@
       }
     ]
   },
-  "injuries_updated": "2027-01-01T15:32:06.435432+00:00",
+  "injuries_updated": "2027-01-02T14:14:13.994247+00:00",
   "injury_coverage": {
     "league:uefa.champions": {
       "source": "api-football",
@@ -23738,19 +23738,19 @@
     },
     "team:360": {
       "source": "fpl",
-      "updated": "2027-01-01T15:32:05.517474+00:00"
+      "updated": "2027-01-02T14:14:13.325507+00:00"
     },
     "team:362": {
       "source": "fpl",
-      "updated": "2027-01-01T15:32:05.517474+00:00"
+      "updated": "2027-01-02T14:14:13.325507+00:00"
     },
     "team:364": {
       "source": "fpl",
-      "updated": "2027-01-01T15:32:05.517474+00:00"
+      "updated": "2027-01-02T14:14:13.325507+00:00"
     },
     "team:382": {
       "source": "fpl",
-      "updated": "2027-01-01T15:32:05.517474+00:00"
+      "updated": "2027-01-02T14:14:13.325507+00:00"
     }
   },
   "injury_health": {
@@ -23760,13 +23760,13 @@
         "source": "api-football",
         "scope": "league:uefa.champions",
         "updated": "2026-11-29T16:03:51.339959+00:00",
-        "age_hours": 791.5,
+        "age_hours": 814.2,
         "status": "critical"
       },
       {
         "source": "fpl",
-        "scope": "team:359",
-        "updated": "2027-01-01T15:32:05.517474+00:00",
+        "scope": "team:360",
+        "updated": "2027-01-02T14:14:13.325507+00:00",
         "age_hours": 0.0,
         "status": "ok"
       }
@@ -23774,18 +23774,10 @@
     "alerts": [
       "Injury source api-football is critical (last landed 2026-11-29T16:03:51.339959+00:00); affected players are downgraded, not trusted as fit.",
       "No fresh league-wide injury source: non-Premier-League clubs rely on stale records (downgraded to DOUBT once their return window passes or they play again). API-Football date probe last returned: unmatched.",
-      "FotMob is bot-blocked; respecting the block and retrying automatically after 2027-01-01T15:35:05.401251+00:00."
+      "FotMob is bot-blocked; respecting the block and retrying automatically after 2027-01-05T14:14:13.321601+00:00."
     ]
   },
   "ruled_out": [
-    {
-      "player": "Bukayo Saka",
-      "player_id": "280555",
-      "position": "F",
-      "team": "Arsenal",
-      "detail": "Thigh injury - Expected back 2 Jan — expected return 02 Jan 2027",
-      "source": "fpl"
-    },
     {
       "player": "Benjamin Sesko",
       "player_id": "289155",
